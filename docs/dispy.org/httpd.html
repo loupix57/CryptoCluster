@@ -1,0 +1,478 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>5. Monitor and Manage Cluster &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="6. dispyadmin" href="dispyadmin.html" />
+    <link rel="prev" title="4. dispynetrelay (Using Remote Servers)" href="dispynetrelay.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="index.html" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">5. Monitor and Manage Cluster</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#http-server">5.1. HTTP Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#example">5.2. Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#client-browser-interface">5.3. Client (Browser) Interface</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#monitor-cluster-nodes">5.3.1. Monitor Cluster (Nodes)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#node-information-monitor-manage-jobs">5.3.2. Node Information (Monitor / Manage Jobs)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#manage-cluster-nodes">5.3.3. Manage Cluster (Nodes)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+        
+      <li><span class="section-number">5. </span>Monitor and Manage Cluster</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="module-dispy.httpd">
+<span id="monitor-and-manage-cluster"></span><h1><span class="section-number">5. </span>Monitor and Manage Cluster<a class="headerlink" href="#module-dispy.httpd" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p>dispy includes httpd module that provides HTTP interface to monitor and manage
+clusters with a web browser; it works with common web browsers, including in iOS
+and Android devices.</p>
+<div class="section" id="http-server">
+<span id="httpserver"></span><h2><span class="section-number">5.1. </span>HTTP Server<a class="headerlink" href="#http-server" title="Permalink to this headline">Â¶</a></h2>
+<p><strong>dispy.httpd</strong> module provides a HTTP server to monitor and manage clusters. It
+doesnât require / use apache or other web servers.  HTTP server can be created
+in the client program with:</p>
+<dl class="py class">
+<dt id="dispy.httpd.DispyHTTPServer">
+<em class="property"><span class="pre">class</span> </em><code class="sig-prename descclassname"><span class="pre">dispy.httpd.</span></code><code class="sig-name descname"><span class="pre">DispyHTTPServer</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cluster</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">host</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">8181</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_sec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">10</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">DocumentRoot</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keyfile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">certfile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">show_job_args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.httpd.DispyHTTPServer" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Creates an instance of HTTP server which will listen for connections at given
+<em>host</em> and <em>port</em>.</p>
+</dd></dl>
+
+<ul>
+<li><p><em>cluster</em> is dispy cluster, created with <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> or
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p></li>
+<li><p><em>host</em> should be a string, either IP address or name of the host where HTTP
+server will wait for connections from client (browser). The default value of
+<em>ââ</em> will bind the server to all configured network interfaces.</p></li>
+<li><p><em>port</em> should be a number HTTP server binds to. Web browsers can monitor and
+manage cluster by connecting to <strong>http://&lt;host&gt;:&lt;port&gt;</strong> if SSL (https) is not
+used and <strong>https://&lt;host&gt;:&lt;port&gt;</strong> if SSL is used.</p></li>
+<li><p><em>poll_sec</em> is number of seconds (interval) the client waits between update
+requests from the server. Smaller values of <em>poll_sec</em> will cause more
+frequent updates so the information shown is more accurate, but cause more
+network traffic/load. Bigger values of <em>poll_sec</em> are more efficient but the
+status in browser may not reflect more recent information.</p>
+<p><em>poll_sec</em> can be also be changed in the browser dynamically.</p>
+</li>
+<li><p><em>DocumentRoot</em> is directory where monitor.html, dispy.css, etc. files needed
+for the service are stored. If this is not set, the directory is assumed to be
+<strong>data</strong> directory under the directory where dispy.httpd module is stored.</p></li>
+<li><p><em>keyfile</em> and <em>certfile</em>, if given, will be used to configure SSL so https can
+be used between browser and HTTP server. If both key and certificate are in
+the same file, then it should be given as <em>certfile</em>.</p></li>
+<li><p><em>show_job_args</em> boolean parameter controls whether job arguments are shown in
+web browser. Default value <strong>True</strong> sends job arguments to the browser. If
+jobs are created with large data as arguments, though, it may be quite
+inefficient to exchange that data between the scheduler and the browser. In
+such case, it is strongly recommended to set this parameter to <strong>False</strong> so
+viewing jobs on a node doesnât cause performance issues. Note that httpd
+converts job arguments to strings (if arguments are not primitive types, the
+classes must provide serialization methods) before sending them to the
+browser. If serialization is not possible, httpd may fail. Setting
+<em>show_job_args</em> to <strong>False</strong> will prevent this.</p>
+<p>This parameter can also be updated dynamically in âMonitorâ page with web
+browser.</p>
+<blockquote>
+<div><p>The HTTP server has following methods:</p>
+<dl class="py method">
+<dt id="dispy.httpd.add_cluster">
+<code class="sig-prename descclassname"><span class="pre">dispy.httpd.</span></code><code class="sig-name descname"><span class="pre">add_cluster</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cluster</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.httpd.add_cluster" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>If more than one cluster is created in a program, those clusters can be
+added to httpd with this method. In such a case, the web pages show choice
+of all the added clusters so appropriate cluster can be monitored /
+managed. In addition to these clusters, the choices include a cluster
+named â* Combinedâ that combines information about all the clusters.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="dispy.httpd.del_cluster">
+<code class="sig-prename descclassname"><span class="pre">dispy.httpd.</span></code><code class="sig-name descname"><span class="pre">del_cluster</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cluster</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.httpd.del_cluster" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Deletes given cluster from httpd.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="dispy.httpd.cluster_status">
+<code class="sig-prename descclassname"><span class="pre">dispy.httpd.</span></code><code class="sig-name descname"><span class="pre">cluster_status</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">status</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.httpd.cluster_status" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>This method is invoked by clusterâs <em>cluster_status</em> (see
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>). When DispyHTTPServer is initialized, it sets clusterâs
+<em>cluster_status</em> to this method only if the current <em>cluster_status</em> is <strong>None</strong> (i.e.,
+user didnât provide their own status function). If, however, it is
+necessary to customize <em>cluster_status</em>, for example, another
+function needs to be called with cluster status updates, then that
+function may do the necessary bookkeeping and then call this method (i.e.,
+chaining cluster status notifications).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="dispy.httpd.shutdown">
+<code class="sig-prename descclassname"><span class="pre">dispy.httpd.</span></code><code class="sig-name descname"><span class="pre">shutdown</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">wait</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.httpd.shutdown" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Shuts down HTTP server. If <em>wait</em> is <strong>True</strong>, the server waits for
+current <em>poll_sec</em> period before shutting down so the web browser gets all
+the updates.</p>
+</dd></dl>
+
+</div></blockquote>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>When cluster status is being monitored, the HTTP server sends only
+changes to cluster status between updates to browser (for efficiency);
+i.e., each time browser gets the status update at current <em>poll_sec</em>
+interval, the server sends the changes since last time browser requested
+data. The browser computes full current status with these updates.
+Consequently, the status can be viewed in only one browser; if more than
+one browser is used, they will not get full information.</p>
+</div>
+</li>
+</ul>
+<p>If more than one cluster is created in a program, same HTTP server can be used
+for all the clusters. In this case, create HTTP server with any one cluster as
+above. When creating other clusters, pass <em>cluster_status</em> parameter of set to
+HTTP serverâs <em>cluster_status</em> (see <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> for details). The status of
+nodes and jobs shown would be combined status from all clusters (e.g., all jobs
+submitted/done for all clusters). If it is necessary to view each cluster
+separately, multiple HTTP servers can be created with different clusters and
+port numbers appropriately. Then different browser clients / tabs can be used to
+view status information about different clusters at those ports.</p>
+</div>
+<div class="section" id="example">
+<span id="httpexample"></span><h2><span class="section-number">5.2. </span>Example<a class="headerlink" href="#example" title="Permalink to this headline">Â¶</a></h2>
+<p>Following example creates a http server so cluster can be monitored and managed
+in a web browser:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># example program that sends object instances in local program</span>
+<span class="c1"># as arguments to distributed computation</span>
+<span class="k">class</span> <span class="nc">C</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">i</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">s</span> <span class="o">=</span> <span class="n">s</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">i</span> <span class="o">=</span> <span class="n">i</span>
+    <span class="c1"># provide __str__ so instances of C are shown with useful info</span>
+    <span class="c1"># when monitoring jobs in &#39;Node&#39; page</span>
+    <span class="k">def</span> <span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s1">&#39;C(</span><span class="si">%s</span><span class="s1">, </span><span class="si">%.4f</span><span class="s1">)&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">s</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">i</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">obj</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+    <span class="c1"># obj is an instance of C</span>
+    <span class="kn">import</span> <span class="nn">time</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span> <span class="o">*</span> <span class="n">obj</span><span class="o">.</span><span class="n">i</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">random</span>
+
+    <span class="c1"># create cluster</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">depends</span><span class="o">=</span><span class="p">[</span><span class="n">C</span><span class="p">])</span>
+
+    <span class="c1"># import dispy&#39;s httpd module, create http server for this cluster</span>
+    <span class="kn">import</span> <span class="nn">dispy.httpd</span>
+    <span class="n">http_server</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">httpd</span><span class="o">.</span><span class="n">DispyHTTPServer</span><span class="p">(</span><span class="n">cluster</span><span class="p">)</span>
+
+    <span class="c1"># cluster can now be monitored / managed in web browser at</span>
+    <span class="c1"># http://&lt;host&gt;:8181 where &lt;host&gt; is name or IP address of</span>
+    <span class="c1"># computer running this program</span>
+
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">):</span> <span class="c1"># submit jobs to cluster</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">C</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">),</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">20</span><span class="p">))</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">i</span>
+
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span> <span class="c1"># wait for all jobs to finish</span>
+    <span class="n">http_server</span><span class="o">.</span><span class="n">shutdown</span><span class="p">()</span> <span class="c1"># this waits until browser gets all updates</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>The class <em>C</em> provides <em>__str__</em> method so when jobs are monitored in the
+browser (in the <em>Node</em> section), this method is used to show the arguments of a
+job (see pictures below). If a user class doesnât provide <em>__str__</em>, it may be
+shown as âC object at 0xâ¦â when used as argument to job.</p>
+</div>
+<div class="section" id="client-browser-interface">
+<h2><span class="section-number">5.3. </span>Client (Browser) Interface<a class="headerlink" href="#client-browser-interface" title="Permalink to this headline">Â¶</a></h2>
+<p>After the above cluster has been created, it can be monitored and managed in a
+web browser at <strong>http://&lt;host&gt;:8181</strong>, where <em>&lt;host&gt;</em> is name or IP address of
+computer running the above program. If SSL certificates are used to setup HTTP
+server, https protocol should be used in URL above. There are currently 3
+sections (menu items):</p>
+<div class="section" id="monitor-cluster-nodes">
+<h3><span class="section-number">5.3.1. </span>Monitor Cluster (Nodes)<a class="headerlink" href="#monitor-cluster-nodes" title="Permalink to this headline">Â¶</a></h3>
+<p>The <em>Monitor</em> section shows summary of jobs and nodes:</p>
+<img alt="_images/cluster_monitor.png" class="align-center" src="_images/cluster_monitor.png" />
+<p>The information shows summary of jobs and nodes in cluster. Jobs summary shows
+total number of jobs submitted so far, done (finished or cancelled) and pending
+jobs. The nodes summary shows IP address, name (if available) of the node,
+number of CPUs used by dispy on that node, number of CPUs currently being used
+(shown as âBusyâ), number of jobs done, total CPU time in seconds used by the
+jobs done on that node, number of seconds used per job and the latest time the
+node accepted a job for execution or finished executing job. The nodes are
+sorted by default on the IP address in descending order. The field to sort on
+can be changed; however, as other fields are not necessarily unique, sorting on
+other fields is inefficient, so if there are many nodes, especially with
+frequent updates, choose IP address as the field to sort. Sorting can be changed
+even after cluster is closed. âShow Job Argumentsâ checkbox controls whether job
+arguments are shown in âNodeâ page. If job are created with large data as
+arguments, it is recommended to disable this, as otherwise exchanging that data
+between scheduler and web browser can be quite inefficient.</p>
+<p>The control âSelect Nodesâ can be used to execute âallocate_nodeâ,
+âdeallocate_nodeâ or âclose_nodeâ actions on selected nodes for selected cluster
+(with âClusterâ control).</p>
+</div>
+<div class="section" id="node-information-monitor-manage-jobs">
+<h3><span class="section-number">5.3.2. </span>Node Information (Monitor / Manage Jobs)<a class="headerlink" href="#node-information-monitor-manage-jobs" title="Permalink to this headline">Â¶</a></h3>
+<p>Each node in <em>Monitor</em> and <em>Manage</em> section is a hyper link which when followed
+(to <strong>Node</strong> menu) shows details about that node, including jobs currently being
+executed:</p>
+<img alt="_images/cluster_node.png" class="align-center" src="_images/cluster_node.png" />
+<p>The summary of node includes number of CPUs available on the node, CPUs
+allocated for dispy (which may be less than available CPUs if <em>âcpus</em> argument
+was used to start <a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a>), number of jobs done by the node, CPU time
+used and the last time it accepted a job or finished a job.</p>
+<p>If the node is currently executing a job, they are shown with the ID for each
+job (<em>job.id</em>, associated by user after the job is submitted), arguments to job
+and the time job was scheduled. The ID and arguments to jobs are converted to
+strings by HTTP server before sending to the client. If any of these are
+instances of user provided classes, it may be useful to provide <a class="reference external" href="https://docs.python.org/2/reference/datamodel.html#object.__str__">__str__ method</a>, as done
+in the example above. Otherwise, Pythonâs default <em>__str__</em> method may show it
+as simply an instance of a class, which may not be very useful.</p>
+<p>âData Sentâ and âData Receivedâ rows show amount of data sent to / received from
+node. This information may be useful to understand application or network
+performance. Each time a job or file is sent, the size of (serialized) data is
+counted as data sent and each time a job reply or file is received, the size of
+(serialized) data is counted as data received. Note that overheads of protocol
+are not counted in these fields.</p>
+<p>If necessary, jobs can be selected and terminated (killed).</p>
+<p>The control âNode Actionâ can be used to execute âallocate_nodeâ,
+âdeallocate_nodeâ or âclose_nodeâ actions for the node for selected cluster
+(with âClusterâ control).</p>
+</div>
+<div class="section" id="manage-cluster-nodes">
+<span id="httpnode"></span><h3><span class="section-number">5.3.3. </span>Manage Cluster (Nodes)<a class="headerlink" href="#manage-cluster-nodes" title="Permalink to this headline">Â¶</a></h3>
+<p>Additional nodes can be dynamically added to the cluster with <strong>Manage</strong>
+feature. The nodes can specified with host name or IP address, or alternately,
+with wildcards, as per <em>nodes</em> parameter of <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>. If name or IP
+address is used with JobCluster, desired CPUs can also be given. If wildcard is
+used for IP address or SharedJobCluster is used, then CPUs is
+ignored. Additionally, if JobCluster is used, the CPUs of current nodes in the
+cluster can be updated dynamically. If the CPUs are decreased from currently busy
+CPUs number, no additional jobs are scheduled beyond given number, but currently
+running jobs are left running. If it is necessary to immediately reduce CPUs
+used, currently running jobs can be terminated after reducing the CPUs to use.</p>
+<img alt="_images/cluster_manage.png" class="align-center" src="_images/cluster_manage.png" />
+<p><em>Monitor</em> and <em>Node</em> sections have âUpdate Interval Secondsâ input. Its initial
+value is the value of <em>poll_sec</em> parameter to <a class="reference internal" href="#httpserver"><span class="std std-ref">HTTP Server</span></a>. The client
+queries the server for updates at this interval. As mentioned above, depending
+on how frequently jobs are executed, this value may be increased or
+decreased. The updates can be disabled by giving the value 0 (or less than
+0). The update can be forced any time (whether automatic updates are enabled or
+disabled) by clicking on the âUpdateâ button.</p>
+</div>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="dispyadmin.html" class="btn btn-neutral float-right" title="6. dispyadmin" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="dispynetrelay.html" class="btn btn-neutral float-left" title="4. dispynetrelay (Using Remote Servers)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

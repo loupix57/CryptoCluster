@@ -1,0 +1,50 @@
+[Unit]
+Description=Dispy Worker (DispyNode pour JobCluster)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dispy
+Group=dispy
+WorkingDirectory=/opt
+
+# Variables d'environnement
+# PYTHONPATH doit inclure /opt/cryptocluster pour que Dispy puisse importer les modules
+Environment=PYTHONPATH=/opt/cryptocluster:/var/lib/dispy
+Environment=DISPY_LOCAL_IP=192.168.1.180
+# Activer le mode foreground pour voir les logs dispynode dans journalctl
+Environment=DISPY_FOREGROUND=1
+# Environment=DISPY_DEBUG=1
+# IP du scheduler (client avec JobCluster local)
+# IMPORTANT: Les workers doivent pointer vers l'IP du client où tourne le scheduler local
+# Environment=DISPY_SCHEDULER_IP=192.168.1.238
+
+# Créer le répertoire de travail /tmp/dispy/node
+# (dispynode utilise /tmp/dispy/node par défaut)
+# Note: Si le répertoire existe déjà avec de mauvaises permissions, il faut le créer manuellement avec sudo :
+# sudo mkdir -p /tmp/dispy/node && sudo chown -R dispy:dispy /tmp/dispy && sudo chmod -R 755 /tmp/dispy
+ExecStartPre=/bin/mkdir -p /tmp/dispy/node
+
+# Script à exécuter
+# Utilise DISPY_LOCAL_IP pour l'IP du nœud (à modifier selon le nœud)
+# --daemon : pour que dispynode tourne en arrière-plan (sinon il attend une entrée interactive)
+# Note: systemd nécessite un shell pour substituer les variables d'environnement
+ExecStart=/bin/sh -c 'exec /usr/bin/python3 /usr/local/bin/dispynode.py --host "$DISPY_LOCAL_IP" --name "worker-$DISPY_LOCAL_IP" --ipv4 --daemon'
+
+# Redémarrer automatiquement
+Restart=always
+RestartSec=10
+
+# Logs: journalctl ET fichiers
+StandardOutput=journal
+StandardError=journal
+# Les logs sont aussi écrits dans /var/log/dispy_worker.log par le script
+
+# Logs supplémentaires
+SyslogIdentifier=dispy_worker
+
+[Install]
+WantedBy=multi-user.target
+
+

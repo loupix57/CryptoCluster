@@ -1,0 +1,30 @@
+# Dépendances CryptoCluster - stables pour Raspberry Pi (Python 3.9)
+
+# CCXT - Bibliothèque exchanges
+ccxt~=4.3
+
+# Dispy - distribution de calcul
+# 4.15.2 corrige des soucis réseau connus
+dispy==4.15.2
+
+# Variables d'environnement
+python-dotenv~=1.0
+
+# Redis (TimeSeries via redis-py 4.x)
+redis~=4.6
+
+# InfluxDB (client 1.x)
+influxdb~=5.3
+
+# Utilitaires
+requests~=2.31
+PyYAML~=6.0
+
+# Typing (utile Python < 3.11)
+typing-extensions~=4.8
+
+# Optionnel (à activer si besoin d'analytique locale)
+# Conseillé sur RPi via apt pour éviter les builds lents
+# numpy~=1.26
+# pandas~=2.1
+

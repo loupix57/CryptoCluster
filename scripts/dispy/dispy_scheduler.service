@@ -1,0 +1,45 @@
+[Unit]
+Description=Dispy Scheduler (DispyScheduler pour JobCluster)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=dispy
+Group=dispy
+WorkingDirectory=/opt
+
+# Variables d'environnement
+Environment=PYTHONPATH=/var/lib/dispy
+Environment=DISPY_LOCAL_IP=192.168.1.199
+# Activer le mode foreground pour voir les logs dispyscheduler dans journalctl
+Environment=DISPY_FOREGROUND=1
+# Environment=DISPY_DEBUG=1
+
+# Créer le répertoire de travail /var/lib/dispy/scheduler
+# (dispyscheduler utilise /var/lib/dispy/dispy/scheduler par défaut)
+# Note: Si le répertoire existe déjà avec de mauvaises permissions, il faut le créer manuellement avec sudo :
+# sudo mkdir -p /var/lib/dispy/dispy/scheduler && sudo chown -R dispy:dispy /var/lib/dispy && sudo chmod -R 755 /var/lib/dispy
+ExecStartPre=/bin/mkdir -p /var/lib/dispy/dispy/scheduler
+
+# Script à exécuter
+# Utilise DISPY_LOCAL_IP pour l'IP du scheduler (à modifier selon le nœud)
+# --daemon : pour que dispyscheduler tourne en arrière-plan (sinon il attend une entrée interactive)
+# Note: systemd nécessite un shell pour substituer les variables d'environnement
+ExecStart=/bin/sh -c 'exec /usr/bin/python3 -m dispy.dispyscheduler --host "$DISPY_LOCAL_IP" --port 9700 --ipv4 --dest_path_prefix /var/lib/dispy --daemon'
+
+# Redémarrer automatiquement
+Restart=always
+RestartSec=10
+
+# Logs: journalctl ET fichiers
+StandardOutput=journal
+StandardError=journal
+# Les logs sont aussi écrits dans /var/log/dispy_scheduler.log par le script
+
+# Logs supplémentaires
+SyslogIdentifier=dispy_scheduler
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,20 @@
+# Configuration du cluster CryptoCluster
+
+# Nœud de stockage (RedisTimeSeries + InfluxDB)
+storage_node: node8.lan
+
+# Nœuds workers pour Dispy (collecte et calculs)
+# Workers de node6.lan à node14.lan
+workers:
+  - node6.lan
+  - node7.lan
+  - node8.lan
+  - node9.lan
+  - node11.lan
+  - node12.lan
+  - node13.lan
+  - node14.lan
+
+# Nœud orchestrateur (scheduler Dispy)
+master: node9.lan
+

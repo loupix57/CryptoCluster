@@ -1,0 +1,399 @@
+"""
+Workers Dispy pour le calcul de stratégies de trading
+Calculs d'indicateurs techniques et stratégies distribués
+"""
+
+import logging
+from influxdb import InfluxDBClient
+import pandas as pd
+import numpy as np
+from datetime import datetime, timedelta
+
+logger = logging.getLogger(__name__)
+
+
+def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
+                               lookback, influx_host='localhost', influx_port=8086,
+                               influx_database='crypto'):
+    """
+    Calcule un indicateur technique depuis les données InfluxDB locales.
+    
+    Cette fonction est exécutée sur un worker, et utilise les données InfluxDB
+    qui sont locales sur le même Pi que le worker.
+    
+    Args:
+        exchange_id: Identifiant de l'exchange
+        symbol: Symbole de trading
+        indicator_type: Type d'indicateur ('RSI', 'MACD', 'BB', 'SMA', 'EMA')
+        timeframe: Timeframe des bougies à utiliser ('1m', '5m', '1h', etc.)
+        lookback: Nombre de périodes à utiliser pour le calcul
+        influx_host: Host InfluxDB local (généralement 'localhost')
+        influx_port: Port InfluxDB
+        influx_database: Nom de la base de données
+    
+    Returns:
+        Dictionnaire avec success, indicator, signal ('BUY', 'SELL', 'HOLD')
+    """
+    try:
+        # Connexion InfluxDB local
+        influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
+        
+        # Requête pour récupérer les bougies
+        query = f'''
+        SELECT open, high, low, close, volume
+        FROM candles
+        WHERE exchange = '{exchange_id}' AND symbol = '{symbol}' AND timeframe = '{timeframe}'
+        ORDER BY time DESC
+        LIMIT {lookback + 10}
+        '''
+        
+        result = influx.query(query)
+        
+        if not result:
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'error': 'Aucune donnée disponible'
+            }
+        
+        # Convertir en DataFrame pandas
+        points = list(result.get_points())
+        if not points:
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'error': 'Aucune bougie trouvée'
+            }
+        
+        df = pd.DataFrame(points)
+        df['time'] = pd.to_datetime(df['time'])
+        df = df.sort_values('time')
+        df = df.set_index('time')
+        
+        # Calculer l'indicateur selon le type
+        indicator_value = None
+        signal = 'HOLD'
+        
+        if indicator_type == 'RSI':
+            indicator_value, signal = _calculate_rsi(df['close'], lookback)
+        
+        elif indicator_type == 'MACD':
+            indicator_value, signal = _calculate_macd(df['close'])
+        
+        elif indicator_type == 'BB':  # Bollinger Bands
+            indicator_value, signal = _calculate_bollinger(df['close'], lookback)
+        
+        elif indicator_type == 'SMA':
+            indicator_value, signal = _calculate_sma_crossover(df['close'], lookback)
+        
+        elif indicator_type == 'EMA':
+            indicator_value, signal = _calculate_ema_crossover(df['close'], lookback)
+        
+        else:
+            return {
+                'success': False,
+                'error': f'Indicateur inconnu: {indicator_type}'
+            }
+        
+        return {
+            'success': True,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'indicator_type': indicator_type,
+            'timeframe': timeframe,
+            'indicator': indicator_value,
+            'signal': signal,
+            'last_price': float(df['close'].iloc[-1])
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur calculate_indicator_worker {exchange_id}/{symbol}/{indicator_type}: {e}")
+        return {
+            'success': False,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'error': str(e)
+        }
+
+
+def backtest_strategy_worker(strategy_name, exchange_id, symbol, start_date, end_date,
+                             influx_host='localhost', influx_port=8086,
+                             influx_database='crypto', timeframe='1h', initial_capital=10000):
+    """
+    Exécute un backtest de stratégie sur les données historiques locales.
+    
+    Args:
+        strategy_name: Nom de la stratégie ('MA_crossover', 'RSI_oversold', 'MACD_crossover')
+        exchange_id: Identifiant de l'exchange
+        symbol: Symbole de trading
+        start_date: Date de début (format 'YYYY-MM-DD')
+        end_date: Date de fin (format 'YYYY-MM-DD')
+        influx_host: Host InfluxDB local
+        influx_port: Port InfluxDB
+        influx_database: Nom de la base de données
+        timeframe: Timeframe des bougies à utiliser
+        initial_capital: Capital initial pour le backtest
+    
+    Returns:
+        Dictionnaire avec success, pnl, sharpe_ratio, total_trades, win_rate
+    """
+    try:
+        # Connexion InfluxDB local
+        influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
+        
+        # Requête pour récupérer les bougies
+        query = f'''
+        SELECT open, high, low, close, volume, time
+        FROM candles
+        WHERE exchange = '{exchange_id}' AND symbol = '{symbol}' AND timeframe = '{timeframe}'
+        AND time >= '{start_date}T00:00:00Z' AND time <= '{end_date}T23:59:59Z'
+        ORDER BY time ASC
+        '''
+        
+        result = influx.query(query)
+        
+        if not result:
+            return {
+                'success': False,
+                'error': 'Aucune donnée disponible pour la période'
+            }
+        
+        # Convertir en DataFrame
+        points = list(result.get_points())
+        if not points:
+            return {
+                'success': False,
+                'error': 'Aucune bougie trouvée'
+            }
+        
+        df = pd.DataFrame(points)
+        df['time'] = pd.to_datetime(df['time'])
+        df = df.sort_values('time')
+        df = df.set_index('time')
+        
+        # Exécuter la stratégie
+        trades, equity_curve = _execute_strategy(strategy_name, df, initial_capital)
+        
+        if not trades:
+            return {
+                'success': True,
+                'strategy_name': strategy_name,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'pnl': 0,
+                'total_trades': 0,
+                'message': 'Aucun trade généré'
+            }
+        
+        # Calculer les métriques
+        total_pnl = equity_curve[-1] - initial_capital
+        returns = pd.Series(equity_curve).pct_change().dropna()
+        sharpe_ratio = np.sqrt(252) * returns.mean() / returns.std() if returns.std() > 0 else 0
+        
+        winning_trades = [t for t in trades if t['pnl'] > 0]
+        win_rate = len(winning_trades) / len(trades) if trades else 0
+        
+        return {
+            'success': True,
+            'strategy_name': strategy_name,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'pnl': float(total_pnl),
+            'pnl_percent': float((total_pnl / initial_capital) * 100),
+            'sharpe_ratio': float(sharpe_ratio),
+            'total_trades': len(trades),
+            'winning_trades': len(winning_trades),
+            'losing_trades': len(trades) - len(winning_trades),
+            'win_rate': float(win_rate),
+            'initial_capital': initial_capital,
+            'final_capital': float(equity_curve[-1])
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur backtest_strategy_worker {strategy_name}/{exchange_id}/{symbol}: {e}")
+        return {
+            'success': False,
+            'strategy_name': strategy_name,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'error': str(e)
+        }
+
+
+# ============================================================================
+# Fonctions utilitaires pour les indicateurs
+# ============================================================================
+
+def _calculate_rsi(prices, period=14):
+    """Calcule le RSI (Relative Strength Index)."""
+    delta = prices.diff()
+    gain = (delta.where(delta > 0, 0)).rolling(window=period).mean()
+    loss = (-delta.where(delta < 0, 0)).rolling(window=period).mean()
+    
+    rs = gain / loss
+    rsi = 100 - (100 / (1 + rs))
+    
+    current_rsi = rsi.iloc[-1]
+    
+    # Générer signal
+    if current_rsi > 70:
+        signal = 'SELL'  # Survente
+    elif current_rsi < 30:
+        signal = 'BUY'  # Surchauffe
+    else:
+        signal = 'HOLD'
+    
+    return float(current_rsi), signal
+
+
+def _calculate_macd(prices, fast=12, slow=26, signal=9):
+    """Calcule le MACD (Moving Average Convergence Divergence)."""
+    ema_fast = prices.ewm(span=fast).mean()
+    ema_slow = prices.ewm(span=slow).mean()
+    macd_line = ema_fast - ema_slow
+    signal_line = macd_line.ewm(span=signal).mean()
+    histogram = macd_line - signal_line
+    
+    current_macd = macd_line.iloc[-1]
+    current_signal = signal_line.iloc[-1]
+    
+    # Générer signal
+    if macd_line.iloc[-1] > signal_line.iloc[-1] and macd_line.iloc[-2] <= signal_line.iloc[-2]:
+        signal = 'BUY'  # Crossover haussier
+    elif macd_line.iloc[-1] < signal_line.iloc[-1] and macd_line.iloc[-2] >= signal_line.iloc[-2]:
+        signal = 'SELL'  # Crossover baissier
+    else:
+        signal = 'HOLD'
+    
+    return {
+        'macd': float(current_macd),
+        'signal': float(current_signal),
+        'histogram': float(histogram.iloc[-1])
+    }, signal
+
+
+def _calculate_bollinger(prices, period=20, std_dev=2):
+    """Calcule les Bandes de Bollinger."""
+    sma = prices.rolling(window=period).mean()
+    std = prices.rolling(window=period).std()
+    
+    upper_band = sma + (std * std_dev)
+    lower_band = sma - (std * std_dev)
+    
+    current_price = prices.iloc[-1]
+    current_upper = upper_band.iloc[-1]
+    current_lower = lower_band.iloc[-1]
+    current_sma = sma.iloc[-1]
+    
+    # Générer signal
+    if current_price > current_upper:
+        signal = 'SELL'  # Prix au-dessus de la bande supérieure
+    elif current_price < current_lower:
+        signal = 'BUY'  # Prix sous la bande inférieure
+    else:
+        signal = 'HOLD'
+    
+    return {
+        'upper': float(current_upper),
+        'middle': float(current_sma),
+        'lower': float(current_lower),
+        'price': float(current_price)
+    }, signal
+
+
+def _calculate_sma_crossover(prices, period=50):
+    """Calcule un crossover SMA."""
+    sma_fast = prices.rolling(window=period // 2).mean()
+    sma_slow = prices.rolling(window=period).mean()
+    
+    current_fast = sma_fast.iloc[-1]
+    current_slow = sma_slow.iloc[-1]
+    prev_fast = sma_fast.iloc[-2]
+    prev_slow = sma_slow.iloc[-2]
+    
+    # Générer signal
+    if current_fast > current_slow and prev_fast <= prev_slow:
+        signal = 'BUY'  # Crossover haussier
+    elif current_fast < current_slow and prev_fast >= prev_slow:
+        signal = 'SELL'  # Crossover baissier
+    else:
+        signal = 'HOLD'
+    
+    return {
+        'sma_fast': float(current_fast),
+        'sma_slow': float(current_slow)
+    }, signal
+
+
+def _calculate_ema_crossover(prices, period=50):
+    """Calcule un crossover EMA."""
+    ema_fast = prices.ewm(span=period // 2).mean()
+    ema_slow = prices.ewm(span=period).mean()
+    
+    current_fast = ema_fast.iloc[-1]
+    current_slow = ema_slow.iloc[-1]
+    prev_fast = ema_fast.iloc[-2]
+    prev_slow = ema_slow.iloc[-2]
+    
+    # Générer signal
+    if current_fast > current_slow and prev_fast <= prev_slow:
+        signal = 'BUY'
+    elif current_fast < current_slow and prev_fast >= prev_slow:
+        signal = 'SELL'
+    else:
+        signal = 'HOLD'
+    
+    return {
+        'ema_fast': float(current_fast),
+        'ema_slow': float(current_slow)
+    }, signal
+
+
+def _execute_strategy(strategy_name, df, initial_capital):
+    """Exécute une stratégie de trading sur les données."""
+    capital = initial_capital
+    position = None  # None, 'LONG', ou 'SHORT'
+    trades = []
+    equity_curve = [initial_capital]
+    
+    # Simplification : stratégie MA crossover basique
+    if strategy_name == 'MA_crossover':
+        sma_fast = df['close'].rolling(window=20).mean()
+        sma_slow = df['close'].rolling(window=50).mean()
+        
+        for i in range(1, len(df)):
+            price = df['close'].iloc[i]
+            prev_fast = sma_fast.iloc[i-1]
+            prev_slow = sma_slow.iloc[i-1]
+            curr_fast = sma_fast.iloc[i]
+            curr_slow = sma_slow.iloc[i]
+            
+            # Signal d'achat
+            if position is None and curr_fast > curr_slow and prev_fast <= prev_slow:
+                position = 'LONG'
+                entry_price = price
+                entry_time = df.index[i]
+            
+            # Signal de vente
+            elif position == 'LONG' and curr_fast < curr_slow and prev_fast >= prev_slow:
+                exit_price = price
+                exit_time = df.index[i]
+                pnl = (exit_price - entry_price) / entry_price * capital
+                capital += pnl
+                
+                trades.append({
+                    'entry_time': str(entry_time),
+                    'exit_time': str(exit_time),
+                    'entry_price': float(entry_price),
+                    'exit_price': float(exit_price),
+                    'pnl': float(pnl)
+                })
+                
+                position = None
+            
+            equity_curve.append(capital)
+    
+    return trades, equity_curve
+

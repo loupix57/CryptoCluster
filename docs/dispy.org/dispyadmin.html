@@ -1,0 +1,370 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>6. dispyadmin &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="7. Examples" href="examples.html" />
+    <link rel="prev" title="5. Monitor and Manage Cluster" href="httpd.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="index.html" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">6. dispyadmin</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#admin-cluster-s">6.1. Admin Cluster(s)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#admin-node">6.2. Admin Node</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+        
+      <li><span class="section-number">6. </span>dispyadmin</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="dispyadmin">
+<span id="id1"></span><h1><span class="section-number">6. </span>dispyadmin<a class="headerlink" href="#dispyadmin" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p><strong>dispyadmin.py</strong> is a web server to control all or individual nodes (running
+<a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a>) with a web browser. Although multiple admin servers can be
+running, it is recommended that only one instance is used for controling the
+nodes. Only nodes started with <code class="docutils literal notranslate"><span class="pre">admin_secret</span></code> option and same secret used
+with dispyadmin can be controlled. Nodes that have different secret or nodes
+started without <code class="docutils literal notranslate"><span class="pre">admin_secret</span></code> option are shown but without details such as
+available memory, CPUs being used etc.</p>
+<p>Below are various options to invoke dispynode program:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--save_config</span> <span class="pre">&lt;file&gt;</span></code> saves configuration (i.e., options as given except
+for <em>save_config</em>) in given file and exits. This can be used to save the
+configuration on once, and use that file again with <code class="docutils literal notranslate"><span class="pre">--config</span></code> option to
+start dispyadmin with that configuration. If <em>file</em> is not given, the
+configuration is written to stdout.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--config</span> <span class="pre">&lt;file&gt;</span></code> reads configuration from given file (e.g., saved with
+<em>save_config</em> option).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-d</span></code> enables debug messages that show trace of execution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--secret=secret</span></code> uses given secret to communicate with nodes. Only nodes
+with matching secret (i.e., nodes started with matching <code class="docutils literal notranslate"><span class="pre">admin_secret</span></code>
+option) can be controlled. Note that using this option may be security risk;
+it may be possible for other users to see this parameter in process list. It
+is recommended that web browser is used to set this parameter (see
+below). Alternately, <code class="docutils literal notranslate"><span class="pre">config</span></code> option can be used to read it from given
+configuration file instead.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-i</span> <span class="pre">host</span></code> or <code class="docutils literal notranslate"><span class="pre">--host=addr</span></code> directs dispyadmin to use given <em>addr</em> for
+communication with nodes. <em>addr</em> can be either host name or IP address in IPv4
+or IPv6 format.  If this option is not given, IP address associated with
+default host name is used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--http_host</span> <span class="pre">host</span></code> can be used to start the server at given host name or IP
+address. Default value for this option is <em>localhost</em>, which is safe (so
+communication between client and server is not transmitted over network) but
+client must be stated on local host only.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--http_port</span> <span class="pre">port</span></code>. <em>port</em> is port number where http server runs. Default
+value for <em>port</em> is 8181.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--info_port</span> <span class="pre">port</span></code>. <em>port</em> is port number where admin server listens for
+broadcast messages from nodes. Default value for <em>port</em> is
+<code class="docutils literal notranslate"><span class="pre">dispy.config.ClientPort</span></code>, which is port number where clients also listen
+for same information from nodes. If this number is changed, <em>dispynode</em> must
+also be started with same port number for <code class="docutils literal notranslate"><span class="pre">scheduler_port</span></code> option;
+otherwise, admin server may find nodes only with periodic scan (at
+<code class="docutils literal notranslate"><span class="pre">ping_interval</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--node_port</span> <span class="pre">port</span></code>. <em>port</em> is port number where nodes run. Default value for
+<em>port</em> is <code class="docutils literal notranslate"><span class="pre">dispy.config.NodePort</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--poll_interval</span> <span class="pre">sec</span></code>, where <code class="docutils literal notranslate"><span class="pre">sec</span></code> is intreval in seconds at which nodes
+are polled to collect latest information, such as jobs completed, availble
+CPUs, memory, disk space etc. Only nodes that have been already been paired
+with matching admin secret are polled.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ping_interval</span> <span class="pre">sec</span></code>, where <code class="docutils literal notranslate"><span class="pre">sec</span></code> is interval in seconds at which new
+nodes are discovered. dispyadmin broadcasts (UDP) messages at this interval so
+any nodes that may not have been discovered earlier respond to start pairing
+(with current admin secret).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ipv4_udp_multicast</span></code> controls whether to use multicast or broadcast for
+UDP with IPv4 (to discover nodes). If this option is not given, broadcast is
+used. If it is given, multicast is used instead. Note that for IPv6 there
+is no broadcst, so multicast is always used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--keyfile=path</span></code> is path to file containing private key for SSL
+communication, same as âkeyfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl
+module</a>. This
+key may be stored in âcertfileâ itself, in which case this must be <em>None</em>
+(default).  Same file must be used as <code class="docutils literal notranslate"><span class="pre">--keyfile</span></code> option with
+<a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--certfile=path</span></code> is path to file containing SSL certificate, same as
+âcertfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl module</a>.  Same file
+must be used as <code class="docutils literal notranslate"><span class="pre">--certfile</span></code> option with <a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a>.</p></li>
+</ul>
+<p>Once dispyadmin server has been started, cluster / nodes can be monitored /
+administered at the http address (default is <code class="docutils literal notranslate"><span class="pre">http://localhost:8181</span></code>) with a
+web browser.</p>
+<div class="section" id="admin-cluster-s">
+<span id="admincluster"></span><h2><span class="section-number">6.1. </span>Admin Cluster(s)<a class="headerlink" href="#admin-cluster-s" title="Permalink to this headline">Â¶</a></h2>
+<p>The page shows cluster(s), as shown in example below:</p>
+<img alt="_images/admin.png" class="align-center" src="_images/admin.png" />
+<p>The nodes shown are all the nodes detected, even if a node is not used by any
+client (in contrast to <a class="reference internal" href="httpd.html"><span class="doc">Monitor and Manage Cluster</span></a> which shows only nodes that belong to client
+that uses httpd module). The information table at the top shows number of nodes
+found, CPU time of all finished jobs and number of jobs finished. The âNodesâ
+table shows IP address of each node, number of CPUs available for dispy. For any
+nodes that have matching âadmin secretâ details such as available memory, CPU
+percentage etc. are also shown. If a nodeâs admin secret is not set or doesnât
+match, these details wonât be available.</p>
+<p>The table at the bottom of page has following controls:</p>
+<ul class="simple">
+<li><p>Poll interval is number of seconds at which nodes are polled to get latest
+details as well as to update the cluster(s) on this page. If âNowâ is
+selected, the interval is not updated, but nodes are polled right away.</p></li>
+<li><p>If a node has not been detected (e.g., UDP packets used to discover nodes are
+lost or node is in remote network etc.), the nodeâs host name or IP address
+can be input (along with port number if necessary) to add that node. Once the
+node is found at the given address, it will appear in the cluster(s) table
+above.</p></li>
+<li><p>An admin secret can be set to get details of nodes as well as to control
+them. If different nodes use different secrets, then those secrets can be set
+one at a time. Each time a secret is set, it is used to match with nodes;
+setting a new admin secret (to match with other nodes) doesnât affect nodes
+that already matched. âShowâ can be selected to show the secret in clear text
+or not.</p></li>
+<li><p>The nodes in the cluster table are by default shown in no particular
+order. This can be changed by selecting ordering based on IP address, last
+time node information has been updated from that node etc.</p></li>
+</ul>
+<p>The 2 controls below apply to selected nodes. The nodes can be selected /
+deselected with checkbox against each node, or all nodes can be selected /
+deselected with the checkbox in the table header of nodes.</p>
+<ul class="simple">
+<li><p>Service times when selected nodes are allowed to execute jobs can be
+controlled by selecting the control (start / stop / end), the time for that
+control and set as appropriate. The time must in âHH:MMâ format in where âHHâ
+is 24-hour format (in the range 0 to 23) and âMMâ is minutes (in the range 0
+to 59). Alternately, âNowâ can be selected in which case current time at the
+nodes is chosen. The times must be in increasing order from âStartâ to
+âEndâ. If âStartâ is set, dispynode starts accepting jobs from that time (jobs
+are not accepted before that time). If âStopâ is set, no new jobs are accepted
+from that time, but any executing jobs are allowed to execute. If âEndâ is
+set, any executing jobs are terminated and no new jobs are executed. The next
+day node will again accept jobs at the âStartâ time (if set).</p></li>
+<li><p>CPUs used by selected nodes can be set by specifying number (integer) of
+CPUs. If the number is positive, that many CPUs are used by dispy and if the
+number is negative, that many CPUs are not used by dispy (e.g., if a node has
+8 processors and the input number is -2, then dispy will use 6 CPUs). If CPUs
+are reduced, currently executing jobs are not killed, but no new jobs are
+accepted until CPUs used are as set. âAllâ checkbox can be set to use all
+available processors on each selected node.</p></li>
+</ul>
+<p>In the cluster, each nodeâs IP address is shown as URL that can be selected to show
+details about that node.</p>
+</div>
+<div class="section" id="admin-node">
+<span id="adminnode"></span><h2><span class="section-number">6.2. </span>Admin Node<a class="headerlink" href="#admin-node" title="Permalink to this headline">Â¶</a></h2>
+<p>At the top menu, âAdmin Nodeâ can be selected to show details about selected
+node.</p>
+<img alt="_images/admin_node.png" class="align-center" src="_images/admin_node.png" />
+<p>Most of the information and controls are same as shown in
+<a class="reference internal" href="#admincluster"><span class="std std-ref">Admin Cluster(s)</span></a> page. In addition to these, this page shows / controls
+number of clients serviced. To control the number of clients to run, set the
+number to positive number to run that many clients, 0 to accept no additional
+clients and to -1 to run forever. Once the node finishes selected number of
+clients, dispynode program terminates, so the node canât be controlled until
+dispynode is manually restarted.</p>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="examples.html" class="btn btn-neutral float-right" title="7. Examples" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="httpd.html" class="btn btn-neutral float-left" title="5. Monitor and Manage Cluster" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

@@ -1,0 +1,1295 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>7. Examples &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="8. SupportNew" href="support.html" />
+    <link rel="prev" title="6. dispyadmin" href="dispyadmin.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="index.html" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">7. Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#command-line">7.1. Command-Line</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#python-script">7.2. Python Script</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#canonical-program">7.3. Canonical Program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#distributing-objects">7.4. Distributing Objects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#in-memory-processing">7.5. In-memory Processing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#replace-in-memory-data">7.6. Replace In-memory Data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#updating-globals">7.7. Updating Globals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sending-files-to-client">7.8. Sending Files to Client</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#process-status-notifications">7.9. Process Status Notifications</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#efficient-job-submission">7.10. Efficient Job Submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#long-running-computations">7.11. Long Running Computations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#execute-different-computations">7.12. Execute Different Computations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#updating-nodes">7.13. Updating Nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#port-forwarding-with-ssh">7.14. Port Forwarding with SSH</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#recover-jobs-nodes">7.15. Recover jobs / nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cluster-creation">7.16. Cluster Creation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#mapreduce">7.17. MapReduce</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+        
+      <li><span class="section-number">7. </span>Examples</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="examples">
+<h1><span class="section-number">7. </span>Examples<a class="headerlink" href="#examples" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p>dispy can be used to distribute standalone programs or Python program fragments
+(functions, classes, modules) and files (programs, data) to nodes and execute
+jobs in parallel. It supports various options to handle rather comprehensive
+use cases (such as fault tolerance, sharing nodes in multiple programs
+simultaneously, using nodes in multiple networks etc.); however, in common
+setups, the usage is simple, as done in the demonstrative examples below. Some
+of these examples are also available in âexamplesâ directory where dispy is
+installed, which can be obtained with the program:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">dispy</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="vm">__file__</span><span class="p">),</span> <span class="s1">&#39;examples&#39;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Short summary of examples (follow the links for details):</p>
+<ol class="arabic simple">
+<li><p><a class="reference internal" href="#example-command"><span class="std std-ref">Command-line</span></a> uses dispy as command line tool to
+distribute and run a standalone program.</p></li>
+<li><p><a class="reference internal" href="#example-program"><span class="std std-ref">Python script</span></a> is a simple Python program that distributes
+and runs a standalone program.</p></li>
+<li><p><a class="reference internal" href="#example-canonical"><span class="std std-ref">Canonical program</span></a> distributes and executes a
+Python function with different parameters. The program also prints some of
+the attributes of each job after it finishes (such as jobâs result, start time).</p></li>
+<li><p><a class="reference internal" href="#example-object"><span class="std std-ref">Distributing objects</span></a> shows how to send Python objects (Class
+instances) in client program to remote nodes to execute Python function
+(which takes those objects as arguments).</p></li>
+<li><p><a class="reference internal" href="#example-setup"><span class="std std-ref">In-memory processing</span></a> is one use of <em>setup</em> (and
+<em>cleanup</em>) feature to initialize nodes before executing jobs. In this case,
+<em>setup</em> is used to load data in files transferred from client in to memory
+(global variables); each job then uses the data (for read-only) in these variables for
+in-memory processing (i.e., access data already in memory instead of
+reading data from file in each job).</p></li>
+<li><p><a class="reference internal" href="#example-resetup"><span class="std std-ref">Replace in-memory data</span></a> is a variation of <a class="reference internal" href="#example-setup"><span class="std std-ref">In-memory processing</span></a>. In this example, <em>resetup_node</em> feature is used to replace in-memory data set
+dynamically so different data sets can be processed.</p></li>
+<li><p><a class="reference internal" href="#example-shmem"><span class="std std-ref">Updating globals</span></a> shows how to use Pythonâs <em>sharedcypes</em>
+to initialize (using <em>setup</em> feature as above) a global variable and then
+update in jobs so that all jobs on a node will see updated value.</p></li>
+<li><p><a class="reference internal" href="#example-sendfile"><span class="std std-ref">Sending files to client</span></a> illustrates how jobs can use
+<em>dispy_send_file</em> function to send files to client.</p></li>
+<li><p><a class="reference internal" href="#example-status"><span class="std std-ref">Process status notifications</span></a> uses <em>cluster_status</em> feature to
+process each jobâs result as they are finished.</p></li>
+<li><p><a class="reference internal" href="#example-bounded-jobs"><span class="std std-ref">Efficient job submission</span></a> uses <em>job_status</em>
+feature to submit just enough jobs to keep scheduler use all CPUs in cluster,
+instead of all at once, which can cause memory problems.</p></li>
+<li><p><a class="reference internal" href="#example-longrun"><span class="std std-ref">Long running computations</span></a> shows use cases for handling
+KeyboardInterrupt when jobs are being terminated.  In this case, computations send latest
+(best) value as result of computation.</p></li>
+<li><p><a class="reference internal" href="#example-delegate"><span class="std std-ref">Execute different computations</span></a> demonstrates how to
+execute different computations with same cluster.</p></li>
+<li><p><a class="reference internal" href="#example-node-update"><span class="std std-ref">Update nodes</span></a> sends a script to each node to be executed once. The
+script can be customized to run routine tasks such as sending node status, updating software
+package etc.</p></li>
+<li><p><a class="reference internal" href="#example-sshportfw"><span class="std std-ref">Port forwarding with SSH</span></a> example uses <em>ssh</em> to
+forward port to use nodes in remote network (in this case Amazon EC2 cloud
+instance).</p></li>
+<li><p><a class="reference internal" href="#example-recover"><span class="std std-ref">Recover jobs / nodes</span></a> shows how to recover jobs and
+nodes after a client crashes or loses network connection to nodes.</p></li>
+<li><p><a class="reference internal" href="#example-creation"><span class="std std-ref">Cluster creation</span></a> lists various ways to create clusters
+for different configurations.</p></li>
+<li><p><a class="reference internal" href="#example-mapreduce"><span class="std std-ref">MapReduce</span></a> is a simple implementation of well-known
+map-reduce problem.</p></li>
+</ol>
+<div class="section" id="command-line">
+<span id="example-command"></span><h2><span class="section-number">7.1. </span>Command-Line<a class="headerlink" href="#command-line" title="Permalink to this headline">Â¶</a></h2>
+<p>dispy can be used as a command line tool (for simple cases, scheduling cron
+jobs); in this case the computations should only be programs and dependencies
+should only be files.:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dispy_cmd</span><span class="o">.</span><span class="n">py</span> <span class="o">-</span><span class="n">f</span> <span class="o">/</span><span class="n">some</span><span class="o">/</span><span class="n">file1</span> <span class="o">-</span><span class="n">f</span> <span class="n">file2</span> <span class="o">-</span><span class="n">a</span> <span class="s2">&quot;arg11 arg12&quot;</span> <span class="o">-</span><span class="n">a</span> <span class="s2">&quot;arg21 arg22&quot;</span> <span class="o">-</span><span class="n">a</span> <span class="s2">&quot;arg3&quot;</span> <span class="o">/</span><span class="n">some</span><span class="o">/</span><span class="n">program</span>
+</pre></div>
+</div>
+<p>will distribute â/some/programâ with dependencies â/some/file1â and âfile2â and
+then execute â/some/programâ in parallel with 3 instances: a) arg11 and arg12
+(two arguments to the program), b) arg21 and arg22 (two arguments), and c) arg3
+(one argument).</p>
+</div>
+<div class="section" id="python-script">
+<span id="example-program"></span><h2><span class="section-number">7.2. </span>Python Script<a class="headerlink" href="#python-script" title="Permalink to this headline">Â¶</a></h2>
+<p>A simple client program that distributes a program (say, â/path/to/programâ),
+executes them with a sequence of numbers as arguments is:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">dispy</span>
+<span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="s1">&#39;/path/to/program&#39;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">50</span><span class="p">):</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The program â/path/to/programâ on the client computer is transferred to each of
+the nodes, so if the program is a binary program then all the nodes should have
+same architecture as the client.</p>
+<p>In the cases above we assume that the programs execute and save the computation
+results in a database, file system etc. If we are interested in exit status,
+output from each run etc., then we need to collect each of the jobs submitted
+from which interested attributes can be retrieved, as done in the example below.</p>
+</div>
+<div class="section" id="canonical-program">
+<span id="example-canonical"></span><h2><span class="section-number">7.3. </span>Canonical Program<a class="headerlink" href="#canonical-program" title="Permalink to this headline">Â¶</a></h2>
+<p>A canonical cluster that distributes computation âcomputeâ (Python function) to
+nodes (running <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> on a local network), schedules jobs with the
+cluster, gets jobsâ results and prints them is <a class="reference download internal" download="" href="_downloads/128c0c614cb4e17ab06774effc1722bd/sample.py"><code class="xref download docutils literal notranslate"><span class="pre">sample.py</span></code></a>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># function &#39;compute&#39; is distributed and executed with arguments</span>
+<span class="c1"># supplied with &#39;cluster.submit&#39; below</span>
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="kn">import</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">socket</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">host</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">gethostname</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="c1"># executed on client only; variables created below, including modules imported,</span>
+    <span class="c1"># are not available in job computations</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">random</span>
+    <span class="c1"># distribute &#39;compute&#39; to nodes; in this case, &#39;compute&#39; does not have</span>
+    <span class="c1"># any dependencies to run on nodes</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">)</span>
+    <span class="c1"># run &#39;compute&#39; with 20 random numbers on available CPUs</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="mi">20</span><span class="p">))</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="c1"># cluster.wait() # waits until all jobs finish</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">host</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">job</span><span class="p">()</span> <span class="c1"># waits for job to finish and returns results</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1"> executed job </span><span class="si">%s</span><span class="s1"> at </span><span class="si">%s</span><span class="s1"> with </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">start_time</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+        <span class="c1"># other fields of &#39;job&#39; that may be useful:</span>
+        <span class="c1"># job.stdout, job.stderr, job.exception, job.ip_addr, job.end_time</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>  <span class="c1"># shows which nodes executed how many jobs etc.</span>
+</pre></div>
+</div>
+</div>
+<div class="section" id="distributing-objects">
+<span id="example-object"></span><h2><span class="section-number">7.4. </span>Distributing Objects<a class="headerlink" href="#distributing-objects" title="Permalink to this headline">Â¶</a></h2>
+<p>If the computation has any dependencies, such as classes, objects or files, they
+can be specified with âdependsâ argument and dispy will distribute them along
+with the computation.</p>
+<p>Continuing trivial but illustrative examples, the program
+<a class="reference download internal" download="" href="_downloads/3f6af46ee519cfb079414451f823fef5/obj_instances.py"><code class="xref download docutils literal notranslate"><span class="pre">obj_instances.py</span></code></a> below distributes
+computation to be executed with instances of a class:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span> <span class="nc">C</span><span class="p">(</span><span class="nb">object</span><span class="p">):</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">i</span> <span class="o">=</span> <span class="n">i</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">=</span> <span class="n">n</span>
+
+    <span class="k">def</span> <span class="nf">show</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1">: </span><span class="si">%.2f</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">i</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span><span class="p">))</span>
+
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">obj</span><span class="p">):</span>
+    <span class="c1"># obj is an instance of C</span>
+    <span class="kn">import</span> <span class="nn">time</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">obj</span><span class="o">.</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">obj</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>  <span class="c1"># the output is stored in job.stdout</span>
+    <span class="k">return</span> <span class="n">obj</span><span class="o">.</span><span class="n">n</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">random</span><span class="o">,</span> <span class="nn">dispy</span>
+    <span class="c1"># &#39;compute&#39; needs definition of class C, so include in &#39;depends&#39;</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">depends</span><span class="o">=</span><span class="p">[</span><span class="n">C</span><span class="p">])</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+        <span class="n">c</span> <span class="o">=</span> <span class="n">C</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span> <span class="c1"># create object of C</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="c1"># it is sent to a node for executing &#39;compute&#39;</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">c</span> <span class="c1"># store this object for later use</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">job</span><span class="p">()</span> <span class="c1"># wait for job to finish</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1">: </span><span class="si">%.2f</span><span class="s1"> / </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="o">.</span><span class="n">i</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">stdout</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Note that class C is given in âdependsâ so the code for it is transferred to the
+nodes automatically and the objects created in client program work transparently
+in âcomputeâ on remote nodes. The objects are serialized using Pickle and sent
+over the to the nodes, so the objects must be serializable. If they are not
+serializable (e.g., they contain references to locks), then the class must
+provide <strong>__getstate__</strong> and <strong>__setstate__</strong> methods; see <a class="reference external" href="https://docs.python.org/2/library/pickle.html">Python object
+serialization</a> for details. In
+addition, the objects shouldnât contain file descriptors, references to other
+objects not being transferred etc., which are not valid on remote nodes.</p>
+</div>
+<div class="section" id="in-memory-processing">
+<span id="example-setup"></span><h2><span class="section-number">7.5. </span>In-memory Processing<a class="headerlink" href="#in-memory-processing" title="Permalink to this headline">Â¶</a></h2>
+<p><em>setup</em> and <em>cleanup</em> parameters to cluster can be used to
+initialize/de-initialize a node for running jobs of that computation, e.g., to
+manipulate transferred files, read data into memory so jobs can process data
+efficiently, set/unset global variables on that node.</p>
+<p>In the example below, <em>setup</em> function is used to read data in a file
+transferred from client in to memory on each node and jobs that are executed
+later use the data in memory (for <a class="reference external" href="https://en.wikipedia.org/wiki/In-memory_processing">in-memory processing</a>) instead of reading from
+file in every job. This feature works with Posix systems (Linux, OS X and other
+Unix variants) without limitations - any data can be assigned to variables
+declared global in <em>setup</em>, as operating systemâs <em>fork</em> is used to create child
+process, which shares the address space of parent process (where <em>setup</em>
+function is executed) with copy-on-write. This feature can be used, for example,
+to read large amount of data in file(s) so computations (jobs) can directly
+access the data in memory, instead of reading same data from file each time.</p>
+<p>Under Windows, though, <em>fork</em> is not available, so the global variables are
+serialized and passed to child process (see multiprocessingâs <a class="reference external" href="https://docs.python.org/2/library/multiprocessing.html#windows">Programming
+guidelines for Windows</a>). Thus, for
+example, modules canât be loaded in global scope with <em>setup</em> under
+Windows. Moreover, as each job runs with a copy of all the global variables,
+initializing objects that require lot of memory may not be possible / efficient
+(compared to Posix systems where objects are not copied). See pycosâs
+<a class="reference external" href="https://pycos.org/dispycos.html">distributed communicating processes</a> for an alternate approach that
+doesnât have these limitations.</p>
+<p>The <em>setup</em> function in program <a class="reference download internal" download="" href="_downloads/e3fd4be9f5c823019455e13252e9c115/node_setup.py"><code class="xref download docutils literal notranslate"><span class="pre">node_setup.py</span></code></a> below reads the data in a file (transferred with
+<em>depends</em>) in to global variable. The jobs compute checksum of that data in
+memory The <em>cleanup</em> function deletes the global variable:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">setup</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
+    <span class="c1"># read data in file to global variable</span>
+    <span class="k">global</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">file_name</span>
+
+    <span class="kn">import</span> <span class="nn">hashlib</span><span class="o">,</span> <span class="nn">time</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>  <span class="c1"># read file in to memory; data_file can now be deleted</span>
+    <span class="n">file_name</span> <span class="o">=</span> <span class="n">data_file</span>
+    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="o">.</span><span class="n">major</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="c1"># convert to bytes</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">hashlib</span><span class="o">.</span><span class="n">algorithms_guaranteed</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">algorithms</span>
+    <span class="c1"># if running under Windows, modules can&#39;t be global, as they are not</span>
+    <span class="c1"># serializable; instead, they must be loaded in &#39;compute&#39; (jobs); under</span>
+    <span class="c1"># Posix (Linux, OS X and other Unix variants), modules declared global in</span>
+    <span class="c1"># &#39;setup&#39; will be available in &#39;compute&#39;</span>
+
+    <span class="c1"># &#39;os&#39; module is already available (loaded by dispynode)</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">&#39;nt&#39;</span><span class="p">:</span>  <span class="c1"># remove modules under Windows</span>
+        <span class="k">del</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">time</span>
+    <span class="k">return</span> <span class="mi">0</span>
+
+<span class="c1"># &#39;cleanup&#39; should have same argument as &#39;setup&#39;</span>
+<span class="k">def</span> <span class="nf">cleanup</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">time</span><span class="p">,</span> <span class="n">file_name</span>
+    <span class="k">del</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">file_name</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">!=</span> <span class="s1">&#39;nt&#39;</span><span class="p">:</span>
+        <span class="k">del</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">time</span>
+
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">time</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">&#39;nt&#39;</span><span class="p">:</span> <span class="c1"># Under Windows modules must be loaded in jobs</span>
+        <span class="kn">import</span> <span class="nn">hashlib</span><span class="o">,</span> <span class="nn">time</span>
+    <span class="c1"># &#39;data&#39; and &#39;algorithms&#39; global variables are initialized in &#39;setup&#39;</span>
+    <span class="n">alg</span> <span class="o">=</span> <span class="n">algorithms</span><span class="p">[</span><span class="n">n</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">algorithms</span><span class="p">)]</span>
+    <span class="n">csum</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">hashlib</span><span class="p">,</span> <span class="n">alg</span><span class="p">)()</span>
+    <span class="n">csum</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">dispy_node_ip_addr</span><span class="p">,</span> <span class="n">file_name</span><span class="p">,</span> <span class="n">alg</span><span class="p">,</span> <span class="n">csum</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">())</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">glob</span><span class="o">,</span> <span class="nn">time</span>
+
+    <span class="c1"># each node processes a file in &#39;data_files&#39; with &#39;NodeAllocate.allocate&#39;</span>
+    <span class="n">data_files</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="s1">&#39;*.py&#39;</span><span class="p">))</span>
+    <span class="n">node_id</span> <span class="o">=</span> <span class="mi">0</span>
+
+    <span class="c1"># sub-class NodeAllocate to use node (and computation) specific &#39;depends&#39;</span>
+    <span class="c1"># and &#39;setup_args&#39;</span>
+    <span class="k">class</span> <span class="nc">NodeAllocate</span><span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="n">NodeAllocate</span><span class="p">):</span>
+        <span class="k">def</span> <span class="nf">allocate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cluster</span><span class="p">,</span> <span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">cpus</span><span class="p">,</span> <span class="n">avail_info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">):</span>
+            <span class="k">global</span> <span class="n">node_id</span>
+            <span class="n">data_file</span> <span class="o">=</span> <span class="n">data_files</span><span class="p">[</span><span class="n">node_id</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_files</span><span class="p">)]</span>
+            <span class="n">node_id</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Node </span><span class="si">%s</span><span class="s1"> (</span><span class="si">%s</span><span class="s1">) processes &quot;</span><span class="si">%s</span><span class="s1">&quot;&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">data_file</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">depends</span> <span class="o">=</span> <span class="p">[</span><span class="n">data_file</span><span class="p">]</span> <span class="c1"># &#39;depends&#39; must be a list</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setup_args</span> <span class="o">=</span> <span class="p">(</span><span class="n">data_file</span><span class="p">,)</span> <span class="c1"># &#39;setup_args&#39; must be a tuple</span>
+            <span class="k">return</span> <span class="n">cpus</span>
+
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="n">NodeAllocate</span><span class="p">(</span><span class="s1">&#39;*&#39;</span><span class="p">)],</span> <span class="n">setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span> <span class="n">cleanup</span><span class="o">=</span><span class="n">cleanup</span><span class="p">)</span>
+    <span class="c1"># wait until (enough) nodes to be setup; alternately, &#39;cluster_status&#39; can</span>
+    <span class="c1"># be used to process nodes found</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">job</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1">: &quot;</span><span class="si">%s</span><span class="s1">&quot; </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">)</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>The above program is written to work under Posix (Linux, OS X, etc) as well as
+Windows. If running under Posix only, âcomputationâ can use âhashlibâ as global
+variable (initialized in âsetupâ function) to avoid loading in jobs.</p>
+</div>
+<div class="section" id="replace-in-memory-data">
+<span id="example-resetup"></span><h2><span class="section-number">7.6. </span>Replace In-memory Data<a class="headerlink" href="#replace-in-memory-data" title="Permalink to this headline">Â¶</a></h2>
+<p>As illustrated in <a class="reference internal" href="#example-setup"><span class="std std-ref">In-memory processing</span></a>, computationâs <em>setup</em> function can
+store data in global variables which are accessible in all computation jobs. If it is required to
+replace this in-memory data (e.g., if data sets are more than number of available nodes to read all
+data), <em>resetup_node</em> method can be used by clients to re-initialize nodes. Although this feature
+can be used for any purpose, in this example it is used for changing in-memory data. Since
+in-memory data feature doesnât work with Windows, this example doesnât work under Windows.</p>
+<p>The program <a class="reference download internal" download="" href="_downloads/278b40da56c0c0a8528dd15c6a520b1b/replace_inmem.py"><code class="xref download docutils literal notranslate"><span class="pre">replace_inmem.py</span></code></a> below is a minor variation of
+<a class="reference internal" href="#example-setup"><span class="std std-ref">In-memory processing</span></a>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">setup</span><span class="p">(</span><span class="n">data_file</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">file_name</span>
+
+    <span class="kn">import</span> <span class="nn">hashlib</span><span class="o">,</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">sys</span>
+    <span class="n">data</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="n">data_file</span><span class="p">,</span> <span class="s1">&#39;rb&#39;</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>  <span class="c1"># read data in file to global variable</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">data_file</span><span class="p">)</span>  <span class="c1"># data_file can now be deleted</span>
+    <span class="n">file_name</span> <span class="o">=</span> <span class="n">data_file</span>
+    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="o">.</span><span class="n">major</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">hashlib</span><span class="o">.</span><span class="n">algorithms_guaranteed</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">algorithms</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">algorithms</span>
+    <span class="n">algorithms</span> <span class="o">=</span> <span class="p">[</span><span class="n">alg</span> <span class="k">for</span> <span class="n">alg</span> <span class="ow">in</span> <span class="n">algorithms</span> <span class="k">if</span> <span class="p">(</span><span class="ow">not</span> <span class="n">alg</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;shake&#39;</span><span class="p">))]</span>
+    <span class="k">return</span> <span class="mi">0</span>
+
+<span class="k">def</span> <span class="nf">cleanup</span><span class="p">(</span><span class="n">data_file</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">hashlib</span><span class="p">,</span> <span class="n">file_name</span>
+    <span class="k">del</span> <span class="n">data</span><span class="p">,</span> <span class="n">algorithms</span><span class="p">,</span> <span class="n">file_name</span>
+
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="c1"># &#39;hashlib&#39;, &#39;data&#39; and &#39;algorithms&#39; global variables are initialized in &#39;setup&#39;</span>
+    <span class="n">alg</span> <span class="o">=</span> <span class="n">algorithms</span><span class="p">[</span><span class="n">i</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">algorithms</span><span class="p">)]</span>
+    <span class="n">csum</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">hashlib</span><span class="p">,</span> <span class="n">alg</span><span class="p">)()</span>
+    <span class="n">csum</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">dispy_node_ip_addr</span><span class="p">,</span> <span class="n">file_name</span><span class="p">,</span> <span class="n">alg</span><span class="p">,</span> <span class="n">csum</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">())</span>
+
+<span class="k">def</span> <span class="nf">job_status</span><span class="p">(</span><span class="n">job</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">job </span><span class="si">%s</span><span class="s1"> finished by </span><span class="si">%s</span><span class="s1">, </span><span class="si">%s</span><span class="s1"> of </span><span class="si">%s</span><span class="s1"> is </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span>
+                                                           <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">3</span><span class="p">]))</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">job </span><span class="si">%s</span><span class="s1"> failed: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">))</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">glob</span><span class="o">,</span> <span class="nn">random</span>
+    <span class="n">data_files</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span> <span class="s1">&#39;*.py&#39;</span><span class="p">))</span>
+    <span class="n">file_id</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="p">{}</span>
+
+    <span class="k">class</span> <span class="nc">NodeAllocate</span><span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="n">NodeAllocate</span><span class="p">):</span>
+        <span class="k">def</span> <span class="nf">allocate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cluster</span><span class="p">,</span> <span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">cpus</span><span class="p">,</span> <span class="n">avail_info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">):</span>
+            <span class="k">global</span> <span class="n">file_id</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">nodes</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
+                <span class="c1"># use at most 2 nodes, to illustrate this example</span>
+                <span class="k">return</span> <span class="mi">0</span>
+            <span class="k">if</span> <span class="n">platform</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;Windows&#39;</span><span class="p">):</span>
+                <span class="c1"># In-memory is not supported with Windows</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Ignoring node </span><span class="si">%s</span><span class="s1"> as in-memory data is not supported with Windows&#39;</span> <span class="o">%</span> <span class="n">ip_addr</span><span class="p">)</span>
+                <span class="k">return</span> <span class="mi">0</span>
+            <span class="n">data_file</span> <span class="o">=</span> <span class="n">data_files</span><span class="p">[</span><span class="n">file_id</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">data_files</span><span class="p">)]</span>
+            <span class="n">file_id</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">nodes</span><span class="p">[</span><span class="n">ip_addr</span><span class="p">]</span> <span class="o">=</span> <span class="n">data_file</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Node </span><span class="si">%s</span><span class="s1"> (</span><span class="si">%s</span><span class="s1">) processes &quot;</span><span class="si">%s</span><span class="s1">&quot;&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">data_file</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">setup_args</span> <span class="o">=</span> <span class="p">(</span><span class="n">data_file</span><span class="p">,</span> <span class="n">file_id</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">depends</span> <span class="o">=</span> <span class="p">[</span><span class="n">data_file</span><span class="p">]</span>
+            <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">cpus</span><span class="p">)</span>  <span class="c1"># use at most 2 cpus for illustration</span>
+
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="n">NodeAllocate</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">)],</span>
+                               <span class="n">setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span> <span class="n">cleanup</span><span class="o">=</span><span class="n">cleanup</span><span class="p">,</span> <span class="n">job_status</span><span class="o">=</span><span class="n">job_status</span><span class="p">,</span>
+                               <span class="n">loglevel</span><span class="o">=</span><span class="n">dispy</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">7</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">i</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>  <span class="c1"># not needed if jobs have been scheduled at node</span>
+    <span class="k">for</span> <span class="n">ip_addr</span> <span class="ow">in</span> <span class="n">nodes</span><span class="p">:</span>
+        <span class="n">cluster</span><span class="o">.</span><span class="n">resetup_node</span><span class="p">(</span><span class="n">ip_addr</span><span class="p">)</span>  <span class="c1"># close</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">i</span><span class="o">+</span><span class="mi">7</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">i</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>When <code class="docutils literal notranslate"><span class="pre">resetup_node</span></code> is called, that node will run <code class="docutils literal notranslate"><span class="pre">cleanup</span></code> function (after all currently
+running jobs are finished), if one is given, without releasing itself from current scheduler or
+removing any files left behind (so new <em>setup</em> function and jobs can use those files). The
+scheduler will then reallocate that node to by calling <code class="docutils literal notranslate"><span class="pre">allocate</span></code> method of <a class="reference internal" href="dispy.html#nodeallocate"><span class="std std-ref">NodeAllocate</span></a>
+instance. If that method allocates that node, the <code class="docutils literal notranslate"><span class="pre">setup_args</span></code> and <code class="docutils literal notranslate"><span class="pre">depends</span></code> of that instance
+are used for initializing (by transferring <code class="docutils literal notranslate"><span class="pre">depends</span></code>) and calling <code class="docutils literal notranslate"><span class="pre">setup</span></code> function with new
+<code class="docutils literal notranslate"><span class="pre">setup_args</span></code>. In the above example, <code class="docutils literal notranslate"><span class="pre">allocate</span></code> method allocates at most 2 CPUs so each node
+runs at most 2 jobs simultaneously. It also rejects any nodes running under Windows, sets
+<code class="docutils literal notranslate"><span class="pre">setup_args</span></code> and <code class="docutils literal notranslate"><span class="pre">depends</span></code> to sequentially process files. Since <code class="docutils literal notranslate"><span class="pre">allocate</span></code> method only
+allocates 2 nodes, the example will force new <em>setup</em> to run to load different files in memory at
+those nodes.</p>
+</div>
+<div class="section" id="updating-globals">
+<span id="example-shmem"></span><h2><span class="section-number">7.7. </span>Updating Globals<a class="headerlink" href="#updating-globals" title="Permalink to this headline">Â¶</a></h2>
+<p>The example above creates global variables that can be read (but not update) in
+jobs.  <em>setup</em> and <em>cleanup</em> can also be used to create global variables that
+can be updated in jobs on a node (but not by jobs in other nodes) using
+multiprocessing moduleâs <a class="reference external" href="https://docs.python.org/2.7/library/multiprocessing.html#sharing-state-between-processes">Sharing state between processes</a>.
+The program <a class="reference download internal" download="" href="_downloads/f1b4d27c9354a5e7f3d4197914e00be2/node_shvars.py"><code class="xref download docutils literal notranslate"><span class="pre">node_shvars.py</span></code></a> below creates
+an integer shared variable that is updated by jobs running on that node:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">setup</span><span class="p">():</span>
+    <span class="kn">import</span> <span class="nn">multiprocessing</span><span class="o">,</span> <span class="nn">multiprocessing.sharedctypes</span>
+    <span class="k">global</span> <span class="n">shvar</span>
+    <span class="n">lock</span> <span class="o">=</span> <span class="n">multiprocessing</span><span class="o">.</span><span class="n">Lock</span><span class="p">()</span>
+    <span class="n">shvar</span> <span class="o">=</span> <span class="n">multiprocessing</span><span class="o">.</span><span class="n">sharedctypes</span><span class="o">.</span><span class="n">Value</span><span class="p">(</span><span class="s1">&#39;i&#39;</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">lock</span><span class="o">=</span><span class="n">lock</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">0</span>
+
+<span class="k">def</span> <span class="nf">cleanup</span><span class="p">():</span>
+    <span class="k">global</span> <span class="n">shvar</span>
+    <span class="k">del</span> <span class="n">shvar</span>
+
+<span class="k">def</span> <span class="nf">compute</span><span class="p">():</span>
+    <span class="kn">import</span> <span class="nn">random</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+    <span class="k">global</span> <span class="n">shvar</span>
+    <span class="n">shvar</span><span class="o">.</span><span class="n">value</span> <span class="o">+=</span> <span class="n">r</span>  <span class="c1"># update &#39;shvar&#39;; all jobs on this node will</span>
+                      <span class="c1"># see updated value</span>
+    <span class="k">return</span> <span class="n">shvar</span><span class="o">.</span><span class="n">value</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">setup</span><span class="o">=</span><span class="n">setup</span><span class="p">,</span> <span class="n">cleanup</span><span class="o">=</span><span class="n">cleanup</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">()</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">job</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">!=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;job </span><span class="si">%s</span><span class="s1"> failed: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">))</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>See pycosâs <a class="reference external" href="https://pycos.org/dispycos.html">Distributed Communicating Processes</a> for an alternate approach,
+where setup can be used to initialize any data that can be updated in
+computations without any limitations, even under Windows. With pycos,
+computations have to be tasks and client has to implement scheduling
+tasks.</p>
+</div>
+<div class="section" id="sending-files-to-client">
+<span id="example-sendfile"></span><h2><span class="section-number">7.8. </span>Sending Files to Client<a class="headerlink" href="#sending-files-to-client" title="Permalink to this headline">Â¶</a></h2>
+<p><em>dispy_send_file</em> (see <a class="reference internal" href="dispy.html#sendfile"><span class="std std-ref">Transferring Files</span></a>) can be used to transfer file(s) to the
+client. Assume that computation creates files with the parameter given (in this
+case <em>n</em>) so different runs create different files (otherwise, file(s) sent by
+one computation will overwrite files sent by other computations). Such files can
+be sent to the client with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="kn">import</span> <span class="nn">time</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="c1"># assume that computation saves data in file n.dat</span>
+    <span class="n">dispy_send_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="o">+</span> <span class="s1">&#39;.dat&#39;</span><span class="p">)</span> <span class="c1"># send file to client</span>
+    <span class="c1"># ... continue further computations</span>
+    <span class="k">return</span> <span class="n">n</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">random</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="mi">20</span><span class="p">))</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">job</span><span class="p">()</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;job </span><span class="si">%s</span><span class="s1"> results in file </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">)</span> <span class="o">+</span> <span class="s1">&#39;.dat&#39;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>If the client needs to process the files as soon as they are transferred,
+<a class="reference internal" href="dispy.html#provisionalresult"><span class="std std-ref">Provisional/Intermediate Results</span></a> feature along with <em>job_status</em> can be used to notify the
+client.</p>
+</div>
+<div class="section" id="process-status-notifications">
+<span id="example-status"></span><h2><span class="section-number">7.9. </span>Process Status Notifications<a class="headerlink" href="#process-status-notifications" title="Permalink to this headline">Â¶</a></h2>
+<p><em>submit_node</em> method and <em>cluster_status</em> notification can be used to schedule jobs
+with full control over when / which node executes a job.  The program
+<a class="reference download internal" download="" href="_downloads/a4441515cfe6bfc60ae0c8325a320787/job_scheduler.py"><code class="xref download docutils literal notranslate"><span class="pre">job_scheduler.py</span></code></a> below schedules a job
+to compute sha1 checksum of data files whenever a processor is available:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># job computation runs at dispynode servers</span>
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">path</span><span class="p">):</span>
+    <span class="kn">import</span> <span class="nn">hashlib</span><span class="o">,</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">os</span>
+    <span class="n">csum</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">()</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="s1">&#39;rb&#39;</span><span class="p">)</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
+        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+            <span class="n">data</span> <span class="o">=</span> <span class="n">fd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1024000</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">csum</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">csum</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+
+<span class="c1"># &#39;cluster_status&#39; function. It is invoked to notify of changes</span>
+<span class="c1"># in node / job status. Here node initialization and</span>
+<span class="c1"># job done status are used to schedule jobs, so at most one job is</span>
+<span class="c1"># running on a node (even if a node has more than one processor). Data</span>
+<span class="c1"># files are assumed to be &#39;data000&#39;, &#39;data001&#39; etc.</span>
+<span class="k">def</span> <span class="nf">status_cb</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">job</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;sha1sum for </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Terminated</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;sha1sum for </span><span class="si">%s</span><span class="s1"> failed: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyNode</span><span class="o">.</span><span class="n">Initialized</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;node </span><span class="si">%s</span><span class="s1"> with </span><span class="si">%s</span><span class="s1"> CPUs available&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">avail_cpus</span><span class="p">))</span>
+    <span class="k">else</span><span class="p">:</span>  <span class="c1"># ignore other status messages</span>
+        <span class="k">return</span>
+
+    <span class="k">global</span> <span class="n">submitted</span>
+    <span class="n">data_file</span> <span class="o">=</span> <span class="s1">&#39;data</span><span class="si">%03d</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">submitted</span>
+    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">data_file</span><span class="p">):</span>
+        <span class="n">submitted</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="c1"># &#39;node&#39; and &#39;dispy_job_depends&#39; are consumed by dispy;</span>
+        <span class="c1"># &#39;compute&#39; is called with only &#39;data_file&#39; as argument(s)</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit_node</span><span class="p">(</span><span class="n">node</span><span class="p">,</span> <span class="n">data_file</span><span class="p">,</span> <span class="n">dispy_job_depends</span><span class="o">=</span><span class="p">[</span><span class="n">data_file</span><span class="p">])</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">data_file</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">os</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">cluster_status</span><span class="o">=</span><span class="n">status_cb</span><span class="p">)</span>
+    <span class="n">submitted</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">cmd</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">stdin</span><span class="o">.</span><span class="n">readline</span><span class="p">()</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+        <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="k">if</span> <span class="n">cmd</span> <span class="o">==</span> <span class="s1">&#39;quit&#39;</span> <span class="ow">or</span> <span class="n">cmd</span> <span class="o">==</span> <span class="s1">&#39;exit&#39;</span><span class="p">:</span>
+            <span class="k">break</span>
+
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="section" id="efficient-job-submission">
+<span id="example-bounded-jobs"></span><h2><span class="section-number">7.10. </span>Efficient Job Submission<a class="headerlink" href="#efficient-job-submission" title="Permalink to this headline">Â¶</a></h2>
+<p>When a job is submitted to cluster, the arguments are kept in <a class="reference internal" href="dispy.html#dispyjob"><span class="std std-ref">DispyJob</span></a>
+structure returned. These arguments are used to resubmit the jobs if a node
+fails (if computation is reentrant). When large number of jobs are submitted,
+especially with large data in arguments, the memory required to keep arguments
+(at the client) may be an issue.</p>
+<p>Note also that in many examples, jobs are kept in list and processed in sequence
+later, without removing jobs from the list. This is acceptable when job
+arguments donât require too much memory, but not suitable otherwise (as
+arguments are kept even after jobs are done). It may be better to keep jobs in a
+dictionary (using a unique index that is also set as job ID) and remove the job
+from this dictionary as soon as it is done.</p>
+<p>The program <a class="reference download internal" download="" href="_downloads/4c3aac43bc2bf80a2e92a50df4dc9003/bounded_submit.py"><code class="xref download docutils literal notranslate"><span class="pre">bounded_submit.py</span></code></a> below
+uses <em>job_status</em> feature to keep the scheduler pipeline busy but not submit all
+jobs at once. The variables <em>lower_bound</em> and <em>upper_bound</em> control number of
+jobs that are scheduled at any time. These can be adjusted as suggested, or
+dynamically updated with either <a class="reference internal" href="dispy.html#nodeallocate"><span class="std std-ref">NodeAllocate</span></a> or <em>cluster_status</em> feature.:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>  <span class="c1"># executed on nodes</span>
+    <span class="kn">import</span> <span class="nn">time</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span>
+
+<span class="c1"># dispy calls this function to indicate change in job status</span>
+<span class="k">def</span> <span class="nf">job_status</span><span class="p">(</span><span class="n">job</span><span class="p">):</span> <span class="c1"># executed at the client</span>
+    <span class="k">global</span> <span class="n">pending_jobs</span><span class="p">,</span> <span class="n">jobs_cond</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span>  <span class="c1"># most usual case</span>
+        <span class="ow">or</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Terminated</span><span class="p">,</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Cancelled</span><span class="p">,</span>
+                          <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Abandoned</span><span class="p">)):</span>
+        <span class="c1"># &#39;pending_jobs&#39; is shared between two threads, so access it with</span>
+        <span class="c1"># &#39;jobs_cond&#39; (see below)</span>
+        <span class="n">jobs_cond</span><span class="o">.</span><span class="n">acquire</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">:</span> <span class="c1"># job may have finished before &#39;main&#39; assigned id</span>
+            <span class="n">pending_jobs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+            <span class="c1"># dispy.logger.info(&#39;job &quot;%s&quot; done with %s: %s&#39;, job.id, job.result, len(pending_jobs))</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pending_jobs</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">lower_bound</span><span class="p">:</span>
+                <span class="n">jobs_cond</span><span class="o">.</span><span class="n">notify</span><span class="p">()</span>
+        <span class="n">jobs_cond</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">threading</span><span class="o">,</span> <span class="nn">random</span>
+
+    <span class="c1"># set lower and upper bounds as appropriate; assuming there are 30</span>
+    <span class="c1"># processors in a cluster, bounds are set to 50 to 100</span>
+    <span class="n">lower_bound</span><span class="p">,</span> <span class="n">upper_bound</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">100</span>
+    <span class="c1"># use Condition variable to protect access to pending_jobs, as</span>
+    <span class="c1"># &#39;job_status&#39; is executed in another thread</span>
+    <span class="n">jobs_cond</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Condition</span><span class="p">()</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">job_status</span><span class="o">=</span><span class="n">job_status</span><span class="p">)</span>
+    <span class="n">pending_jobs</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="c1"># submit 1000 jobs</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">))</span>
+        <span class="n">jobs_cond</span><span class="o">.</span><span class="n">acquire</span><span class="p">()</span>
+        <span class="c1"># there is a chance the job may have finished and job_status called by</span>
+        <span class="c1"># this time, so put it in &#39;pending_jobs&#39; only if job is pending</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Created</span> <span class="ow">or</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Running</span><span class="p">:</span>
+            <span class="n">pending_jobs</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">job</span>
+            <span class="c1"># dispy.logger.info(&#39;job &quot;%s&quot; submitted: %s&#39;, i, len(pending_jobs))</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">pending_jobs</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">upper_bound</span><span class="p">:</span>
+                <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">pending_jobs</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">lower_bound</span><span class="p">:</span>
+                    <span class="n">jobs_cond</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+        <span class="n">jobs_cond</span><span class="o">.</span><span class="n">release</span><span class="p">()</span>
+
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+<div class="section" id="long-running-computations">
+<span id="example-longrun"></span><h2><span class="section-number">7.11. </span>Long Running Computations<a class="headerlink" href="#long-running-computations" title="Permalink to this headline">Â¶</a></h2>
+<p>This example shows how computations can process <strong>KeyboardInterrupt</strong> exception raised by
+dispynode when a running job is cancelled. This can be used in various use cases, such as when
+cost of computation goes higher, client can cancel running jobs, causing computations to to save
+current state of computation and send the state to client so computations can be resumed later
+(when cost of computing comes down). <strong>KeyboardInterrupt</strong> feature is not supported if dispynode
+is running on Windows, but works with other operating systems, such as Linux, OS X; when dispynode
+is running on Windows, a running job is simply terminated when cancelled.</p>
+<p>Another use case, shown below <a class="reference download internal" download="" href="_downloads/eac1a01dc6a605068bc85cc0f76ebe61/longrun.py"><code class="xref download docutils literal notranslate"><span class="pre">longrun.py</span></code></a>, is optimizations where
+computations on their own canât determine result of a computation (e.g., searching for global
+min/max value). In this case, computations can send (periodically) current best values to client
+using dispy_provisional_result feature. Client determines when such a result is acceptable and
+cancels jobs. It is also possible for client to cancel jobs at any time (e.g., as done here, when
+âquitâ command is given). When a job is canceled, the computations can process
+<strong>KeyboardInterrupt</strong> exception to send current best value as result (which may be better than
+last best result sent).:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># computation runs until terminated and return appropriate &quot;result&quot;</span>
+<span class="k">def</span> <span class="nf">compute</span><span class="p">():</span>
+    <span class="kn">import</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">random</span>
+    <span class="c1"># generate random numbers between 0 and 1 and return best value close to 1</span>
+    <span class="n">best</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">updated</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># when last provisional result was sent to client</span>
+    <span class="k">while</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># when a job is canceled, first KeyboardInterrupt is raised in job and about 5 seconds</span>
+        <span class="c1"># later, job is terminated. So jobs can process KeyboardInterrupt to take appropriate</span>
+        <span class="c1"># action before job is terminated; in this case, best result is sent</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">v</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">v</span> <span class="o">&gt;</span> <span class="n">best</span><span class="p">:</span>
+                <span class="n">best</span> <span class="o">=</span> <span class="n">v</span>
+                <span class="c1"># if last update was more than 10 seconds ago, send provisional result;</span>
+                <span class="c1"># alternately, save current state in a file and send it to client</span>
+                <span class="c1"># (with &#39;dispy_send_file&#39;), e.g., to resume computations later</span>
+                <span class="k">if</span> <span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span> <span class="o">-</span> <span class="n">updated</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">10</span><span class="p">:</span>
+                    <span class="n">dispy_provisional_result</span><span class="p">(</span><span class="n">best</span><span class="p">)</span>
+                    <span class="n">updated</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">()</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># simulate computation</span>
+        <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>  <span class="c1"># job being terminated</span>
+            <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>  <span class="c1"># simulate further computation / update</span>
+            <span class="k">break</span>
+    <span class="k">return</span> <span class="n">best</span>
+
+
+<span class="c1"># process cluster status messages to submit jobs on initialized nodes</span>
+<span class="k">def</span> <span class="nf">cluster_status</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">job</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">jobs</span>
+    <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">ProvisionalResult</span><span class="p">:</span>
+        <span class="k">if</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-2</span><span class="p">:</span>  <span class="c1"># enough accuracy, quit</span>
+            <span class="kn">import</span> <span class="nn">signal</span>
+            <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">&#39;nt&#39;</span><span class="p">:</span>
+                <span class="n">signum</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">CTRL_BREAK</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">signum</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">SIGINT</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">kill</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">getpid</span><span class="p">(),</span> <span class="n">signum</span><span class="p">)</span>  <span class="c1"># raises KeyboardInterrupt in &#39;__main__&#39;</span>
+    <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyNode</span><span class="o">.</span><span class="n">Initialized</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;node </span><span class="si">%s</span><span class="s1"> initialized with </span><span class="si">%s</span><span class="s1"> cpus&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">cpus</span><span class="p">))</span>
+        <span class="c1"># submit jobs at this node</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">cpus</span><span class="p">):</span>
+            <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit_node</span><span class="p">(</span><span class="n">node</span><span class="p">)</span>
+            <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">job</span><span class="p">,</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="p">):</span>
+                <span class="n">jobs</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;failed to submit job at </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">node</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">)</span>
+    <span class="c1"># elif job.status == dispy.DispyJob.Finished:</span>
+    <span class="c1">#     print(&#39;job at %s computed: %s&#39; % (job.ip_addr, job.result))</span>
+    <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Abandoned</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1"> failed: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">))</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">discard</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">dispy</span>
+
+    <span class="c1"># although not required in this example, NodeAllocate is used here to allocate at most 2 CPUs</span>
+    <span class="k">class</span> <span class="nc">NodeAllocate</span><span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="n">NodeAllocate</span><span class="p">):</span>
+        <span class="k">def</span> <span class="nf">allocate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cluster</span><span class="p">,</span> <span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">cpus</span><span class="p">,</span> <span class="n">avail_info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Allocate node for </span><span class="si">%s</span><span class="s1">: </span><span class="si">%s</span><span class="s1"> / </span><span class="si">%s</span><span class="s1"> / </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">cluster</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">cpus</span><span class="p">))</span>
+            <span class="c1"># use at most 2 cpus per node</span>
+            <span class="k">return</span> <span class="nb">min</span><span class="p">(</span><span class="n">cpus</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+
+    <span class="n">jobs</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="n">NodeAllocate</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s1">&#39;*&#39;</span><span class="p">)],</span>
+                               <span class="n">cluster_status</span><span class="o">=</span><span class="n">cluster_status</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">sys</span><span class="o">.</span><span class="n">version_info</span><span class="o">.</span><span class="n">major</span> <span class="o">&lt;</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="nb">input</span> <span class="o">=</span> <span class="n">raw_input</span>
+
+    <span class="k">while</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">cmd</span> <span class="o">=</span> <span class="nb">input</span><span class="p">(</span><span class="s1">&#39;Enter &quot;quit&quot; or &quot;exit&quot; or Ctrl-C to terminate: &#39;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">cmd</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;quit&#39;</span><span class="p">,</span> <span class="s1">&#39;exit&#39;</span><span class="p">):</span>
+                <span class="k">break</span>
+        <span class="k">except</span> <span class="ne">KeyboardInterrupt</span><span class="p">:</span>
+            <span class="k">break</span>
+
+    <span class="c1"># cancel (terminate) jobs</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">cluster</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+
+    <span class="n">best</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">result</span> <span class="o">=</span> <span class="n">job</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;job at </span><span class="si">%s</span><span class="s1"> computed </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">result</span> <span class="o">&gt;</span> <span class="n">best</span><span class="p">:</span>
+                <span class="n">best</span> <span class="o">=</span> <span class="n">result</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;best estimate: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">best</span><span class="p">)</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">exit</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+<div class="section" id="execute-different-computations">
+<span id="example-delegate"></span><h2><span class="section-number">7.12. </span>Execute Different Computations<a class="headerlink" href="#execute-different-computations" title="Permalink to this headline">Â¶</a></h2>
+<p>In above examples, all jobs of a cluster executes same computation with
+different data. If different computations are to be executed, then a delegate
+function can be used to run those computations. If the computations are known in
+advance, they can be sent with <cite>depends</cite>. If either the computations are not
+known when cluster is created (e.g., different computations executed depending
+on execution paths at client) or not efficient to send them all in the
+beginning, then <cite>dispy_job_depends</cite> can be used to send the function to be
+executed, as done in <a class="reference download internal" download="" href="_downloads/547e5c3a42f4d35b9daf2e710d0c2be3/delegate.py"><code class="xref download docutils literal notranslate"><span class="pre">delegate.py</span></code></a>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Simple program that distributes &#39;delegate&#39; function&#39; to execute different</span>
+<span class="c1"># computations with jobs. In this example, client sends a function with each job</span>
+<span class="c1"># and &#39;delegate&#39; executes that function.</span>
+
+<span class="c1"># &#39;delegate&#39; is sent to nodes with cluster initialization</span>
+<span class="k">def</span> <span class="nf">delegate</span><span class="p">(</span><span class="n">func_name</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="c1"># get function with given name (this function would&#39;ve been sent with</span>
+    <span class="c1"># &#39;dispy_job_depends&#39; and available in global scope)</span>
+    <span class="n">func</span> <span class="o">=</span> <span class="nb">globals</span><span class="p">()[</span><span class="n">func_name</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">func</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+
+<span class="c1"># in this case two different functions (the only difference is in return value)</span>
+<span class="c1"># are sent with jobs and executed at nodes (with &#39;delegate&#39;)</span>
+<span class="k">def</span> <span class="nf">func1</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="kn">import</span> <span class="nn">time</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">dispy_node_name</span> <span class="o">+</span> <span class="s1">&#39;: func1&#39;</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">func2</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="kn">import</span> <span class="nn">time</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">dispy_node_name</span> <span class="o">+</span> <span class="s1">&#39;: func2&#39;</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="c1"># above functions can be sent with &#39;depends&#39; so they are available for jobs</span>
+    <span class="c1"># always; instead, here, requird function is sent with &#39;dispy_job_depends&#39;</span>
+    <span class="c1"># to illustrate how to send functions with &#39;submit&#39; (dynamically)</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">random</span><span class="o">,</span> <span class="nn">time</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">delegate</span><span class="p">,</span> <span class="n">loglevel</span><span class="o">=</span><span class="n">dispy</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+        <span class="c1"># run above functions (computations) alternately</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">%</span> <span class="mi">2</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">func</span> <span class="o">=</span> <span class="n">func1</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">func</span> <span class="o">=</span> <span class="n">func2</span>
+        <span class="c1"># send function with &#39;dispy_job_depends&#39;; this function is specific to</span>
+        <span class="c1"># this job - it is discarded when job is over</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">func</span><span class="o">.</span><span class="vm">__name__</span><span class="p">,</span> <span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="n">dispy_job_depends</span><span class="o">=</span><span class="p">[</span><span class="n">func</span><span class="p">])</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">job</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Failed to create job </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">i</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">host</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">job</span><span class="p">()</span> <span class="c1"># waits for job to finish and returns results</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1"> executed job </span><span class="si">%s</span><span class="s1"> at </span><span class="si">%s</span><span class="s1"> with </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">start_time</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">dispy</span><span class="o">.</span><span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s1">&#39;jobs run: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Similar approach can be used to send computations if they are program (instead
+of Python functions).</p>
+</div>
+<div class="section" id="updating-nodes">
+<span id="example-node-update"></span><h2><span class="section-number">7.13. </span>Updating Nodes<a class="headerlink" href="#updating-nodes" title="Permalink to this headline">Â¶</a></h2>
+<p>Example <a class="reference download internal" download="" href="_downloads/d5e82623dbd47c05af15bc8bf28fd434/node_update.py"><code class="xref download docutils literal notranslate"><span class="pre">node_update.py</span></code></a> sends a program
+(<a class="reference download internal" download="" href="_downloads/b668aa3bbab4c3c982ddc7f6cd7d20f5/node_update_script.py"><code class="xref download docutils literal notranslate"><span class="pre">node_update_script.py</span></code></a>) to each node to be run
+once. The script in this case, as in other examples, sleeps for a bit to simulate execution. The
+script in real world use can, for example, update software, collect node status (such as file
+system usage, analyze logs etc.):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># &#39;cluster_status&#39; function is called to indicate node / job status</span>
+<span class="c1"># changes.</span>
+<span class="k">def</span> <span class="nf">cluster_status</span><span class="p">(</span><span class="n">status</span><span class="p">,</span> <span class="n">node</span><span class="p">,</span> <span class="n">job</span><span class="p">):</span>
+    <span class="k">global</span> <span class="n">nodes</span>
+    <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyNode</span><span class="o">.</span><span class="n">Initialized</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Node </span><span class="si">%s</span><span class="s1"> with </span><span class="si">%s</span><span class="s1"> CPUs available&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">node</span><span class="o">.</span><span class="n">avail_cpus</span><span class="p">))</span>
+        <span class="n">nodes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">node</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit_node</span><span class="p">(</span><span class="n">node</span><span class="p">):</span>
+            <span class="k">pass</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Failed to submit job at </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">node</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">)</span>
+
+    <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Finished</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">stderr</span> <span class="ow">or</span> <span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Node </span><span class="si">%s</span><span class="s1"> failed: </span><span class="si">%s</span><span class="s1"> / </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">exception</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Node </span><span class="si">%s</span><span class="s1"> finished&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">))</span>
+
+    <span class="k">elif</span> <span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Terminated</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Node </span><span class="si">%s</span><span class="s1"> failed: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">ip_addr</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">stderr</span><span class="p">))</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">dispy</span>
+
+    <span class="c1"># usage: sys.argv[0] [&lt;path to program to run on nodes&gt;] [&lt;number of nodes&gt;]</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">script</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span> <span class="s1">&#39;node_update_script.py&#39;</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">script</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="k">assert</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">script</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span><span class="p">:</span>
+        <span class="n">num_nodes</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">num_nodes</span> <span class="o">=</span> <span class="mi">1</span>
+
+    <span class="n">nodes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">script</span><span class="p">,</span> <span class="n">cluster_status</span><span class="o">=</span><span class="n">cluster_status</span><span class="p">)</span>
+    <span class="k">while</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># wait a bit for all nodes to be discovered</span>
+        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">nodes</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">num_nodes</span><span class="p">:</span>
+            <span class="k">break</span>
+        <span class="n">cluster</span><span class="o">.</span><span class="n">discover_nodes</span><span class="p">([</span><span class="s1">&#39;*&#39;</span><span class="p">])</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+<p>By default, above program runs ânode_update_script.pyâ script on one node and quits. The number of
+nodes in the network can be given as an argument, in which case, the program waits until that many
+nodes are discovered. While waiting to discover nodes, the program uses <code class="docutils literal notranslate"><span class="pre">discover_nodes</span></code>
+function to broadcast UDP discover messages (since UDP is lossy, repeated broadcasts may sometimes
+be useful). When given number of nodes have been used, the program quits. In real world use,
+alternate termination criteria, such as âexitâ command (as in <a class="reference internal" href="#example-status"><span class="std std-ref">Process Status Notifications</span></a>) may be
+more appropriate.</p>
+</div>
+<div class="section" id="port-forwarding-with-ssh">
+<span id="example-sshportfw"></span><h2><span class="section-number">7.14. </span>Port Forwarding with SSH<a class="headerlink" href="#port-forwarding-with-ssh" title="Permalink to this headline">Â¶</a></h2>
+<p>If the nodes are on remote network and client is behind a firewall that canât be
+configured to allow ports (default 9700-9702) from nodes to client, then <em>ssh</em>
+can be used for port forwarding (and security). In this case Amazon EC2
+instances are used as remote nodes. To use this feature, use <em>ssh</em> to forward
+9700 (default port used by client that the nodes send information to) with
+<code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">-R</span> <span class="pre">9700:localhost:9700</span> <span class="pre">&lt;remote-node&gt;</span></code>, perhaps to start dispynode. In
+the case of Amazon EC2, nodes can be configured to use public (external) IP
+address (in the range 54.x.x.x) in addition to local IP address (in the range
+172.x.x.x). dispynode should be started to use external IP address with
+<code class="docutils literal notranslate"><span class="pre">dispynode.py</span> <span class="pre">-i</span> <span class="pre">54.204.242.185</span></code> so client and nodes can communicate. The
+client should also set its IP address to localhost (127.0.0.1) so the remote
+node will connect to client over ssh tunnel. <a class="reference download internal" download="" href="_downloads/d415fd8183bb84f2789654f9992308cd/sshportfw.py"><code class="xref download docutils literal notranslate"><span class="pre">sshportfw.py</span></code></a> shows the configuration and steps:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span> <span class="c1"># function sent to remote nodes for execution</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">n</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span>
+    <span class="c1"># list remote nodes (here Amazon EC2 instance with external IP 54.204.242.185)</span>
+    <span class="n">nodes</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;54.204.242.185&#39;</span><span class="p">]</span>
+    <span class="c1"># use ssh to forward port 9700 for each node; e.g.,</span>
+    <span class="c1"># &#39;ssh -R 9700:localhost:9700 54.204.242.185&#39;</span>
+
+    <span class="c1"># start dispynode on each node with &#39;dispynode.py -i 54.204.242.185&#39; (so dispynode</span>
+    <span class="c1"># uses external IP address instead of default local IP address)</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">nodes</span><span class="p">,</span> <span class="n">host</span><span class="o">=</span><span class="s1">&#39;127.0.0.1&#39;</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;result: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">job</span><span class="p">())</span>
+</pre></div>
+</div>
+</div>
+<div class="section" id="recover-jobs-nodes">
+<span id="example-recover"></span><h2><span class="section-number">7.15. </span>Recover jobs / nodes<a class="headerlink" href="#recover-jobs-nodes" title="Permalink to this headline">Â¶</a></h2>
+<p>dispyâs cluster saves information necessary for fault-recovery of jobs and nodes
+in case client crashes or loses network connection to nodes after submitting
+jobs. Even if nodes detect that client is not reachable anymore (nodes and
+client periodically send pulse messages to check remote side is reachable), they
+will finish executing currently running jobs and save job results. These results
+can be retrieved at the client using <cite>dispy.recover_jobs</cite> function (see
+<a class="reference internal" href="dispy.html#recoverjobs"><span class="std std-ref">(Fault) Recover Jobs</span></a>). To recover jobs (with the results, output etc.), following
+program can be used:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">dispy</span>
+<span class="n">jobs</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">recover_jobs</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Job result: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This will wait for all running jobs (at the time client crashed) on all nodes
+and wait for the jobs to finish. A timeout can also be specified if necessary.</p>
+<p>To recover nodes immediately, following program can be used:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">dispy</span>
+<span class="n">jobs</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">recover_jobs</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">terminate_pending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Job result: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This will wait up to a second (timeout value) and then request nodes to
+terminate any pending jobs (still running). The nodes then become available for
+new client.</p>
+</div>
+<div class="section" id="cluster-creation">
+<span id="example-creation"></span><h2><span class="section-number">7.16. </span>Cluster Creation<a class="headerlink" href="#cluster-creation" title="Permalink to this headline">Â¶</a></h2>
+<p>Cluster creation can be customized for various use cases; some examples are:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">depends=[ClassA,</span> <span class="pre">moduleB,</span> <span class="pre">'file1'])</span></code>
+distributes âcomputeâ along with ClassA (Python object), moduleB (Python
+object) and âfile1â, a file on client computer. Presumably ClassA, moduleB and
+file1 are needed by âcomputeâ.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">nodes=['node20',</span> <span class="pre">'192.168.2.21',</span>
+<span class="pre">'node24'])</span></code> sends computation to nodes ânode20â, ânode24â and node with IP
+address â192.168.2.21â.  These nodes could be in different networks, as
+explicit names / IP addresses are listed.</p></li>
+<li><p>If nodes are on remote network, then certain ports need to be forwarded as the
+nodes connect to the client to send status / results of jobs; see
+<a class="reference internal" href="dispy.html#nat"><span class="std std-ref">NAT/Firewall Forwarding</span></a>. If port forwarding is not possible, then ssh tunneling can be
+used. To use this, ssh to each node with <code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">-R</span> <span class="pre">9700:127.0.0.1:9700</span> <span class="pre">node</span></code>
+(to possibly execute <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> program on the node if not already
+running), then specify <em>ext_host=127.0.0.1,nodes=[node]</em> to
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>. If using more than one node, list them all in <em>nodes</em>. If
+client port 9700 is not usable, alternate port, say, 2345 can be forwarded
+with <code class="docutils literal notranslate"><span class="pre">ssh</span> <span class="pre">-R</span> <span class="pre">2345:127.0.0.1:2345</span> <span class="pre">node</span></code> (use <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> with
+<em>ext_host=127.0.0.1,port=2345,nodes=[node]</em>). See <a class="reference internal" href="dispy.html#ssh"><span class="std std-ref">SSH Port Forwarding</span></a> for more
+details.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">nodes=['192.168.2.*'])</span></code> sends
+computation to all nodes whose IP address starts with â192.168.2â.  In this
+case, it is assumed that â192.168.2â is local network (since UDP broadcast is
+used to discover nodes in a network and broadcasting packets donât cross
+networks).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">nodes=['192.168.3.5',</span> <span class="pre">'192.168.3.22',</span></code>
+<br /> <code class="docutils literal notranslate"><span class="pre">'172.16.11.22',</span> <span class="pre">'node39',</span> <span class="pre">'192.168.2.*'])</span></code> sends computation to nodes
+with IP addresses â192.168.3.5â, â192.168.3.22â, â172.16.11.22â and node
+ânode39â (since explicit names / IP addresses are listed, they could be on
+different networks), all nodes whose IP address starts with â192.168.2â (local
+network).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">nodes=['192.168.3.5',</span> <span class="pre">'192.168.3.*',</span>
+<span class="pre">'192.168.2.*'])</span></code> In this case, dispy will send discovery messages to node
+with IP address â192.168.3.5â.  If this node is running âdispynetrelayâ, then
+all the nodes on that network are eligible for executing this computation, as
+wildcard â192.168.3.*â matches IP addresses of those nodes.  In addition,
+computation is also sent to all nodes whose IP address starts with â192.168.2â
+(local network).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">nodes=['192.168.3.5',</span> <span class="pre">'192.168.8.20',</span>
+<span class="pre">'172.16.2.99',</span> <span class="pre">'*'])</span></code> In this case, dispy will send discovery messages to
+nodes with IP address â192.168.3.5â, â192.168.8.20â and â172.16.2.99â. If
+these nodes all are running dispynetrelay, then all the nodes on those
+networks are eligible for executing this computation, as wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code>
+matches IP addresses of those nodes. In addition, computation is also sent to
+all nodes on local network (since they also match wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code> and discovery
+message is broadcast on local network).</p></li>
+<li><p>Assuming that 192.168.1.39 is the (private) IP address where dispy client is
+used, a.b.c.d is the (public) IP address of NAT firewall/gateway (that can be
+reached from outside) and dispynode is running at another public IP address
+e.f.g.h (so that a.b.c.d and e.f.g.h can communicate, but e.f.g.h canât
+communicate with 192.168.1.39), <code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span>
+<span class="pre">host='192.168.1.39',</span> <span class="pre">ext_host='a.b.c.d',</span> <span class="pre">nodes=['e.f.g.h'])</span></code> would work
+if NAT firewall/gateway forwards TCP port 9700 to 192.168.1.39.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">secret='super')</span></code> distributes âcomputeâ
+to nodes that also use secret âsuperâ (i.e., nodes started with
+<code class="docutils literal notranslate"><span class="pre">dispynode.py</span> <span class="pre">-s</span> <span class="pre">super</span></code>). Note that secret is used only for establishing
+communication, but not used to encrypt programs or code for python
+objects. This can be useful to prevent other users from (inadvertently) using
+the nodes. If encryption is needed, SSL can be used; see below.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span> <span class="pre">certfile='mycert',</span> <span class="pre">keyfile='mykey')</span></code>
+distributes âcomputeâ and encrypts all communication using SSL certificate
+stored in âmycertâ file and key stored in âmykeyâ file. In this case,
+dispynode must also use same certificate and key; i.e., each dispynode must be
+invoked with <code class="docutils literal notranslate"><span class="pre">dispynode</span> <span class="pre">--certfile=&quot;mycert&quot;</span> <span class="pre">--keyfile=&quot;mykey&quot;'</span></code></p>
+<p>If both certificate and key are stored in same file, say, âmycertkeyâ, they
+are expected to be in certfile: <code class="docutils literal notranslate"><span class="pre">cluster</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute,</span>
+<span class="pre">certfile='mycertkey')</span></code></p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cluster1</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute1,</span> <span class="pre">nodes=['192.168.3.2',</span>
+<span class="pre">'192.168.3.5'])</span></code> <br /> <code class="docutils literal notranslate"><span class="pre">cluster2</span> <span class="pre">=</span> <span class="pre">dispy.JobCluster(compute2,</span>
+<span class="pre">nodes=['192.168.3.10',</span> <span class="pre">'192.168.3.11'])</span></code> <br /> distribute âcompute1â to nodes
+192.168.3.2 and 192.168.3.5, and âcompute2â to nodes 192.168.3.10 and
+192.168.3.11. With this setup, specific computations can be scheduled on
+certain node(s).</p></li>
+</ul>
+</div>
+<div class="section" id="mapreduce">
+<span id="example-mapreduce"></span><h2><span class="section-number">7.17. </span>MapReduce<a class="headerlink" href="#mapreduce" title="Permalink to this headline">Â¶</a></h2>
+<p>A simple version of <a class="reference external" href="https://en.wikipedia.org/wiki/MapReduce">word count example from MapReduce</a>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># a version of word frequency example from mapreduce tutorial</span>
+
+<span class="k">def</span> <span class="nf">mapper</span><span class="p">(</span><span class="n">doc</span><span class="p">):</span>
+    <span class="c1"># input reader and map function are combined</span>
+    <span class="kn">import</span> <span class="nn">os</span>
+    <span class="n">words</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="s1">&#39;/tmp&#39;</span><span class="p">,</span> <span class="n">doc</span><span class="p">))</span> <span class="k">as</span> <span class="n">fd</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">fd</span><span class="p">:</span>
+            <span class="n">words</span><span class="o">.</span><span class="n">extend</span><span class="p">((</span><span class="n">word</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">()</span> \
+                         <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">word</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span> <span class="ow">and</span> <span class="n">word</span><span class="o">.</span><span class="n">isalpha</span><span class="p">())</span>
+    <span class="k">return</span> <span class="n">words</span>
+
+<span class="k">def</span> <span class="nf">reducer</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>
+    <span class="c1"># we should generate sorted lists which are then merged,</span>
+    <span class="c1"># but to keep things simple, we use dicts</span>
+    <span class="n">word_count</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">word</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">words</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">word</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">word_count</span><span class="p">:</span>
+            <span class="n">word_count</span><span class="p">[</span><span class="n">word</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="n">word_count</span><span class="p">[</span><span class="n">word</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span>
+    <span class="c1"># print(&#39;reducer: %s to %s&#39; % (len(words), len(word_count)))</span>
+    <span class="k">return</span> <span class="n">word_count</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span>
+    <span class="c1"># assume nodes node1 and node2 have &#39;doc1&#39;, &#39;doc2&#39; etc. on their</span>
+    <span class="c1"># local storage, so no need to transfer them</span>
+    <span class="n">map_cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">mapper</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;node1&#39;</span><span class="p">,</span> <span class="s1">&#39;node2&#39;</span><span class="p">],</span> <span class="n">reentrant</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="c1"># any node can work on reduce</span>
+    <span class="n">reduce_cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">reducer</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;*&#39;</span><span class="p">],</span> <span class="n">reentrant</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">map_jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;doc1&#39;</span><span class="p">,</span> <span class="s1">&#39;doc2&#39;</span><span class="p">,</span> <span class="s1">&#39;doc3&#39;</span><span class="p">,</span> <span class="s1">&#39;doc4&#39;</span><span class="p">,</span> <span class="s1">&#39;doc5&#39;</span><span class="p">]:</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">map_cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+        <span class="n">map_jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="n">reduce_jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">map_job</span> <span class="ow">in</span> <span class="n">map_jobs</span><span class="p">:</span>
+        <span class="n">words</span> <span class="o">=</span> <span class="n">map_job</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">words</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">map_job</span><span class="o">.</span><span class="n">exception</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="c1"># simple partition</span>
+        <span class="n">n</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">while</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">):</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">words</span><span class="p">)</span> <span class="o">-</span> <span class="n">n</span><span class="p">,</span> <span class="mi">1000</span><span class="p">)</span>
+            <span class="n">reduce_job</span> <span class="o">=</span> <span class="n">reduce_cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">n</span><span class="p">:</span><span class="n">n</span><span class="o">+</span><span class="n">m</span><span class="p">])</span>
+            <span class="n">reduce_jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">reduce_job</span><span class="p">)</span>
+            <span class="n">n</span> <span class="o">+=</span> <span class="n">m</span>
+    <span class="c1"># reduce</span>
+    <span class="n">word_count</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">reduce_job</span> <span class="ow">in</span> <span class="n">reduce_jobs</span><span class="p">:</span>
+        <span class="n">words</span> <span class="o">=</span> <span class="n">reduce_job</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">words</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">reduce_job</span><span class="o">.</span><span class="n">exception</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="k">for</span> <span class="n">word</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">words</span><span class="o">.</span><span class="n">iteritems</span><span class="p">():</span>
+            <span class="k">if</span> <span class="n">word</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">word_count</span><span class="p">:</span>
+                <span class="n">word_count</span><span class="p">[</span><span class="n">word</span><span class="p">]</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">word_count</span><span class="p">[</span><span class="n">word</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span>
+    <span class="c1"># sort words by frequency and print</span>
+    <span class="k">for</span> <span class="n">word</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">word_count</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">word_count</span><span class="p">[</span><span class="n">x</span><span class="p">],</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">):</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="n">word_count</span><span class="p">[</span><span class="n">word</span><span class="p">]</span>
+        <span class="nb">print</span><span class="p">(</span><span class="n">word</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+    <span class="n">reduce_cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="support.html" class="btn btn-neutral float-right" title="8. SupportNew" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="dispyadmin.html" class="btn btn-neutral float-left" title="6. dispyadmin" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

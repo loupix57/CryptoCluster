@@ -1,0 +1,501 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>dispy: Distributed and Parallel Computing with/for Python &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="1. dispy (Client)" href="dispy.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="#" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="#">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="#" class="icon icon-home"></a> &raquo;</li>
+        
+      <li>dispy: Distributed and Parallel Computing with/for Python</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="dispy-distributed-and-parallel-computing-with-for-python">
+<h1>dispy: Distributed and Parallel Computing with/for Python<a class="headerlink" href="#dispy-distributed-and-parallel-computing-with-for-python" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p>dispy is a generic, comprehensive, yet easy to use framework and tools for creating, using and
+managing compute clusters to execute computations in parallel across multiple processors in a
+single machine (SMP), among many machines in a cluster, grid or cloud.  dispy is well suited for
+data parallel (SIMD) paradigm where a computation (Python function or standalone program) is
+evaluated with different (large) datasets independently with no communication among computation
+tasks (except for computation tasks sending <a class="reference internal" href="dispy.html#provisionalresult"><span class="std std-ref">Provisional/Intermediate Results</span></a> or <a class="reference internal" href="dispy.html#sendfile"><span class="std std-ref">Transferring Files</span></a> to the
+client). If communication/cooperation among tasks is needed, <a class="reference external" href="https://pycos.org/dispycos.html">Distributed Communicating Processes</a> module of <a class="reference external" href="https://pycos.org/index.html">pycos</a> framework could be used.</p>
+<p>Some of the features of dispy:</p>
+<ul>
+<li><p>dispy is implemented with <a class="reference external" href="https://pycos.org/index.html">pycos</a>, an independent framework for
+asynchronous, concurrent, distributed, network programming with tasks
+(without threads). pycos uses non-blocking sockets with I/O notification
+mechanisms epoll, kqueue, poll and Windows I/O Completion Ports (IOCP) for
+high performance and scalability, so dispy works efficiently with a single
+node or large cluster(s) of nodes - one user reported using dispy with 500
+nodes in Google cloud platform. pycos itself has support for
+distributed/parallel computing, including transferring computations, files
+etc., and message passing (for communicating with client and other computation
+tasks).  While dispy can be used to schedule jobs of a computation to get the
+results, pycos can be used to create <a class="reference external" href="https://pycos.org/dispycos.html">distributed communicating processes</a>, for broad range of use
+cases, including in-memory processing, data streaming, real-time (live)
+analytics.</p></li>
+<li><p>Computations (Python functions or standalone programs) and their dependencies
+(files, Python functions, classes, modules) are distributed to nodes
+automatically. Computations, if they are Python functions, can also transfer
+files on the nodes to the client.</p></li>
+<li><p>Computation nodes can be anywhere on the network (local or remote). For
+security, either simple hash based authentication or SSL encryption can be
+used.</p></li>
+<li><p>After each execution is finished, the results of execution, output, errors and
+exception trace are made available for further processing.</p></li>
+<li><p><a class="reference external" href="https://en.wikipedia.org/wiki/In-memory_processing">In-memory processing</a>
+is supported (with some limitations under Windows); i.e., computations can
+work on data in memory instead of loading data from files each time.</p></li>
+<li><p>Nodes may become available dynamically: dispy will schedule jobs whenever a
+node is available and computations can use that node.</p></li>
+<li><p>Job and cluster status notification mechanisms allow for asynchronous
+processing of job results, customized job schedulers etc.</p></li>
+<li><p>Client-side and server-side fault recovery are supported:</p>
+<p>If user program (client) terminates unexpectedly (e.g., due to uncaught
+exception), the nodes continue to execute scheduled jobs. The results of the
+scheduled (but unfinished at the time of crash) jobs for that cluster can be
+retrieved easily with <a class="reference internal" href="dispy.html#recoverjobs"><span class="std std-ref">(Fault) Recover Jobs</span></a>.</p>
+<p>If a computation is marked reentrant when a cluster is created and a node
+(server) executing jobs for that computation fails, dispy automatically
+resubmits those jobs to other available nodes.</p>
+</li>
+<li><p>dispy can be used in a single process to use all the nodes exclusively (with
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>) or in multiple processes simultaneously sharing the nodes
+(with <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> and <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> program).</p></li>
+<li><p><a class="reference internal" href="httpd.html"><span class="doc">Monitor and Manage Cluster</span></a> with a web browser, including in iOS or Android devices.</p></li>
+<li><p>Setup private compute infrastructure with existing hardware (the only
+requirements are that computers are connected and have Python installed), or
+use external cloud computing services (users reported using dispy with Amazon
+EC2, Google Cloud and Microsoft Azure), either exclusively or in addition to
+any local compute nodes.  See <a class="reference internal" href="dispy.html#cloud"><span class="std std-ref">Cloud Computing</span></a> for details.</p></li>
+</ul>
+<p>dispy works with Python versions 2.7+ and 3.1+ and tested on Linux, OS X and
+Windows; it may work on other platforms too. dispy works with JIT interpreter
+<a class="reference external" href="https://pypy.org">PyPy</a> as well.</p>
+<div class="section" id="dependencies">
+<h2>Dependencies<a class="headerlink" href="#dependencies" title="Permalink to this headline">Â¶</a></h2>
+<p>dispy requires <a class="reference external" href="https://pycos.org/index.html">pycos</a> for concurrent, asynchronous network programming with
+tasks. If dispy is installed with pip (see below), pycos is also
+installed automatically.</p>
+<p>Under Windows pycos uses efficient polling notifier I/O Completion Ports (IOCP)
+only if <a class="reference external" href="https://github.com/mhammond/pywin32/">pywin32</a> is installed;
+otherwise, inefficient <em>select</em> notifier is used.</p>
+<p><a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> sends node availability status (availability of CPU as percent,
+memory in bytes and disk space in bytes) at <em>pulse_interval</em> frequency if
+<a class="reference external" href="https://pypi.python.org/pypi/psutil">psutil</a> module is installed. This
+information may be useful to clients, for example, to analyze application
+performance, to filter nodes based on available resources etc.</p>
+<p>For IPv6, <a class="reference external" href="https://pypi.python.org/pypi/netifaces">netifaces</a> module is
+required with OS X. <cite>netifaces</cite> module is strongly recommended with Linux and
+Windows as well (for both IPv4 and IPv6). For IPv6 with Windows, <a class="reference external" href="https://pypi.python.org/pypi/win_inet_pton">win_inet_pton</a> module is required with Python
+2.7 (but not required with Python 3).</p>
+</div>
+<div class="section" id="download-installation">
+<h2>Download / Installation<a class="headerlink" href="#download-installation" title="Permalink to this headline">Â¶</a></h2>
+<ul>
+<li><p>dispy is available through <a class="reference external" href="https://pypi.python.org/pypi/dispy">Python Package Index (PyPI)</a> so it can be easily installed with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">dispy</span>
+</pre></div>
+</div>
+</li>
+<li><p><a class="reference internal" href="dispynode.html#container"><span class="std std-ref">Containers</span></a> describes how to build <a class="reference external" href="https://www.docker.com">Docker</a> image and run dispynode in containers so
+computations are fully isolated (e.g., the files on the host operating system
+on nodes are not accessible to computations).</p></li>
+<li><p>dispy can also be downloaded from <a class="reference external" href="http://sourceforge.net/projects/dispy/files">Sourceforge Files</a>. Starting with 4.8.8 release,
+the download file is PyPI package so it can be installed with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">dispy</span><span class="o">-&lt;</span><span class="n">version</span><span class="o">&gt;.</span><span class="n">tar</span><span class="o">.</span><span class="n">gz</span>
+</pre></div>
+</div>
+<p>This will work for either Python 2.7+ or Python 3.1+</p>
+</li>
+<li><p>dispy development is hosted at <a class="reference external" href="https://github.com/pgiri/dispy">github</a>. Source files downloaded from here can be
+used in Python 2.7 and up to Python 3.6 but not Python 3.7+. With Python 3.7+,
+either package can be installed from PyPI as mentioned above, or if necessary
+to install from source, download entire source and build package with <code class="docutils literal notranslate"><span class="pre">python</span>
+<span class="pre">setup.py</span> <span class="pre">sdist</span></code> at top level directory, which generates
+<code class="docutils literal notranslate"><span class="pre">dispy-&lt;version&gt;.tar.gz</span></code> file in <code class="docutils literal notranslate"><span class="pre">dist</span></code> directory that can be installed
+with <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">dist/dispy-&lt;version&gt;.tar.gz</span> <span class="pre">--upgrade</span></code></p></li>
+<li><p>It seems there is confusion about installing dispy on Raspberry Pi, referring
+to a library not compatible with dispy versions after 4.7.1. However, this may
+be due to âpipâ package is too old to install packages from pypi. In such
+case, there are couple of options:</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>Install âpipâ module (not package) with <cite>get-pip
+&lt;https://pip.pypa.io/en/stable/installing/</cite>. Then download <a class="reference external" href="https://pycos.org/index.html">pycos</a>
+package from sourceforge and install it with <cite>python -m pip install
+pycos-&lt;version&gt;.tar.gz</cite> and then dispy package as above.</p></li>
+<li><p>Upgrade pip package with <cite>apt-get upgrade</cite>. Then install packages with
+pip package.</p></li>
+</ul>
+</div></blockquote>
+<p>Latest versions of dispy and pycos have been tested (for installation and
+usage) with Raspberry Pi B+.</p>
+</li>
+</ul>
+</div>
+<div class="section" id="release-notes">
+<h2>Release Notes<a class="headerlink" href="#release-notes" title="Permalink to this headline">Â¶</a></h2>
+<p>Short summary of changes for each release can be found at <a class="reference external" href="https://www.pycos.com/forum/viewforum.php?f=10/">News</a>. Detailed logs / changes are at
+github <a class="reference external" href="https://github.com/pgiri/dispy/commits/master">commits</a>.</p>
+</div>
+<div class="section" id="quick-guide">
+<h2>Quick Guide<a class="headerlink" href="#quick-guide" title="Permalink to this headline">Â¶</a></h2>
+<p>Below is a quick guide on how to use dispy. More details are available in
+<a class="reference internal" href="dispy.html"><span class="doc">dispy (Client)</span></a>.</p>
+<p>dispy framework consists of 5 components:</p>
+<ul class="simple">
+<li><p>A client program can use <a class="reference internal" href="dispy.html"><span class="doc">dispy (Client)</span></a> module to create clusters in two
+different ways: <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> when only one instance of dispy may run and
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> when multiple instances may run (in separate
+programs). If <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> is used, the job scheduler included in it will
+distribute jobs on the server nodes; if <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is used,
+<a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> program must also be running.</p></li>
+<li><p><a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> program executes jobs on behalf of a dispy client. dispynode
+must be running on each of the (server) nodes that form clusters.</p></li>
+<li><p><a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> program is needed only when <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is
+used; this provides a job scheduler that can be shared by multiple dispy clients
+simultaneously.</p></li>
+<li><p><a class="reference internal" href="dispyadmin.html"><span class="doc">dispyadmin</span></a> program provides web interface for adminstering
+cluster(s). A web browser can be used to control CPUs, service times etc. of
+all or individual nodes.</p></li>
+<li><p><a class="reference internal" href="dispynetrelay.html"><span class="doc">dispynetrelay (Using Remote Servers)</span></a> program can be used when nodes are located across
+different networks. If all nodes are on local network or if all remote nodes
+can be listed in ânodesâ parameter when creating cluster, there is no need for
+dispynetrelay - the scheduler can discover such nodes automatically. However,
+if there are many nodes on remote network(s), dispynetrelay can be used to
+relay information about the nodes on that network to scheduler, without having
+to list all nodes in ânodesâ parameter.</p></li>
+</ul>
+<p>As an example, consider the following program, in which function <em>compute</em> is
+distributed to nodes on a local network for parallel execution. To execute this
+function on all available CPUs on all nodes in local network:</p>
+<ul>
+<li><p>Start dispynode program (<strong>dispynode.py</strong>) on each of the nodes on the
+network.</p></li>
+<li><p>Run the program below (available as <strong>sample.py</strong> in <strong>examples</strong> directory of
+installation), which creates a cluster with function compute; this cluster is
+then used to create 10 jobs to execute <em>compute</em> with a random number.:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># &#39;compute&#39; is distributed to each node running &#39;dispynode&#39;</span>
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="kn">import</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">socket</span>
+    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+    <span class="n">host</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">gethostname</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="kn">import</span> <span class="nn">dispy</span><span class="o">,</span> <span class="nn">random</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+        <span class="c1"># schedule execution of &#39;compute&#39; on a node (running &#39;dispynode&#39;)</span>
+        <span class="c1"># with a parameter (random number in this case)</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="mi">20</span><span class="p">))</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">i</span> <span class="c1"># optionally associate an ID to job (if needed later)</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="c1"># cluster.wait() # waits for all scheduled jobs to finish</span>
+    <span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+        <span class="n">host</span><span class="p">,</span> <span class="n">n</span> <span class="o">=</span> <span class="n">job</span><span class="p">()</span> <span class="c1"># waits for job to finish and returns results</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1"> executed job </span><span class="si">%s</span><span class="s1"> at </span><span class="si">%s</span><span class="s1"> with </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">job</span><span class="o">.</span><span class="n">start_time</span><span class="p">,</span> <span class="n">n</span><span class="p">))</span>
+        <span class="c1"># other fields of &#39;job&#39; that may be useful:</span>
+        <span class="c1"># print(job.stdout, job.stderr, job.exception, job.ip_addr, job.start_time, job.end_time)</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+</pre></div>
+</div>
+</li>
+</ul>
+<p>dispyâs scheduler runs the jobs on the processors in the nodes running
+dispynode. The nodes execute each job with the jobâs arguments in isolation -
+computations shouldnât depend on global state, such as modules imported outside
+of computations, global variables etc. (except if âsetupâ parameter is used, as
+explained in <a class="reference internal" href="dispy.html"><span class="doc">dispy (Client)</span></a> and <a class="reference internal" href="examples.html"><span class="doc">Examples</span></a>). In this case, <em>compute</em> needs
+modules <em>time</em> and <em>socket</em>, so it must import them. The program then gets
+results of execution for each job with <strong>job()</strong>.</p>
+</div>
+<div class="section" id="contents">
+<h2>Contents<a class="headerlink" href="#contents" title="Permalink to this headline">Â¶</a></h2>
+<div class="toctree-wrapper compound">
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#jobcluster">1.1. JobCluster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#sharedjobcluster">1.2. SharedJobCluster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#cluster">1.3. Cluster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#dispyjob">1.4. DispyJob</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#nodeallocate">1.5. NodeAllocate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#dispynodeavailinfo">1.6. DispyNodeAvailInfo</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#provisional-intermediate-results">1.7. Provisional/Intermediate Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#transferring-files">1.8. Transferring Files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#fault-recover-jobs">1.9. (Fault) Recover Jobs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#configuration-parameters">1.10. Configuration Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#nat-firewall-forwarding">1.11. NAT/Firewall Forwarding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#ssh-port-forwarding">1.12. SSH Port Forwarding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#ssl-security-encryption">1.13. SSL (Security / Encryption)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispy.html#cloud-computing">1.14. Cloud Computing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dispynode.html#commands">2.1. Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispynode.html#nat-firewall-forwarding">2.2. NAT/Firewall Forwarding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispynode.html#isolate-computation-files">2.3. Isolate Computation Files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispynode.html#containers">2.4. Containers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dispyscheduler.html#nat-firewall-forwarding">3.1. NAT/Firewall Forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="httpd.html#http-server">5.1. HTTP Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="httpd.html#example">5.2. Example</a></li>
+<li class="toctree-l2"><a class="reference internal" href="httpd.html#client-browser-interface">5.3. Client (Browser) Interface</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="dispyadmin.html#admin-cluster-s">6.1. Admin Cluster(s)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="dispyadmin.html#admin-node">6.2. Admin Node</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#command-line">7.1. Command-Line</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#python-script">7.2. Python Script</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#canonical-program">7.3. Canonical Program</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#distributing-objects">7.4. Distributing Objects</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#in-memory-processing">7.5. In-memory Processing</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#replace-in-memory-data">7.6. Replace In-memory Data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#updating-globals">7.7. Updating Globals</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#sending-files-to-client">7.8. Sending Files to Client</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#process-status-notifications">7.9. Process Status Notifications</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#efficient-job-submission">7.10. Efficient Job Submission</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#long-running-computations">7.11. Long Running Computations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#execute-different-computations">7.12. Execute Different Computations</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#updating-nodes">7.13. Updating Nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#port-forwarding-with-ssh">7.14. Port Forwarding with SSH</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#recover-jobs-nodes">7.15. Recover jobs / nodes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#cluster-creation">7.16. Cluster Creation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html#mapreduce">7.17. MapReduce</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+</div>
+</div>
+<div class="section" id="indices-and-tables">
+<h2>Indices and tables<a class="headerlink" href="#indices-and-tables" title="Permalink to this headline">Â¶</a></h2>
+<ul class="simple">
+<li><p><a class="reference internal" href="genindex.html"><span class="std std-ref">Index</span></a></p></li>
+<li><p><a class="reference internal" href="py-modindex.html"><span class="std std-ref">Module Index</span></a></p></li>
+<li><p><a class="reference internal" href="search.html"><span class="std std-ref">Search Page</span></a></p></li>
+</ul>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="dispy.html" class="btn btn-neutral float-right" title="1. dispy (Client)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

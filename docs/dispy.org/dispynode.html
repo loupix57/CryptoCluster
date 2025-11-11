@@ -1,0 +1,565 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>2. dispynode (Server) &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="3. dispyscheduler (Shared Execution)" href="dispyscheduler.html" />
+    <link rel="prev" title="1. dispy (Client)" href="dispy.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="index.html" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">2. dispynode (Server)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#commands">2.1. Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nat-firewall-forwarding">2.2. NAT/Firewall Forwarding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#isolate-computation-files">2.3. Isolate Computation Files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#containers">2.4. Containers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+        
+      <li><span class="section-number">2. </span>dispynode (Server)</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="dispynode-server">
+<span id="dispynode"></span><h1><span class="section-number">2. </span>dispynode (Server)<a class="headerlink" href="#dispynode-server" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p><strong>dispynode.py</strong> program should be running on each of the nodes (servers). It
+executes jobs for dispy clients; i.e., jobs submitted by <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> or
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>. Usually no options are needed to run this program; â-dâ
+option may be useful to see log of jobs being executed.</p>
+<p>The server sends nodeâs availability status (available CPU as percent, memory in
+bytes and disk space in bytes) to clients at <em>pulse_interval</em> as specified with
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> or option given to <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> (when used with
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>) if <a class="reference external" href="https://pypi.python.org/pypi/psutil">psutil</a>
+module is available. This availability information can be used by clients to
+monitor/analyze application performance, filter nodes based on available
+resources with customized <a class="reference internal" href="dispy.html#nodeallocate"><span class="std std-ref">NodeAllocate</span></a> etc. The <a class="reference internal" href="httpd.html"><span class="doc">Monitor and Manage Cluster</span></a> module also
+maintains and sends this information to web browsers so users can monitor
+availability status of nodes.</p>
+<p>Below are various options to invoke dispynode program:</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">--save_config</span> <span class="pre">&lt;file&gt;</span></code> saves configuration (i.e., options as given except
+for <em>save_config</em>) in given file and exits. This can be used to save the
+configuration on one node, copy that file over to all the other nodes and
+start dispynode with <code class="docutils literal notranslate"><span class="pre">--config</span></code> option to start dispynode with that
+configuration. If <em>file</em> is not given, the configuration is written to stdout.</p>
+<p>For example, <code class="docutils literal notranslate"><span class="pre">dispynode.py</span> <span class="pre">-d</span> <span class="pre">--cpus</span> <span class="pre">-1</span> <span class="pre">-s</span> <span class="pre">test</span>
+<span class="pre">--zombie_interval=10</span> <span class="pre">--service_start</span> <span class="pre">17:00</span> <span class="pre">--service_stop</span> <span class="pre">6:00</span></code>
+<code class="docutils literal notranslate"><span class="pre">--service_end</span> <span class="pre">8:00</span> <span class="pre">--save_config</span> <span class="pre">/etc/dispynode.cfg</span></code> stores given options in
+<em>/etc/dispynode.cfg</em>. This file can then be used in all the nodes to start
+dispynode with <code class="docutils literal notranslate"><span class="pre">dispynode.py</span> <span class="pre">--config</span> <span class="pre">/etc/dispynode.cfg</span></code>. Note that node
+specific configuration (e.g., IP address, name etc.) should not be given, as
+another node canât be started with those options.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--config</span> <span class="pre">&lt;file&gt;</span></code> reads configuration from given file (e.g., saved with
+<em>save_config</em> option).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-d</span></code> enables debug messages that show trace of execution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-c</span> <span class="pre">n</span></code> or <code class="docutils literal notranslate"><span class="pre">--cpus=n</span></code> sets the number of processing units to <em>n</em>. Without
+this option, dispynode will use all the processing units available on that
+node. If <em>n</em> is positive, it must be at least 1 and at most number of
+processing units on that node; dispynode will then use at most <em>n</em>
+processors. If <em>n</em> is negative, then that many processing units are not used
+by dispynode.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-i</span> <span class="pre">addr</span></code> or <code class="docutils literal notranslate"><span class="pre">--host=addr</span></code> directs dispynode to use given <em>addr</em> for
+communication. <em>addr</em> can be either host name or IP address in IPv4 or IPv6
+format.  If this option is not given, IP address associated with default host
+name is used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ext_host=addr</span></code> directs dispynode to announce <em>addr</em> in network
+communication so that the node can be used if it is behind NAT
+firewall/gateway that is configured to use <em>addr</em>. See <a class="reference internal" href="#node-nat"><span class="std std-ref">NAT/Firewall Forwarding</span></a> below.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">n</span></code> or <code class="docutils literal notranslate"><span class="pre">--dispy_port=n</span></code> directs dispynode to set given port <em>n</em> to
+<code class="docutils literal notranslate"><span class="pre">dispy.config.DispyPort</span></code> port (instead of 9700). dispynode uses port
+<code class="docutils literal notranslate"><span class="pre">dispy.config.DispyPort</span> <span class="pre">+</span> <span class="pre">1</span></code> (i.e., <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">+</span> <span class="pre">1</span></code>) for TCP and UDP. See
+<a class="reference internal" href="dispy.html#config"><span class="std std-ref">Configuration Parameters</span></a> for more details.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--name=name</span></code> associates given name to the node. If this option is not
+given, result of socketâs <em>gethostname()</em> is used as name.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-s</span> <span class="pre">secret</span></code> or <code class="docutils literal notranslate"><span class="pre">--secret=secret</span></code> directs dispynode to use âsecretâ for
+hashing handshake communication with dispy scheduler; i.e., this node will
+only work with clients that use same secret (see <em>secret</em> option to
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> and <em>node_secret</em> option to <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--dest_path_prefix=path</span></code> directs dispynode to use <em>path</em> as prefix for
+storing files sent by dispy scheduler. If a cluster uses <em>dest_path</em> option
+(when creating cluster with JobCluster or SharedJobCluster), then <em>dest_path</em>
+is appended to <em>path</em> prefix. With this, files from different clusters can be
+automatically stored in different directories, to avoid conflicts. Unless
+<em>cleanup=False</em> option is used when creating a cluster, dispynode will remove
+all files and directories created after the cluster is terminated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--scheduler_node=addr</span></code>: If the node is in the same network as the dispy
+scheduler or when no jobs are scheduled at the time dispynode is started, this
+option is not necessary. However, if jobs are already scheduled and scheduler
+and node are on different networks, the given <em>addr</em> is used for handshake
+with the scheduler.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ipv4_udp_multicast</span></code> controls whether to use multicast or broadcast for
+UDP with IPv4 (to discover nodes). If this option is not given, broadcast is
+used. If it is given, multicast is used instead. Note that for IPv6 there
+is no broadcst, so multicast is always used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--keyfile=path</span></code> is path to file containing private key for SSL
+communication, same as âkeyfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl
+module</a>. This
+key may be stored in âcertfileâ itself, in which case this must be <em>None</em>
+(default).  Same file must be used as <em>keyfile</em> parameter for
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>, or <em>node_keyfile</em> option with <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> (when
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is used).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--certfile=path</span></code> is path to file containing SSL certificate, same as
+âcertfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl module</a>.  Same file
+must be used as <em>certfile</em> parameter for <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>, or <em>node_certfile</em>
+option with <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> (when <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is used).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--max_file_size</span> <span class="pre">n</span></code> specifies maximum size of any file transferred from/to
+clients. If size of a file transferred exceeds <em>n</em>, the file will be
+truncated. <em>n</em> can be specified as a number &gt;= 0, with an optional suffix
+letter k (indicating <em>n</em> kilobytes), m (<em>n</em> megabytes), g (<em>n</em> gigabytes) or t
+(<em>n</em> terabytes). If <em>n</em> is 0 (default), there is no maximum limit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--zombie_interval=n</span></code> indicates dispynode to assume a scheduler / client is
+a zombie if there is no communication from it for <em>n</em> minutes. dispynode
+doesnât terminate jobs submitted by a zombie scheduler; instead, when all the
+jobs scheduled are completed, the node frees itself from that scheduler so
+other schedulers may use the node.</p>
+<p>Starting with version 4.10.1, dispynode checks if any job processes is dead
+(i.e., process terminated either due to an exception or computation function
+used <em>exit</em> instead of <em>return</em>, or process was killed).  If a job process is
+dead / zombie, dispynode will cleanup that process and send reply for that job
+with status <em>DipsyJob.Terminated</em>.</p>
+<p>The default value for <em>zombie_interval</em> is 60 (minutes), which may be too long
+especially when node is shared, so a smaller value, such as 10, 5 or even 1
+may be more appropriate.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ping_interval=n</span></code> is interval in seconds to send <em>ping</em> messages to
+discover schedulers. With the default value <em>0</em> dispynode doesnât send such
+messages, except when dispynode is started. In addition to broadcasting UDP
+messages, dispynode will send TCP messages to the last scheduler (or for the
+first time the scheduler given with <em>scheduler_node</em> option) at given
+interval.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--clean</span></code> indicates dispynode should remove any files saved from previous
+runs. dispynode saves any files sent by dispy clients and information about
+jobsâ execution results that couldnât be sent to clients (because of network
+failures, clients crashed etc.). The cleaning is done once when the node is
+starting. If dispynode is left running for a long time, it may be advisable to
+periodically remove such files (perhaps files that were accessed before a
+certain time). Note that dispy sets the timestamps of files saved from dispy
+client computations to the timestamps on the clients, so modification times of
+such files may not be a good measure to know if the files are still in use.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--unsafe_setup</span></code> causes dispynode to run clientâs âsetupâ and âcleanupâ
+functions, if given, to be run in âmainâ process (as done until version
+4.9.2). If these functions have side effects, that client and other clients
+may be affected. Starting with 4.10.0 version, unless this option is given,
+dispynode runs setup and cleanup functions in a subprocess and uses that
+process to run all jobs (so any global variables in setup are available to
+jobs). This means job arguments are sent to this subprocess which then creates
+jobs, which <em>may be</em> a bit inefficient. If this is an issue, consider using
+pycosâs <a class="reference external" href="https://pycos.org/dispycos.html">dispycos</a> which sends
+job arguments directly to the computing process so there is no overhead.</p>
+<p>If a client doesnât use setup and cleanup functions, subprocess is not used so
+jobs are started by main process itself (as done until 4.9.2 version). See
+description for <em>setup</em> option in <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>.</p>
+<p>It is recommended that this options is not used (so setup and cleanup
+functions run in subprocess) if a node is shared by multiple users.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--force_cleanup</span></code> indicates dispynode should cleanup computations even if
+they disabled cleanup (i.e., with <code class="docutils literal notranslate"><span class="pre">cleanup=False</span></code> when cluster is
+created). This is useful if a node is shared by different clients to guarantee
+that all files transferred by computations are automatically removed when
+computations are closed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--client_shutdown</span></code> indicates that dispynode can be shutdown by client by
+calling <code class="docutils literal notranslate"><span class="pre">dispynode_shutdown()</span></code> in <em>cleanup</em> function.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--msg_timeout</span> <span class="pre">n</span></code> specifies timeout value in seconds for socket I/O
+operations with the client / scheduler. The default value is 5 seconds. If the
+network is slow, this timeout can be increased. Bigger timeout values than
+necessary will cause longer delays in recognizing communication failures.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--service_start</span> <span class="pre">HH:MM</span></code>, <code class="docutils literal notranslate"><span class="pre">--service_stop</span> <span class="pre">HH:MM</span></code>, <code class="docutils literal notranslate"><span class="pre">--service_end</span> <span class="pre">HH:MM</span></code>
+options allow service (executing jobs) only between those times (of
+day). <em>HH:MM</em> should be in 24 hour format. <em>service_stop</em> is optional and if
+given, the node stops accepting jobs at that time. Any jobs executing at
+<em>service_end</em> will be terminated (killed) so the clients should only submit
+reentrant computations if this feature is used. For example, if
+<em>service_start</em> is set to 17:00, <em>service_stop</em> set to 07:00 and <em>service_end</em>
+is set to 08:00, the node will execute jobs from 5PM, stop accepting new jobs
+at 7AM (next day), and kill any running jobs at 8AM. Then it will not accept
+any jobs until 5PM.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--serve</span> <span class="pre">n</span></code> specifies maximum number of clients that can use the server. The
+default value of -1 implies no limit and any positive number causes dispynode
+to quit after running computations from that many clients.</p>
+<p>dispynode decrements number of clients left to run when all computations from
+a client are closed. With this, it is possible to run more computations than
+given <em>n</em> if the scheduler issues computations before currently running
+computations are closed. For example, if <em>n</em> is 1, scheduler from
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> can send second computation before closing first one; the
+node will accept second computation, and both computations will have access to
+same files. With <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>, the client for node is
+dispyscheduler, so computations from different programs may be accepted by the
+node (until all computations are closed). See <em>exclusive</em> option for
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> to prevent a node from being shared in more than one
+computation.</p>
+<p><em>serve</em> option can be used with <a class="reference internal" href="#container"><span class="std std-ref">Containers</span></a> to run each clientâs
+computations in a new container.</p>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--admin_secret</span> <span class="pre">secret</span></code> uses <em>secret</em> for adminstering node with
+<a class="reference internal" href="dispyadmin.html#dispyadmin"><span class="std std-ref">dispyadmin</span></a>. If <code class="docutils literal notranslate"><span class="pre">admin_secret</span></code> is not used, the node appears in client
+(web browser interface) but no details (such as avaliable memory, CPUs) are sent
+nor node can be controlled.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--daemon</span></code> option causes dispynode to not read from standard input, so
+dispynode can be run as background process, or started from (system startup)
+scripts. If this option is not given, dispynode prints menu of commands, and
+commands can be entered to get status and control dispynode.</p></li>
+</ul>
+<div class="section" id="commands">
+<h2><span class="section-number">2.1. </span>Commands<a class="headerlink" href="#commands" title="Permalink to this headline">Â¶</a></h2>
+<p>If dispynode is started as non-daemon (i.e., not as background process),
+following commands can be given at the prompt:</p>
+<ul class="simple">
+<li><p>âquitâ or âexitâ terminate dispynode, killing any running jobs.</p></li>
+<li><p>âstopâ accepts no new jobs but continues to execute currently running jobs.</p></li>
+<li><p>âstartâ resumes accepting new jobs.</p></li>
+<li><p>âreleaseâ checks if current scheduler (client) is active and, if not, close
+its computations (i.e., release node from current client so another client can
+use the node). Current scheduler is considered active if either node is
+currently running any jobs for it or it can communicate with the node.
+âreleaseâ command is useful if current client has crashed or is not reachable
+due to network issues and zombie period is too long for dispynode to
+automatically release itself from the client.</p></li>
+<li><p>âcpusâ followed by number of cpus to use to change the number of jobs running
+at any time. If given number is negative then that many cpus are not used;
+e.g., if a node has 8 CPUs and given number is -3, then dispynode runs up to 5
+jobs at any time.</p></li>
+<li><p>Any other input causes dispynode to show status, including number of
+computations finished, currently running computations, jobs and CPU time used.</p></li>
+</ul>
+</div>
+<div class="section" id="nat-firewall-forwarding">
+<span id="node-nat"></span><h2><span class="section-number">2.2. </span>NAT/Firewall Forwarding<a class="headerlink" href="#nat-firewall-forwarding" title="Permalink to this headline">Â¶</a></h2>
+<p>As explained in <a class="reference internal" href="dispy.html"><span class="doc">dispy (Client)</span></a> documentation, <em>ext_host</em> can be used in case
+dispynode is behind a NAT firewall/gateway and the NAT forwards UDP and TCP
+ports 9701 (default value) to the IP address where dispynode is running. Thus,
+assuming NAT firewall/gateway is at (public) IP address a.b.c.d, dispynode is to
+run at (private) IP address 192.168.5.33 and NAT forwards UDP and TCP ports
+9701 to 192.168.5.33, dispynode can be invoked as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dispynode</span><span class="o">.</span><span class="n">py</span> <span class="o">-</span><span class="n">i</span> <span class="mf">192.168</span><span class="o">.</span><span class="mf">5.33</span> <span class="o">--</span><span class="n">ext_host</span><span class="o">=</span><span class="n">a</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">d</span>
+</pre></div>
+</div>
+<p>If multiple dispynodes are needed behind a.b.c.d, then each must be started with
+different âportâ argument and those ports must be forwarded to nodes
+appropriately. For example, to continue the example, if 192.168.5.34 is another
+node that can run dispynode, then it can be started on it as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dispynode</span><span class="o">.</span><span class="n">py</span> <span class="o">-</span><span class="n">i</span> <span class="mf">192.168</span><span class="o">.</span><span class="mf">5.34</span> <span class="o">-</span><span class="n">p</span> <span class="mi">9705</span> <span class="o">--</span><span class="n">ext_host</span><span class="o">=</span><span class="n">a</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">d</span>
+</pre></div>
+</div>
+<p>and configure NAT to forward UDP and TCP ports 9705 to 192.168.5.34. Then dispy
+client can use the nodes with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[(</span><span class="s1">&#39;a.b.c.d&#39;</span><span class="p">,</span> <span class="mi">9700</span><span class="p">),</span> <span class="p">(</span><span class="s1">&#39;a.b.c.d&#39;</span><span class="p">,</span> <span class="mi">9705</span><span class="p">)])</span>
+</pre></div>
+</div>
+</div>
+<div class="section" id="isolate-computation-files">
+<span id="sugid"></span><h2><span class="section-number">2.3. </span>Isolate Computation Files<a class="headerlink" href="#isolate-computation-files" title="Permalink to this headline">Â¶</a></h2>
+<p>By default, all computations (jobs) run as the user that started dispynode. This
+may be acceptable when dispynode is used privately (for a single client at a
+time), but when node is shared (i.e., used with <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>), it is
+possible for one computation to access / affect files used by another
+computation. Even if node is not being shared, a computation may accidentally
+damage files used by dispynode (that store information about processes,
+jobs). Starting with 4.10.1 release, dispynode supports <em>suid</em> and <em>sgid</em>
+features in Unix (Linux, OS X, FreeBSD etc, but not Windows). When these bits
+are set for Python interpreter that runs dispynode program, dispynode will
+switch to that uid and guid when executing client computations. In addition, the
+permissions for files and directories are set such that each client can only
+access files within its directory and not any other computationâs or files used
+by dispynode. Thus, each computation is protected (in terms of access to its
+files transferred to node) from any other computations that may also be
+executing at the same time.</p>
+<p>The instructions below are to use above feature are for Ubuntu Linux, but
+similar approach should work for any other Unix (including OS X).</p>
+<p>Assume that account name of user that runs dispynode program is <em>user</em>.</p>
+<blockquote>
+<div><ul class="simple">
+<li><p>Create a group, say, <em>hpc</em>, with <code class="docutils literal notranslate"><span class="pre">groupadd</span> <span class="pre">hpc</span></code>.</p></li>
+<li><p>Create a user, say, <em>dispy</em>, with <code class="docutils literal notranslate"><span class="pre">useradd</span> <span class="pre">-g</span> <span class="pre">hpc</span> <span class="pre">-s</span> <span class="pre">/bin/false</span> <span class="pre">-M</span> <span class="pre">-d</span>
+<span class="pre">/nonexistent</span> <span class="pre">dispy</span></code>.  Shell for <em>dispy</em> user account is set to a program
+that terminates right away, so this account canât be used to login.</p></li>
+<li><p>Add <em>user</em> to group <em>hpc</em> with <code class="docutils literal notranslate"><span class="pre">usermod</span> <span class="pre">-a</span> <span class="pre">-G</span> <span class="pre">hpc</span> <span class="pre">user</span></code>.</p></li>
+<li><p>Above 3 steps are system dependent; in other systems these steps may have to
+be done differently. Rest of the steps should work on all Unix systems.
+Copy Python interpreter to set <em>suid</em> and <em>sgid</em> with <code class="docutils literal notranslate"><span class="pre">cp</span>
+<span class="pre">/usr/bin/python2.7</span> <span class="pre">/usr/local/bin/supython2.7</span></code>.</p></li>
+<li><p>Change ownership of this program to user created above with <code class="docutils literal notranslate"><span class="pre">chown</span>
+<span class="pre">dispy:hpc</span> <span class="pre">/usr/local/bin/supython2.7</span></code>.</p></li>
+<li><p>Set <em>suid</em> and <em>sgid</em> bits of mode with <code class="docutils literal notranslate"><span class="pre">chmod</span> <span class="pre">ug+s</span>
+<span class="pre">/usr/local/bin/supython2.7</span></code>.</p></li>
+<li><p>Logout of <em>user</em> account and login (so groups for that account are reset to
+include group <em>hpc</em>). Then <em>user</em> should start dispynode with <code class="docutils literal notranslate"><span class="pre">supython2.7</span>
+<span class="pre">dispynode.py</span></code>. With this, each computation can access only files under its
+directory and not any files of any other computations.</p></li>
+</ul>
+</div></blockquote>
+<p>Note that this feature doesnât prevent a computation from accessing files
+elsewhere on the node. If full protection is needed, either <a class="reference external" href="https://en.wikipedia.org/wiki/Chroot/">chroot</a> environment or <a class="reference internal" href="#container"><span class="std std-ref">Containers</span></a> can be
+used, along with <em>suid</em> and <em>sgid</em> features.</p>
+</div>
+<div class="section" id="containers">
+<span id="container"></span><h2><span class="section-number">2.4. </span>Containers<a class="headerlink" href="#containers" title="Permalink to this headline">Â¶</a></h2>
+<p>dispy isolates computation environment so that jobs from one computation donât
+affect jobs from another computation, even if a node is shared and jobs from
+different computations are running simultaneously. Usually, any files
+transferred and saved by jobs are also removed when computation is closed (the
+exception is when <em>dest_path</em> is given or if <em>cleanup</em> is <strong>False</strong>, when files
+may be left behind). However, the jobs have access to serverâs file system so
+they can be security risk. It is possible to avoid (some) issues by creating
+special user with access only to specific path (e.g., with a <em>chroot</em>
+environment).</p>
+<p>If complete isolation of computation is needed, containers such as <a class="reference external" href="https://www.docker.com">Docker</a>, <a class="reference external" href="https://linuxcontainers.org/">LXC</a> containers can
+be used. Each container runs a copy of small Linux distribution with its own
+file system; the container has no access to host file system (unless it is
+configured to). Instructions below describe are for building and using Docker
+containers; LXC images can be built by installing dispy into a container and
+copying the image to all nodes.</p>
+<p>dispy now includes <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> under <code class="docutils literal notranslate"><span class="pre">data</span></code> directory where
+dispy module is installed, which can be obtained with the program:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">dispy</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="vm">__file__</span><span class="p">),</span> <span class="s1">&#39;data&#39;</span><span class="p">))</span>
+</pre></div>
+</div>
+<p>Note that <em>Docker</em> runs on Linux host only; with other operating systems a guest
+VM can be used to run Linux under which <em>Docker</em> can be run. See <a class="reference external" href="https://docs.docker.com/machine/install-machine/">Docker Machine</a> and <a class="reference external" href="https://docs.docker.com/">Docker Docs</a> for more details.</p>
+<p>To build an image with latest Ubuntu Linux and dispy, <a class="reference external" href="https://docs.docker.com/engine/installation/">install docker</a> if not already installed,
+create a temporary directory, say, <code class="docutils literal notranslate"><span class="pre">/tmp/dispy-docker</span></code>, change to that
+directory and copy <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> from above to that directory. (The
+<code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> can be customized to suit any additional tools or setup needed.)
+Then execute <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">build</span> <span class="pre">-t</span> <span class="pre">dispy</span> <span class="pre">.</span></code> (note the <em>dot</em> at the end). Full list
+of instructions for building image for Python 2.7 (for Python 3 use appropriate
+path to where <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> is installed) are:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">mkdir</span> <span class="o">/</span><span class="n">tmp</span><span class="o">/</span><span class="n">dispy</span><span class="o">-</span><span class="n">docker</span>
+<span class="n">cd</span> <span class="o">/</span><span class="n">tmp</span><span class="o">/</span><span class="n">dispy</span><span class="o">-</span><span class="n">docker</span>
+<span class="n">cp</span> <span class="o">/</span><span class="n">path</span><span class="o">/</span><span class="n">to</span><span class="o">/</span><span class="n">Dockerfile</span> <span class="o">.</span>
+<span class="n">docker</span> <span class="n">build</span> <span class="o">-</span><span class="n">t</span> <span class="n">dispy</span> <span class="o">.</span>
+</pre></div>
+</div>
+<p>where <em>/path/to/</em> is path obtained from Python snippet (two lines) above.</p>
+<p>Once the image is built, a new container can be run with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">run</span> <span class="o">--</span><span class="n">net</span><span class="o">=</span><span class="n">host</span> <span class="o">-</span><span class="n">it</span> <span class="n">dispy</span>
+</pre></div>
+</div>
+<p>to start dispynode.py (which is the default command for the image built above)
+with default options. <code class="docutils literal notranslate"><span class="pre">--net=host</span></code> runs container in host network mode, i.e.,
+container uses host network configuration. See <em>âsave_config</em> and <em>âconfig</em>
+options to dispynode to use same options across many runs. If these or any other
+options are needed, <em>Dockerfile</em> can be customized before building the image in
+the instructions above.</p>
+<p>If each client run should be started in a new container (so that clients do not
+interfere with each other and start in the same environment using the image
+built above), then <em>serve</em> option can be used as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">while</span> <span class="p">:;</span> <span class="n">do</span>
+    <span class="n">docker</span> <span class="n">run</span> <span class="o">--</span><span class="n">net</span><span class="o">=</span><span class="n">host</span> <span class="o">-</span><span class="n">it</span> <span class="n">dispy</span> <span class="n">dispynode</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">serve</span> <span class="mi">1</span>
+<span class="n">done</span>
+</pre></div>
+</div>
+<p>This causes dispynode to accept computations only from one client until it
+closes computations. When all running computations from that client are closed,
+dispynode quits, which terminates container and because of <code class="docutils literal notranslate"><span class="pre">while</span></code> loop, a new
+container is started from the image.</p>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="dispyscheduler.html" class="btn btn-neutral float-right" title="3. dispyscheduler (Shared Execution)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="dispy.html" class="btn btn-neutral float-left" title="1. dispy (Client)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

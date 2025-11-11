@@ -1,0 +1,1305 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>1. dispy (Client) &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="2. dispynode (Server)" href="dispynode.html" />
+    <link rel="prev" title="dispy: Distributed and Parallel Computing with/for Python" href="index.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="index.html" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">1. dispy (Client)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#jobcluster">1.1. JobCluster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#sharedjobcluster">1.2. SharedJobCluster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cluster">1.3. Cluster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dispyjob">1.4. DispyJob</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nodeallocate">1.5. NodeAllocate</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#dispynodeavailinfo">1.6. DispyNodeAvailInfo</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#provisional-intermediate-results">1.7. Provisional/Intermediate Results</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#transferring-files">1.8. Transferring Files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#fault-recover-jobs">1.9. (Fault) Recover Jobs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#configuration-parameters">1.10. Configuration Parameters</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#nat-firewall-forwarding">1.11. NAT/Firewall Forwarding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ssh-port-forwarding">1.12. SSH Port Forwarding</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#ssl-security-encryption">1.13. SSL (Security / Encryption)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#cloud-computing">1.14. Cloud Computing</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyscheduler.html">3. dispyscheduler (Shared Execution)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+        
+      <li><span class="section-number">1. </span>dispy (Client)</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="dispy-client">
+<h1><span class="section-number">1. </span>dispy (Client)<a class="headerlink" href="#dispy-client" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p>dispy module provides API for the client (program) to create clusters (to
+distribute computations to servers running dispynode), schedule jobs to execute
+those computations and process jobsâ execution results.</p>
+<p>Creating a cluster consists of packaging computation fragments (code and data),
+specify options that control how the computations are executed, such as which
+nodes can execute computations. There are two ways to create clusters with
+dispy: <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> and <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>. If only one instance of
+client program may be running at anytime, <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> is simple to use; it
+already contains a scheduler that will schedule jobs to nodes running
+<a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a>. If, however, multiple programs using dispy may be running
+simultaneously, <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> cannot be used - each of the schedulers in
+each instance of dispy will assume the nodes are controlled exclusively by each,
+causing conflicts. Instead, <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> must be used. In this case,
+<a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> program must also be running on some computer and
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> must set <em>scheduler_node</em> parameter with the node
+running dispyscheduler (default is the host that calls <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>).</p>
+<p>Once a cluster is created, jobs can scheduled with <a class="reference internal" href="#cluster.submit" title="cluster.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">cluster.submit()</span></code></a> to
+execute a computation with different parameters, similar to how a function is
+executed in a local program, except that here dispyâs scheduler will execute it
+on an available processor on a remote server. The scheduler and dispynode server
+will run at most one job on a processor at any time, as the computations are
+assumed to CPU intensive. (See pycosâs <a class="reference external" href="https://pycos.org/dispycos.html">dispycos</a> for an alternate execution
+model for executing multiple computations on a processor.)</p>
+<p>While dispy and other components have various options that cover rather
+comprehensive use cases, making it seem complex, most of the options have
+default values that likely work for common cases. For example, starting
+<a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> program on each of the nodes on a local network and using
+JobCluster with computation, and possibly <em>depends</em> parameters, as done with
+example in <a class="reference internal" href="index.html"><span class="doc">dispy: Distributed and Parallel Computing with/for Python</span></a>, may be sufficient.</p>
+<div class="section" id="jobcluster">
+<span id="id1"></span><h2><span class="section-number">1.1. </span>JobCluster<a class="headerlink" href="#jobcluster" title="Permalink to this headline">Â¶</a></h2>
+<dl class="py class">
+<dt id="dispy.JobCluster">
+<em class="property"><span class="pre">class</span> </em><code class="sig-prename descclassname"><span class="pre">dispy.</span></code><code class="sig-name descname"><span class="pre">JobCluster</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">computation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nodes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depends</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_status</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cluster_status</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">host</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ext_host</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dispy_port</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ipv4_udp_multicast</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dest_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loglevel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dispy.logger.INFO</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">setup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cleanup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ping_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pulse_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reentrant</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">secret</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keyfile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">certfile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recover_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.JobCluster" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Creates and returns a cluster for given computation, which can be used to
+schedule executions, as explained above, and <a class="reference internal" href="#cluster"><span class="std std-ref">Cluster</span></a>. The parameters
+are:</p>
+</dd></dl>
+
+<ul>
+<li><p><em>computation</em> should be either a Python function or a string. If it is a
+string, it must be path to executable program. This computation is sent to
+nodes in the given cluster. When a job is submitted (to invoke computation
+with arguments), dispynode executes the computation with those arguments in
+isolation - the computation should not depend on global state, such as modules
+imported in the main program or global variables etc., except as described
+below for <em>setup</em> parameter (see also <a class="reference internal" href="examples.html"><span class="doc">Examples</span></a>).</p>
+<p>As described in <a class="reference internal" href="#dispyjob"><span class="std std-ref">DispyJob</span></a>, dispynode buffers stdout and stderr streams
+and send them to client. If any messages need to be shown at the node itself,
+<code class="docutils literal notranslate"><span class="pre">disynode_logger</span></code> (which is similar to <cite>Logger
+&lt;https://docs.python.org/2.7/library/logging.html#logger-objects&gt;</cite>) can be
+used, e.g., as <code class="docutils literal notranslate"><span class="pre">dispynode_logger.info('Job</span> <span class="pre">process</span> <span class="pre">%s</span> <span class="pre">started'</span> <span class="pre">%</span>
+<span class="pre">os.getpid())</span></code>.</p>
+</li>
+<li><p><em>nodes</em>, if given, must be a list, each element of which must be either a
+string or <a class="reference internal" href="#nodeallocate"><span class="std std-ref">NodeAllocate</span></a> object. If element is a string, it must be either
+IP address or host name; this string is converted to <a class="reference internal" href="#nodeallocate"><span class="std std-ref">NodeAllocate</span></a> object.</p>
+<p>This list serves two purposes: dispy initially sends a request to all the
+nodes listed to find out information about them (e.g., number of processing
+units available for dispy), then sends given computation to only those nodes
+that match the listed nodes (dispy may know about nodes not listed in this
+computation, as it also broadcasts identification request).  Wildcard â*â can
+be used to match (part of) any IP address; e.g., â192.168.3.*â matches any
+node whose IP address starts with â192.168.3â.  If there are any nodes beyond
+local network, then all such nodes should be mentioned in <em>nodes</em>. If there
+are many such nodes (on outside local network), it may be cumbersome to list
+them all (it is not possible to send identification request to outside
+networks with wildcard in them); in that case, <a class="reference internal" href="dispynetrelay.html"><span class="doc">dispynetrelay (Using Remote Servers)</span></a> may be
+started on one of the nodes on that network and the node running dispynetrelay
+should be added to nodes list (and a wildcard for that network, so that other
+nodes on that network match that wildcard); see <a class="reference internal" href="examples.html"><span class="doc">Examples</span></a>.</p>
+</li>
+<li><p><em>depends</em> is list of dependencies needed for <em>computation</em>. If computation is
+a Python function, each element of this list can be either Python function,
+Python class, an instance of class (object), a Python module, or path to a
+file. If computation is a program, each element can be either a Python module
+(useful if computation is a Python program), or path to a file.  Only Python
+modules that are not present on nodes already need be listed; standard modules
+that are present on all nodes do not need to be listed here. Any code
+components in <em>depends</em> are executed on server such that the client can create
+an environment (state) for the jobs; for example, if client and computations
+exchange Class instances (objects), then the definition for that class can be
+included in <em>depends</em> so the object serialized at the client (for transfer
+over network as stream of bytes) and unserialized at the server using that
+class definition.</p>
+<p>These dependencies are available to all the jobs executed by nodes. Unless
+<em>cleanup</em> parameter is set to <strong>False</strong>, they are removed after the
+computation is done. See <em>cluster.submit</em> in <a class="reference internal" href="#cluster"><span class="std std-ref">Cluster</span></a> on how to
+distribute dependencies for each job, instead of for the computation.</p>
+</li>
+<li><p><em>job_status</em> is a user provided function. When a jobâs results become available,
+dispy will call provided <em>job_status</em> function with that job as the argument. If a
+job sends provisional results with <strong>dispy_provisional_result</strong> multiple
+times, then dispy will call provided <em>job_status</em> each such time. The
+(provisional) results of computation can be retrieved with âresultâ field of
+job. <em>job_status</em> function runs in the context of user programs from which
+(Shared)JobCluster is called - for example, <em>job_status</em> can access global
+variables in programs that created cluster(s).</p>
+<p>Note that essentially dispyâs scheduler sends notifications to execute <em>job_status</em> function (in
+a separate thread from dispyâs scheduler) but will not wait for all scheduled calls (e.g., for
+finished jobs) to finish before <em>cluster.wait()</em> terminates or all jobs finish. If jobsâ results
+are processed with this status function and it is required to finish processing all such status
+messages before user program terminates, for example, then user program should manage these
+notifications and submitted jobs to guarantee all results are processed appropriately.</p>
+</li>
+<li><p><em>cluster_status</em> is a user provided function. dispy calls this function
+whenever there is a change in a jobâs status or a nodeâs status. The function
+is called with the arguments:</p>
+<blockquote>
+<div><p><em>status</em> which is either DispyJobâs status, such as
+DispyJob.Created, DispyJob.Running, or DispyNodeâs status, such as
+DispyNode.Initialized,</p>
+<p><em>node</em>, an instance of DispyNode about which the status is indicated,</p>
+<p><em>job</em>, an instance of DispyJob if the status is about a job, otherwise
+<strong>None</strong>.</p>
+</div></blockquote>
+<p>This feature is used by <a class="reference internal" href="httpd.html"><span class="doc">Monitor and Manage Cluster</span></a> so the cluster status can be monitored in a web
+browser.</p>
+<p>As per <em>job_status</em> above, dispyâs scheduler simply sends notifications to run this function but
+will not wait for all scheduled notifications to finish before <em>cluster.wait()</em> terminates.</p>
+</li>
+<li><p><em>host</em> is a string or list of strings of host name or IP address (in either IPv4 or IPv6 form)
+to use for (client) communication. If it is not set, <code class="docutils literal notranslate"><span class="pre">hostname</span></code> is used. If it is a list, all
+the given addresses are used (e.g., multi-homed network).</p></li>
+<li><p><em>ext_host</em> is a string or list of strings of host names or IP addresses to use as return address
+for node to client communication. This may be needed in case the client is behind a NAT
+firewall/gateway and (some) nodes are outside. Typically, in such a case, <em>ext_host</em> must be the
+address of NAT firewall/gateway and the NAT firewall/gateway must forward ports to <em>host</em>
+appropriately. See below for more on NAT/firewall information.</p></li>
+<li><p><em>ipv4_udp_multicast</em> is a boolean to control whether to use multicast or
+broadcast for UDP with IPv4 (to discover nodes). The default value is
+<strong>False</strong> so broadcast is used. If it is <strong>True</strong>, multicast is used
+instead. Note that for IPv6 there is no broadcst, so multicast is always
+used.</p></li>
+<li><p><em>dispy_port</em> is port to use for (client). Default is value set in
+<code class="docutils literal notranslate"><span class="pre">dispy.config</span></code> module (9700). See <a class="reference internal" href="#config"><span class="std std-ref">Configuration Parameters</span></a> for more details.</p></li>
+<li><p><em>dest_path</em> is directory on the nodes where files are transferred to. Default
+is to create a separate directory for each computation. If a computation
+transfers files (dependencies) and same computation is run again with same
+files, the transfer can be avoided by specifying same <em>dest_path</em>, along with
+the option âcleanup=Falseâ.</p></li>
+<li><p><em>recover_file</em>, if given, must be a string. If it is a string, dispy uses it
+as path to file in which it stores information about cluster. If it is
+<strong>None</strong>, then a file of the form â_dispy_YYYYMMDDHHMMSSâ in the current
+directory is used. In case user program terminates unexpectedly (for example,
+because of network failure, uncaught exception), this file can be used to
+retrieve results of jobs that were scheduled but not yet finished at the time
+of crash. See <a class="reference internal" href="#recoverjobs"><span class="std std-ref">(Fault) Recover Jobs</span></a> below.</p></li>
+<li><p><em>loglevel</em> is logging message level and should be one of <strong>DEBUG</strong>, <strong>INFO</strong>,
+<strong>WARNING</strong>, <strong>ERROR</strong> and <strong>CRITICAL</strong> attributes in <em>dispy.logger</em>. At
+<strong>DEBUG</strong> level many messages are logged and at <strong>CRITICAL</strong> level very few
+<em>message are logged. Default value is *dispy.logger.INFO</em>.</p></li>
+<li><p><em>setup</em>, if given, must be a Python function. This function is transferred,
+along with dependencies and computation, to each node and executed on each
+node after all dependencies have been copied to <em>dest_path</em> and working
+directory has also been set to <em>dest_path</em> (which would also be the working
+directory when computation jobs are executed). With dispy version 4.11.0, this
+function is executed on a node with the arguments set with
+<a class="reference internal" href="#NodeAllocate.allocate" title="NodeAllocate.allocate"><code class="xref py py-meth docutils literal notranslate"><span class="pre">NodeAllocate.allocate()</span></code></a> method for that node.</p>
+<p>The setup function is executed on a node exactly once before any jobs are
+scheduled on that node. This function can be used, for example, to initialize
+global variables that are then used in jobs as read-only variables for
+<a class="reference external" href="https://en.wikipedia.org/wiki/In-memory_processing">in-memory processing</a>.</p>
+<p>Under Linux, OS X (and other Unix variants, but not Windows), child processes
+(that execute computation jobs) inherit parentâs address space (among other
+things), so the setup function can initialize any data to global variables.</p>
+<p>Under Windows, <em>fork</em> is not available, so the global variables are pickled
+and sent as arguments to new process; see multiprocessingâs <a class="reference external" href="https://docs.python.org/2/library/multiprocessing.html#windows">Programming
+guidelines for Windows</a>. Thus,
+under Windows, modules, for example, canât be declared global variables in
+<em>setup</em> function, as modules are not serializable.  If <em>setup</em> feature is used
+under Windows, care must be taken not to share same node with other
+computations, as one computationâs global variables may interfere with another
+computationâs.</p>
+<p>Until dispy version 4.9.2, the setup function is executed in âmainâ dispynode
+process but within computationâs private variable space. However, this can
+have side effects, such as modules loaded in one computationâs âsetupâ may
+affect other computations or modules may not unload cleanly when dispynode
+removes them during cleanup. With version 4.10.0, âsetupâ and âcleanupâ are by
+default executed in a subprocess (unless dispynode is started with
+<cite>âunsafe_setup</cite> option). When âmainâ dispynode receives new job request, that
+job, including arguments are first sent to that subprocess which then creates
+new process to execute the job. With this approach, âmainâ dispynode is immune
+from any effects from computations and as each subprocess is created for each
+computation, each computation is also immune from effects from other
+computations. However, passing jobs to subprocess may have some performance
+overhead, especially if arguments are rather large in size. With version
+4.10.0, âsetupâ computations can control this behavior:</p>
+<ul class="simple">
+<li><p>If âsetupâ function returns 0, subprocess is used only if any global
+variables are used. If no global variables are used, âmainâ dispynode process
+directly executes jobs without sending jobs to the subprocess (i.e., as done
+with dispy until 4.9.2 version). If any global variables are used, job
+requests are sent to the subprocess which then creates jobs.</p></li>
+<li><p>If âsetupâ function returns 1, subprocess is not used. If any global
+variables are used in âsetupâ, they are transferred from the subprocess to
+âmainâ dispynode process so that they can be sent to each job process (so
+those variables are available to jobs). These global variables are
+serialized in subprocess and deserialized in âmainâ process. Since âmainâ
+process doesnât execute âsetupâ or any depedencies sent with computation,
+deserialization will only work if the variables are of standard types, such
+as integers, strings, lists, dictionaries, sets etc.</p></li>
+<li><p>If âsetupâ function returns 2, subprocess is always used, even if no global
+variables are used.</p></li>
+<li><p>If âsetupâ function returns any other value, dispynode will treat that as
+failure and not execute any jobs for it.</p></li>
+</ul>
+<p>As mentioned above, if dispynode is started with <cite>âunsafe_setup</cite> option,
+subprocess is not used at all; âsetupâ and âcleanupâ run in âmainâ process and
+jobs are created by the âmainâ process itself.</p>
+<p>Note that pycosâs <a class="reference external" href="https://pycos.org/dispycos.html">dispycos</a>
+also supports distributed / parallel computing (along with additional
+features, such as message passing, so client and compute task can exchange
+data in both directions), and with it job requests are sent directly to the
+process that runs the jobs so there is no extra overhead in passing jobs or
+even creating new process for each job.</p>
+<p>See <a class="reference internal" href="examples.html"><span class="doc">Examples</span></a> where <em>setup</em> and <em>cleanup</em> functions are used to
+initialize and de-initialize global variables.</p>
+</li>
+<li><p><em>cleanup</em>: If True (default value), any files (dependencies) transferred will
+be deleted after the computation is done. If it is False, the files are left
+on the nodes; this may speedup if same files are needed for another cluster
+later. However, this can be security risk and/or require manual cleanup. If
+same files are used for multiple clusters, then cleanup may be set to False
+and same <em>dest_path</em> used.</p>
+<p>If <em>cleanup</em> is neither <strong>True</strong> nor <strong>False</strong>, must be a Python function or
+partial function that takes no (further) arguments. This function is
+transferred to each of the nodes and executed on the nodes before deleting
+files as mentioned above. If <em>setup</em> function creates global variables, for
+example, the <em>cleanup</em> function may delete those global variables.</p>
+<p><em>cleanup</em> function can call <code class="docutils literal notranslate"><span class="pre">dispynode_shutdown()</span></code> to shudown the node (i.e., quit
+âdispynodeâ program) executing <em>cleanup</em> if that node has been started with <code class="docutils literal notranslate"><span class="pre">client_shutdown</span></code>
+option.</p>
+</li>
+<li><p><em>pulse_interval</em> is number of seconds between âpulseâ messages that nodes send to indicate they
+are alive and computing submitted jobs. If this value is given as an integer or floating number
+between 1 and 600, then a node is presumed dead (zombie) if 5*pulse_interval seconds elapse
+without a pulse message. If <em>reentrant</em> is set to <strong>False</strong> and a node becomes zombie, jobs
+scheduled on it are abandoned and <em>job_status</em> / <em>cluster_status</em> functions are called with
+<em>DispyJob.Abandoned</em> status. It is possible that after this the node may come back (e.g., due to
+network connection restoration) and jobs will be finished. If <em>reentrant</em> is <strong>True</strong>, jobs will
+be rescheduled on any (other) available nodes. See <em>reentrant</em> below.</p>
+<p>If a node has <a class="reference external" href="https://pypi.python.org/pypi/psutil">psutil</a> module installed, that node sends current availability
+status (CPU, memory, disk space and swap space) with <a class="reference internal" href="#dispynodeavailinfo"><span class="std std-ref">DispyNodeAvailInfo</span></a>
+at <em>pulse_interval</em> frequency. This information is then sent to
+<em>cluster_status</em> notification in DispyNode as <em>avail_info</em> member. If node doesnât
+have psutil module, <em>avail_info</em> member would be <strong>None</strong>.</p>
+</li>
+<li><p><em>reentrant</em> must be either <strong>True</strong> or <strong>False</strong>. This value is used only if
+âpulse_intervalâ is set for any of the clusters. If pulse_interval is given
+and reentrant is <strong>False</strong> (default), jobs scheduled for a dead node are
+automatically cancelled (for such jobs, execution result, output and error
+fields are set to <strong>None</strong>, exception field is set to âCancelledâ and status
+is set to Cancelled); if <em>reentrant</em> is <strong>True</strong>, then jobs scheduled for a
+dead node are resubmitted to other available nodes.</p></li>
+<li><p><em>ping_interval</em> is number of seconds.  Normally dispy can locate nodes running
+dispynode by broadcasting UDP ping messages on local network and
+point-to-point UDP messages to nodes on remote networks. However, UDP messages
+may get lost.  Ping interval is number of seconds between repeated ping
+messages to find any nodes that have missed previous ping messages.</p></li>
+<li><p><em>secret</em> is a string that is (hashed and) used for handshaking of
+communication with nodes; i.e., this cluster will only work with nodes that
+use same secret (see <code class="docutils literal notranslate"><span class="pre">secret</span></code> option to <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a>). This prevents
+unauthorized use of nodes. However, the hashed string (not the secret itself)
+is passed in clear text, so an unauthorized, determined person may be able to
+figure out how to circumvent. This feature can be used, for example, to easily
+create a private cluster with small number of machines in a large network.</p></li>
+<li><p><em>keyfile</em> is path to file containing private key for SSL communication, same
+as âkeyfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl module</a>. This key may
+be stored in âcertfileâ itself, in which case this should be <em>None</em>.  Same
+file must be used as <code class="docutils literal notranslate"><span class="pre">keyfile</span></code> option for <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> in the case of
+JobCluster or for <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> in the case of <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p></li>
+<li><p><em>certfile</em> is path to file containing SSL certificate, same as âcertfileâ
+parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl module</a>.  Same file
+must be used as <code class="docutils literal notranslate"><span class="pre">certfile</span></code> option for <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> in the case of
+JobCluster or for <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> in the case of <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p></li>
+</ul>
+</div>
+<div class="section" id="sharedjobcluster">
+<span id="id4"></span><h2><span class="section-number">1.2. </span>SharedJobCluster<a class="headerlink" href="#sharedjobcluster" title="Permalink to this headline">Â¶</a></h2>
+<blockquote>
+<div><p>SharedJobCluster (along with running <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> program) should be
+used when multiple dispy client programs run simultaneously.  <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>
+has almost the same syntax as <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>, except as noted below.</p>
+</div></blockquote>
+<dl class="py class">
+<dt id="dispy.SharedJobCluster">
+<em class="property"><span class="pre">class</span> </em><code class="sig-prename descclassname"><span class="pre">dispy.</span></code><code class="sig-name descname"><span class="pre">SharedJobCluster</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">computation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nodes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depends</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">job_status</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cluster_status</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">host</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">client_port</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dispy_port</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scheduler_node</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ext_host</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">loglevel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">dispy.logger.INFO</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">setup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cleanup</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dest_path</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reentrant</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">poll_interval</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">exclusive</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">secret</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keyfile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">certfile</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">recover_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.SharedJobCluster" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>where all arguments common to <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> are same except as noted below.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Note that client port is 9700 (since dispy version 4.15.0). Client
+programs can be started with this port on different computers.
+However, starting more than one client program on same computer will
+not work (as they will share same port on same computer); if
+starting more than one client on same computer, either specify
+different port number, or use <code class="docutils literal notranslate"><span class="pre">port=0</span></code> so that each client will
+use different random port.</p>
+</div>
+</dd></dl>
+
+<ul class="simple">
+<li><p><em>client_port</em> is port number used for client to receive replies from nodes /
+scheduler. Default value 0 indicates any random port can be used.</p></li>
+<li><p><em>scheduler_node</em> is either IP address or host name where <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a>
+is running; if it is not given, the node where <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is
+invoked is used</p></li>
+<li><p><em>pulse_interval</em> is not used in case of <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>; instead,
+<a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> program must be started with <code class="docutils literal notranslate"><span class="pre">pulse_interval</span></code> option
+appropriately.</p></li>
+<li><p><em>secret</em> is a string that is (hashed and) used for handshaking of
+communication with dispyscheduler; i.e., this cluster will only work with
+dispyscheduler that uses same secret (see <code class="docutils literal notranslate"><span class="pre">clustersecret</span></code> option to
+<a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a>).</p></li>
+<li><p><em>exclusive</em> must be either <strong>True</strong> or <strong>False</strong>. If it is <strong>False</strong>
+(default), the scheduler may schedule jobs from different computations/clients
+(e.g., in different programs) simultaneously. That is, a node may execute one
+job from one computation and another job from a different computation at the
+same time. This works well if computations donât consume too much memory. If,
+however, computations need lot of memory to execute, they may fail or perform
+poorly.  To use all the nodes exclusively, a computation may set <em>exclusive</em>
+to <strong>True</strong>. In that case, the computation waits until all currently executing
+computations are closed and then use all the nodes exclusively.  While an
+exclusive computation is running, any new computations are queued up and wait
+for their turn. Using <em>exclusive=True</em> may not use nodes efficiently, if
+computation doesnât submit enough jobs to use all available processors.</p></li>
+</ul>
+</div>
+<div class="section" id="cluster">
+<span id="id5"></span><h2><span class="section-number">1.3. </span>Cluster<a class="headerlink" href="#cluster" title="Permalink to this headline">Â¶</a></h2>
+<p>A cluster created by either <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> or
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> has following methods:</p>
+<dl class="py method">
+<dt id="cluster.submit">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">submit</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="pre">\*args</span></em>, <em class="sig-param"><span class="pre">\*\*kwargs</span></em><span class="optional">[</span>, <em class="sig-param"><span class="pre">dispy_job_depends=[]</span></em><span class="optional">]</span><span class="sig-paren">)</span><a class="headerlink" href="#cluster.submit" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Creates a <a class="reference internal" href="#dispyjob"><span class="std std-ref">DispyJob</span></a> object (see below for useful fields of this
+object), schedules it for execution on an eligible node (whenever one
+becomes available) and returns the job. Results from execution of
+computation with given arguments will be available in the job object after
+execution finishes.</p>
+<p>This method should be called with the arguments exactly as expected by the
+<em>computation</em> given to <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> or <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>. If
+<em>computation</em> is a Python function, the arguments may also contain keyword
+arguments. All arguments must be serializable (picklable), as these are sent
+over the network to the nodes. If an argument is a class object that
+contains non-serializable members, then the classes may provide
+<strong>__getstate__</strong> method for this purpose (see â_Jobâ class in dispy.py for
+an example). If <em>computation</em> is a standalone program, then all arguments
+must be strings.</p>
+<p>When submitting many jobs or if arguments are large, consider the memory
+required to store all the arguments for all submitted jobs - until all
+references to jobs and arguments are cleared, the space required to keep
+them may accumulate, causing memory issues at client/scheduler.  In many
+examples, jobs are stored in a list and never removed; this is not suitable
+when jobs and arguments require lot of space. See <a class="reference internal" href="examples.html#example-bounded-jobs"><span class="std std-ref">Efficient job
+submission</span></a> for an example on one approach to deal
+with such cases.</p>
+<p>As noted in <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>, dispy can distribute dependencies to nodes
+when the cluster is created. All the jobs created by computations can use
+those dependencies. If, however, each job has its own dependencies (that are
+needed only for that jobâs execution), then such dependencies can be passed
+with optional keyword parameter <em>dispy_job_depends</em> list to
+<em>cluster.submit</em>. The format of this dependencies list is same as that for
+<em>depends</em> parameter of <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>.  The keyword parameter
+<em>dispy_job_depends</em> is used by <em>cluster.submit</em> and removed before job is
+created, so that the computation itself doesnât get this
+parameter. Dependencies distributed by <em>dispy_job_depeneds</em> are automatically
+removed after the job is done (even if <em>cleanup</em> is set to <strong>False</strong> when
+creating cluster).</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Sending large objects as arguments or as results of jobs can
+impact efficiency of cluster usage (as time is spent in
+serializing and transferring the objects). When possible, consider
+creating objects required for computation within the computation
+itself, perhaps by sending chunks of data to nodes (with <em>depends</em>
+argument or <em>cluster.send_file</em> method) and sending results to
+client with <em>dispy_send_file</em> method.</p>
+</div>
+<p>If computation is (Python) function, it can use 3 variables (defined in
+global scope by dispynode):</p>
+<ul class="simple">
+<li><p><cite>dispy_job_path</cite> is full directory name where job is executed. Any files
+transferred would be available under it. Is <em>suid</em> option is not used to
+start dispynode, computations can use <cite>os.getcwd()</cite> to get working
+directory, but when <em>suid</em> option is used, dispynode sets permissions for
+parts of path to be unreadable to computations. This may cause
+<cite>os.getcwd()</cite> to fail (e.g., on OS X), so <cite>dispy_job_path</cite> is reliable way
+to get working directory.</p></li>
+<li><p><cite>dispy_node_name</cite> is name of node.</p></li>
+<li><p><cite>dispy_node_ip_addr</cite> is IP address of node.</p></li>
+</ul>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.submit_node">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">submit_node</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="pre">node</span></em>, <em class="sig-param"><span class="pre">\*args</span></em>, <em class="sig-param"><span class="pre">\*\*kwargs</span></em><span class="optional">[</span>, <em class="sig-param"><span class="pre">dispy_job_depends=[]</span></em><span class="optional">]</span><span class="sig-paren">)</span><a class="headerlink" href="#cluster.submit_node" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Similar to <em>submit</em> method above, except that the job is scheduled on given
+<em>node</em> only. <em>node</em> can be an instance of <em>DispyNode</em> (e.g., as received in
+<em>cluster_status</em> notification), an IP address or host name.</p>
+<p>This method, along with <em>cluster_status</em> option, can be used to schedule
+jobs in the client program to execute jobs with full control over when /
+how jobs are scheduled. (Jobs submitted with <em>submit</em> method are scheduled
+with load balancing algorithm.) See <em>job_scheduler.py</em> file in the
+<em>examples</em> directory for an example use case.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.send_file">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">send_file</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.send_file" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Sends file with <em>path</em> to <em>node</em>. <em>node</em> can be an instance of <em>DispyNode</em>
+(as received in <em>cluster_status</em> notification, for example), IP address or host
+name. The file is copied to destination path (working directory of
+computation) with just the base name; i.e., without directory structure. If
+the file is copied successfully, the return value is 0.</p>
+<p><em>send_file</em>, along with <em>submit_node</em>, can be used with <em>cluster_status</em> to
+send data files after a node is initialized, for example, to distribute
+data for distributed in-memory processing, implement different schedulers,
+or fully control where and when jobs are submitted etc.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.cancel">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">cancel</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">job</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.cancel" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Terminates given job (returned from previous <a class="reference internal" href="#cluster.submit" title="cluster.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">cluster.submit()</span></code></a>). If the
+job is queued for execution, it is removed from the scheduler, or terminated
+(killed) it if it has started execution at a node. Note that if the job
+execution has any side effects (such as updating database, files etc.),
+canceling a job may leave unpredictable side effects, depending on at what
+point job is terminated.</p>
+<p>If job being cancelled is currently running, dispynode running that job first interrupts the
+computation, which raises <strong>KeyboardInterrupt</strong> in that process. The computations can handle
+it with <strong>try/except</strong>, for example, to save state of computation and send it to client, or
+send results; computations have about 5 seconds of time from when <strong>KeyboardInterrupt</strong> is
+raised before the process is terminated by dispynode. If computation doesnât handle this
+exception, typically the process is terminated right away. See <a class="reference internal" href="examples.html#example-longrun"><span class="std std-ref">Long Running Computations</span></a> for an
+example.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.discover_nodes">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">discover_nodes</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nodes</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.discover_nodes" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Establish connection to each node (running dispynode) in given ânodesâ
+list. Each node may be host name or IP address, or an instance of
+<a class="reference internal" href="#nodeallocate"><span class="std std-ref">NodeAllocate</span></a>, or string â*â. If a node is â*â, UDP broadcast is used
+to send discovery information to which dispynodes respond. If a node is host
+name, IP address etc., TCP connection is used to establish communication with
+that node.</p>
+<p>This method is usually not required; dispy scheduler automatically calls this
+method when a cluster is initialized. However, it may be useful in some
+cases, such as when a node in remote network is restarted. See
+<cite>âscheduler_node</cite> option in <a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a> to direct node to establish
+communication with the scheduler as well.</p>
+<p>Another option is to periodically invoke this method (in a daemon thread, for
+example) to find nodes if a network (e.g., WiFi) is dropping UDP packets.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.allocate_node">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">allocate_node</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.allocate_node" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Allocate given node for the cluster. ânodeâ may be host name or IP address,
+or an instance of <a class="reference internal" href="#nodeallocate"><span class="std std-ref">NodeAllocate</span></a>, or string with wild card as per
+ânodesâ parameter to <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>.</p>
+<p>If the request is successful, the return value is 0; otherwise, it will be
+-1.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.deallocate_node">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">deallocate_node</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.deallocate_node" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Stop scheduling new jobs on node for the cluster. ânodeâ may be host name or
+IP address, or an instance of <a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a>. Currently executing jobs on
+the node will continue to run until they are finished and the node will have
+all data / initialization setup intact, so the node can be allocated again
+later to restart scheduling new jobs. Used this way, a node can be suspended
+and resumed to schedule jobs for a cluster.</p>
+<p>If the request is successful, the return value is 0; otherwise, it will be
+-1.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.close_node">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">close_node</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.close_node" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Close node for the cluster. ânodeâ may be host name or IP address, or an
+instance of <a class="reference internal" href="dispynode.html#dispynode"><span class="std std-ref">dispynode (Server)</span></a>. The node will continue to run any currently
+jobs being executed and when all jobs are finished, node will run any
+âcleanupâ function supplied and remove files transferred etc. for given
+cluster. If necessary, node can be reallocated but will then again have to be
+setup for the cluster, unlike âdeallocate_nodeâ which doesnât clean up.</p>
+<p>If the request is successful, the return value is 0; otherwise, it will be
+-1.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.resetup_node">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">resetup_node</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.resetup_node" title="Permalink to this definition">Â¶</a></dt>
+<dd><blockquote>
+<div><p>Close given node without releasing it and then setup again. This will cause following steps:</p>
+<ul class="simple">
+<li><p>dispy scheduler will stop sending new jobs to the node and node will wait for currently
+executing jobs to finish and then run <em>cleanup</em> method (with same arguments used for <em>setup</em>
+if given before), if it was given. The <em>cleanup</em> method may remove any data files, global
+variables generated / used in current run.  The node will not remove any files not removed by
+<em>cleanup</em>; however, all global (in-memory) variables will be removed so new <em>setup</em> method is
+executed as if it is a fresh run (except for any files left behind after <em>cleanup</em>).</p></li>
+<li><p>dispy scheduler will call allocate method to get new setup dependencies and arguments. If the
+return value results in non-zero value for the CPUs (see <a class="reference internal" href="#nodeallocate"><span class="std std-ref">NodeAllocate</span></a>), the new
+dependencies are transferred to the node.</p></li>
+<li><p>Node will then run <em>setup</em> method with new setup arguments. If this method returns 0, the
+scheduler will use the node to run new jobs.</p></li>
+</ul>
+</div></blockquote>
+<p>See <a class="reference download internal" download="" href="_downloads/278b40da56c0c0a8528dd15c6a520b1b/replace_inmem.py"><code class="xref download docutils literal notranslate"><span class="pre">replace_inmem.py</span></code></a> example that shows how <em>resetup_node</em>
+is used to replace in-memory data at a node.</p>
+<p>This method is not supported with <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.node_jobs">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">node_jobs</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.node_jobs" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Returns list of jobs currently running on given node, given as host name or
+IP address.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.set_node_cpus">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">set_node_cpus</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">node</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cpus</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.set_node_cpus" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Sets (alters) CPUs managed by dispy on a node, given as host name or IP
+address, to given number of CPUs. If the number of CPUs given is negative
+then that many CPUs are not used (from the available CPUs).</p>
+<p>If the cluster is <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>, <em>set_node_cpus</em> does not change the CPUs
+(as the node is shared by other users/programs).</p>
+<p>If the request is successful, the return value indicates number of CPUs used
+by dispy for given node. Otherwise, the method returns -1.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.wait">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">wait</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.wait" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Wait for all scheduled jobs to complete. If <em>timeout</em> is given, it is maximum
+time in seconds to wait for jobs to complete. If jobs complete before
+<em>timeout</em>, the return value is <strong>True</strong>; otherwise, the return value is
+<strong>False</strong>.</p>
+<p>This method waits for all jobs to finish execution at nodes.</p>
+<p>Note that, as mentioned in <em>job_status</em> above, this will not wait for all notifications to
+<em>job*status</em> and <em>cluster_status</em> to be processed.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.close">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">close</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">terminate</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#cluster.close" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Close the cluster (jobs can no longer be submitted to it). If there are any
+jobs pending, this method waits until they all complete before cluster is
+closed. If <em>timeout</em> is given, it is maximum time in seconds to wait for
+jobs to complete. If jobs complete before <em>timeout</em>, cluster is closed and
+returned value is <strong>True</strong>; otherwise, the value returned is <em>False</em> unless
+<em>terminate</em> is <strong>True</strong> in which case pending jobs are cancelled (removed or
+terminated by nodes executing them). Additional clusters may be created
+after this call returns.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt id="cluster.print_status">
+<code class="sig-prename descclassname"><span class="pre">cluster.</span></code><code class="sig-name descname"><span class="pre">print_status</span></code><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#cluster.print_status" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Prints status about nodes, such as time each node spent executing jobs etc.</p>
+<p>The columns âSentâ and âRcvdâ show amount of data sent to / received from a
+node. This information may be useful to understand application or network
+performance. Each time a job or file is sent, the size of (serialized) data
+is counted as data sent and each time a job reply or file is received, the
+size of (serialized) data is counted as data received. Note that overheads
+of protocol are not counted in these fields.</p>
+</dd></dl>
+
+</div>
+<div class="section" id="dispyjob">
+<span id="id6"></span><h2><span class="section-number">1.4. </span>DispyJob<a class="headerlink" href="#dispyjob" title="Permalink to this headline">Â¶</a></h2>
+<p>The result of <a class="reference internal" href="#cluster.submit" title="cluster.submit"><code class="xref py py-meth docutils literal notranslate"><span class="pre">cluster.submit()</span></code></a> call of a cluster is an instance of
+DispyJob (see dispy.py), which can be used to examine status of job execution,
+retrieve job results etc. It has following attributes:</p>
+<ul>
+<li><p><em>id</em> is initialized to successive integers, starting with 1. If necessary, it
+can be reset by client program to any value appropriate. This is the only
+field that can be written to by the client. Rest of the attributes are
+read-only.</p>
+<p>While any Python object can be assigned to this attribute, dispy debug log (if
+enabled) prints this as string and node information in <a class="reference internal" href="httpd.html#httpnode"><span class="std std-ref">Manage Cluster (Nodes)</span></a> shows
+<em>id</em> attribute as string as well. So if <em>id</em> is an instance of a class,
+providing appropriate <em>__str__</em> method for the class, as done in the example
+in <a class="reference internal" href="httpd.html#httpexample"><span class="std std-ref">Example</span></a>, will give useful information about the job; otherwise,
+<em>id</em> may be shown simply as reference to class instance.</p>
+</li>
+<li><p><em>status</em> indicates current status of job. Its value is one of <strong>Created</strong>,
+<strong>Running</strong>, <strong>ProvisionalResult</strong>, <strong>Cancelled</strong>, <strong>Terminated</strong>,
+<strong>*Finished</strong> (DispyJob class properties).</p></li>
+<li><p><em>host</em> is IP address of node where the job is currently executing, or
+executed.</p></li>
+</ul>
+<p>When a submitted job is called with <strong>job()</strong>, it returns that jobâs execution
+result, waiting until the job is finished if it has not finished yet. After a
+job is finished, following attributes can be read:</p>
+<ul class="simple">
+<li><p><em>result</em> will have computationâs result - return value if computation is a
+function and exit status if it is a program. <strong>job.result</strong> is same as return
+value of <strong>job()</strong></p></li>
+<li><p><em>stdout</em> and <em>stderr</em> will have stdout and stderr strings of the execution of
+computation at server node</p></li>
+<li><p><em>exception</em> will have exception trace if computation raises any exception; in
+this case <strong>job.result</strong> will be <em>None</em></p></li>
+<li><p><em>start_time</em> will be the time when job was scheduled for execution on a node</p></li>
+<li><p><em>end_time</em> will be time when results became available</p></li>
+</ul>
+<p>Jobâs result, stdout and stderr should not be large - these are buffered and
+hence will consume memory (not stored on disk). Moreover, like <em>args</em> and
+<em>kwargs</em>, result should be serializable (picklable object). If result is (or
+has) an instance of Python class, that class may have to provide
+<strong>__getstate__</strong> function to serialize the object. If the result is not
+serializable, or it is too big, then the data can be saved to a file and
+transferred to the client, as explained in <a class="reference internal" href="#sendfile"><span class="std std-ref">Transferring Files</span></a>.</p>
+<p>After jobs are submitted, <a class="reference internal" href="#cluster.wait" title="cluster.wait"><code class="xref py py-meth docutils literal notranslate"><span class="pre">cluster.wait()</span></code></a> can be used to wait until all
+submitted jobs for that cluster have finished. If necessary, results of
+execution can be retrieved by either <strong>job()</strong> or <strong>job.result</strong>, as described
+above.</p>
+</div>
+<div class="section" id="nodeallocate">
+<span id="id7"></span><h2><span class="section-number">1.5. </span>NodeAllocate<a class="headerlink" href="#nodeallocate" title="Permalink to this headline">Â¶</a></h2>
+<p>As mentioned in <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> above, <em>nodes</em> must be a list, each element of
+which must be either a string, tuple or <a class="reference internal" href="#nodeallocate"><span class="std std-ref">NodeAllocate</span></a> object. The string
+and tuple types are used for convenience, but these elements are converted to
+NodeAllocate object by <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>, which gives more control to specify
+how to use nodes.</p>
+<dl class="py class">
+<dt id="NodeAllocate">
+<em class="property"><span class="pre">class</span> </em><code class="sig-name descname"><span class="pre">NodeAllocate</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">host</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">port</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cpus</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">depends</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">[]</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">setup_args</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">()</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#NodeAllocate" title="Permalink to this definition">Â¶</a></dt>
+<dd><blockquote>
+<div><p><em>host</em> must be a string, indicating either host name, IP address of node or
+string with wildcard â*â that matches IP address of nodes found, as
+explained in <em>nodes</em> of <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>.</p>
+<p><em>port</em> is port used by dispynode on given node. If it is not given, default
+dispynode port (9700) is used.</p>
+<p><em>cpus</em> is maximum number of CPUs to use on given node. Default is to use all
+CPUs available.</p>
+<p><em>depends</em> must be a list of file names that will be sent to matching node
+before clusterâs <em>setup</em> function is executed (with
+<em>setup_args</em>). Alternately, <code class="docutils literal notranslate"><span class="pre">allocate</span></code> method can instantiate this
+attribute.</p>
+<p><em>setup_args</em> must be a tuple of parameters that will be used to execute
+clusterâs <em>setup</em> method and <em>cleanup</em> method (so the parameters given must
+match the arguments to these two methods).  Alternately,
+<code class="docutils literal notranslate"><span class="pre">allocate</span></code> method can instantiate this attribute.</p>
+<p>When dispy finds a node, each NodeAllocate objectâs <em>allocate</em> method is
+called.</p>
+<dl class="py method">
+<dt id="NodeAllocate.allocate">
+<code class="sig-name descname"><span class="pre">allocate</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cluster</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ip_addr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cpus</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">avail_info</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#NodeAllocate.allocate" title="Permalink to this definition">Â¶</a></dt>
+<dd><p><em>cluster</em> is instance of <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>.</p>
+<p><em>ip_addr</em> is IP address of node for which this method is called.</p>
+<p><em>name</em> is host name of node.</p>
+<p><em>cpus</em> is number of CPUs available on that node.</p>
+<p><em>avail_info</em> indicates latest availability status of node as an instance
+of <a class="reference internal" href="#dispynodeavailinfo"><span class="std std-ref">DispyNodeAvailInfo</span></a> if that node has <a class="reference external" href="https://pypi.python.org/pypi/psutil">psutil</a> module installed; otherwise
+<em>avail_info</em> would be <strong>None</strong>.</p>
+<p><em>platform</em> is as obtained by <a class="reference external" href="https://docs.python.org/2/library/platform.html#platform.platform">platform.platform() method</a>
+on the node. This parameter can be used to filter nodes when cluster
+consists of nodes with multiple platforms.</p>
+</dd></dl>
+
+<p>This method should return a number indicating number of CPUs to use on that
+node. The default <em>allocate</em> method returns minimum of CPUs found (given to
+<em>allocate</em> method) and cpus specified in constructor. If this method returns
+0 (cpus), the node for which this method is called (i.e., node with
+âip_addrâ called with) is not used for this computation.</p>
+<p>This method can also (re)set <em>depends</em> and <em>setup_args</em> to speficy these
+attributes dnynamically. See <a class="reference internal" href="examples.html#example-setup"><span class="std std-ref">In-memory Processing</span></a> for an example on how to
+use this approach.</p>
+<p>NodeAllocate class can be sub-classed (when used with <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>, but
+not with <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>) to provide different functionality (see
+below). For example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">class</span> <span class="nc">FilterNodeAllocate</span><span class="p">(</span><span class="n">dispy</span><span class="o">.</span><span class="n">NodeAllocate</span><span class="p">):</span>
+   <span class="k">def</span> <span class="nf">allocate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">cluster</span><span class="p">,</span> <span class="n">ip_addr</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">cpus</span><span class="p">,</span> <span class="n">avail_info</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">platform</span><span class="o">=</span><span class="s1">&#39;&#39;</span><span class="p">):</span>
+       <span class="c1"># use only nodes that have 1GB of memory and 100GB of disk space available</span>
+       <span class="c1"># and run Linux 64-bit</span>
+       <span class="n">GB</span> <span class="o">=</span> <span class="mi">1024</span> <span class="o">**</span> <span class="mi">3</span>
+       <span class="k">if</span> <span class="p">(</span><span class="nb">isinstance</span><span class="p">(</span><span class="n">avail_info</span><span class="p">,</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyNodeAvailInfo</span><span class="p">)</span> <span class="ow">and</span>
+           <span class="n">avail_info</span><span class="o">.</span><span class="n">memory</span> <span class="o">&gt;</span> <span class="n">GB</span> <span class="ow">and</span> <span class="n">avail_info</span><span class="o">.</span><span class="n">disk</span> <span class="o">&gt;</span> <span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="n">GB</span><span class="p">)</span> <span class="ow">and</span>
+           <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="s1">&#39;Linux.*x86_64&#39;</span><span class="p">,</span> <span class="n">platform</span><span class="p">)):</span>
+           <span class="k">return</span> <span class="n">cpus</span> <span class="c1"># use all available CPUs on this node</span>
+       <span class="k">else</span><span class="p">:</span>
+           <span class="k">return</span> <span class="mi">0</span> <span class="c1"># don&#39;t use this node</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p><em>FilterNodeAllocate</em> can then be used to specify <em>nodes</em> when creating
+JobCluster, for example, with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="n">FilterNodeAllocate</span><span class="p">(</span><span class="s1">&#39;*)])</span>
+</pre></div>
+</div>
+<p>Sub-classing NodeAllocate is not supported with <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>, as
+nodes are processed by a remote scheduler which doesnât execute any client
+code. Instead, attributes set in each NodeAllocate instance are sent to
+scheduler and dispy.NodeAllocateâs allocate method is executed by scheduler
+using those attributes. For example, creating cluster with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">nodes</span> <span class="o">=</span> <span class="p">[</span><span class="n">dispy</span><span class="o">.</span><span class="n">NodeAllocate</span><span class="p">(</span><span class="s1">&#39;server</span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">i</span><span class="p">,</span> <span class="n">cpus</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span>
+         <span class="n">depends</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;data_file</span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">i</span><span class="p">],</span> <span class="n">setup_args</span><span class="o">=</span><span class="p">(</span><span class="n">i</span><span class="p">,))</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">)]</span>
+<span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">SharedJobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">setup</span><span class="o">=</span><span class="n">node_setup</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="n">nodes</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>will transfer âdata_file1â, âdata_file2â etc. to corresponding node named
+âserver1â, âserver2â etc. and execute <code class="docutils literal notranslate"><span class="pre">node_setup</span></code> function on the nodes
+with one integer argument 1, 2, etc., each node using up to 8 CPUs. If
+<code class="docutils literal notranslate"><span class="pre">node_setup</span></code> succeeds (i.e., returns 0, 1 or 2) on a node, the scheduler
+will start submitting jobs to that node for that cluster.</p>
+</dd></dl>
+
+</div>
+<div class="section" id="dispynodeavailinfo">
+<span id="id8"></span><h2><span class="section-number">1.6. </span>DispyNodeAvailInfo<a class="headerlink" href="#dispynodeavailinfo" title="Permalink to this headline">Â¶</a></h2>
+<blockquote>
+<div><p>If a node has <a class="reference external" href="https://pypi.python.org/pypi/psutil">psutil</a> module installed, its latest availability status is
+given as an instance of DispyNodeAvailInfo, which has four read-only
+attributes:</p>
+<blockquote>
+<div><p><em>cpu</em> is available CPU as percent. If it is close to 100, the node is not
+busy at all, and if it is close to 0, all CPUs are busy running
+compute-intensive tasks.</p>
+<p><em>memory</em> is available memory in bytes. This is not total memory in system,
+but usable memory for applications (as interpreted by <a class="reference external" href="https://pypi.python.org/pypi/psutil">psutil</a> module).</p>
+<p><em>disk</em> is available disk space in bytes for the partition that dispynode
+uses as given by <em>dest_path_prefix</em> option (used by dispynode to save
+clientsâ files and jobs are run).</p>
+<p><em>swap</em> is available swap space as percent. If it is close to 100, most of
+swap space is being used (i.e., system is under heavy memory load), and if
+it is close to 0, very little of swap space is being used.</p>
+</div></blockquote>
+</div></blockquote>
+</div>
+<div class="section" id="provisional-intermediate-results">
+<span id="provisionalresult"></span><h2><span class="section-number">1.7. </span>Provisional/Intermediate Results<a class="headerlink" href="#provisional-intermediate-results" title="Permalink to this headline">Â¶</a></h2>
+<dl class="py method">
+<dt id="dispy_provisional_result">
+<code class="sig-name descname"><span class="pre">dispy_provisional_result</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">result</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">MsgTimeout</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy_provisional_result" title="Permalink to this definition">Â¶</a></dt>
+<dd><blockquote>
+<div><p>Computations (if they are Python functions) can use this function to send
+provisional or intermediate results to the client. For example, in
+optimization computations, there may be many (sub) optimal results that the
+computations can send to the client. The client may ignore, cancel
+computations or create additional computations based on these results. When
+computation calls <strong>dispy_provisional_result(result)</strong>, the Python object
+<em>result</em> (which must be serializable) is sent back to the client and
+computation continues to execute. The client should use <em>job_status</em> option to
+process the information, as shown in the example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">random</span><span class="o">,</span> <span class="nn">dispy</span>
+
+<span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span> <span class="c1"># executed on nodes</span>
+    <span class="kn">import</span> <span class="nn">random</span><span class="o">,</span> <span class="nn">time</span><span class="o">,</span> <span class="nn">socket</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">socket</span><span class="o">.</span><span class="n">gethostname</span><span class="p">()</span>
+    <span class="n">cur_best</span> <span class="o">=</span> <span class="mi">1</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">r</span> <span class="o">&lt;=</span> <span class="n">cur_best</span><span class="p">:</span>
+            <span class="c1"># possible result</span>
+            <span class="n">dispy_provisional_result</span><span class="p">((</span><span class="n">name</span><span class="p">,</span> <span class="n">r</span><span class="p">))</span>
+            <span class="n">cur_best</span> <span class="o">=</span> <span class="n">r</span>
+        <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mf">0.1</span><span class="p">)</span>
+    <span class="c1"># final result</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">cur_best</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">job_status</span><span class="p">(</span><span class="n">job</span><span class="p">):</span> <span class="c1"># executed at the client</span>
+    <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">ProvisionalResult</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">&lt;</span> <span class="mf">0.005</span><span class="p">:</span>
+            <span class="c1"># acceptable result; terminate jobs</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">%s</span><span class="s1"> computed: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="p">(</span><span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>
+            <span class="c1"># &#39;jobs&#39; and &#39;cluster&#39; are created in &#39;__main__&#39; below</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">j</span><span class="o">.</span><span class="n">status</span> <span class="ow">in</span> <span class="p">[</span><span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Created</span><span class="p">,</span> <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">Running</span><span class="p">,</span>
+                                <span class="n">dispy</span><span class="o">.</span><span class="n">DispyJob</span><span class="o">.</span><span class="n">ProvisionalResult</span><span class="p">]:</span>
+                    <span class="n">cluster</span><span class="o">.</span><span class="n">cancel</span><span class="p">(</span><span class="n">j</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+    <span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">job_status</span><span class="o">=</span><span class="n">job_status</span><span class="p">)</span>
+    <span class="n">jobs</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">):</span>
+        <span class="n">job</span> <span class="o">=</span> <span class="n">cluster</span><span class="o">.</span><span class="n">submit</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span><span class="mi">100</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">job</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;creating job </span><span class="si">%s</span><span class="s1"> failed!&#39;</span> <span class="o">%</span> <span class="n">n</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">job</span><span class="o">.</span><span class="n">id</span> <span class="o">=</span> <span class="n">n</span>
+        <span class="n">jobs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">job</span><span class="p">)</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">print_status</span><span class="p">()</span>
+    <span class="n">cluster</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</pre></div>
+</div>
+</div></blockquote>
+<p>In the above example, computations send provisional result if computed number
+is &amp;lt;= threshold (0.2). If the number computed is less than 0.005,
+job_status deems it acceptable and terminates computations.</p>
+<dl class="simple">
+<dt><em>relay</em> boolean argument imlies whether to send the result through (shared)</dt><dd><p>scheduler when SharedJobCluster is used. If <em>relay</em> is <strong>False</strong> (default),
+the result is sent directly to the client. This is efficient (as it avoids
+additional transfer of data), but wonât work if communication setup between
+node and scheduler is different from that between scheduler and client (e.g.,
+if SSL files used are different). If <em>relay</em> is <strong>True</strong>, the result is sent
+through scheduler and will always work (but less efficient). If JobCluster is
+used, <em>relay</em> value has no effect (as there is no shared scheduler between
+client and node).</p>
+</dd>
+</dl>
+<ul class="simple">
+<li><p><em>timeout</em> is timeout in seconds for socket. Default value is <em>MsgTimeout</em>
+defined in <a class="reference internal" href="#config"><span class="std std-ref">Configuration Parameters</span></a> (which is 10 seconds).</p></li>
+</ul>
+</dd></dl>
+
+</div>
+<div class="section" id="transferring-files">
+<span id="sendfile"></span><h2><span class="section-number">1.8. </span>Transferring Files<a class="headerlink" href="#transferring-files" title="Permalink to this headline">Â¶</a></h2>
+<dl class="py method">
+<dt id="dispy_send_file">
+<code class="sig-name descname"><span class="pre">dispy_send_file</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">relay</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">MsgTimeout</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy_send_file" title="Permalink to this definition">Â¶</a></dt>
+<dd><p>Computations (if they are Python functions) can use this function to send
+files (on server nodes) to the client. This is useful if the nodes and
+client donât share a file system and computations generate files.</p>
+<p><em>relay</em> and <em>timeout</em> arguments are as per <em>dispy_provisional_result</em> above.</p>
+<p>As explained in <a class="reference internal" href="#dispyjob"><span class="std std-ref">DispyJob</span></a>, computation results (return value in the
+case of Python functions and exit status in the case of programs), along
+with any output, errors and exception trace are transferred to the client
+after a job is finished executing. As these are stored in memory (and sent
+back as serializable objects), they should not be too big in size. If
+computations generate large amount of data, the data can be saved in file(s)
+(on the nodes) and then transferred to the client with
+<strong>dispy_send_file(path)</strong>. The files are saved on the client with the same
+path under the directory where the client is running.</p>
+<p>For example, a computation that saves data in a file named âfile.datâ and
+transfers to the client is:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">compute</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+    <span class="c1"># ... generate &quot;file.dat&quot;</span>
+    <span class="n">dispy_send_file</span><span class="p">(</span><span class="s2">&quot;file.dat&quot;</span><span class="p">)</span>
+    <span class="c1"># ... computation may continue, possibly send more files</span>
+    <span class="k">return</span> <span class="n">result</span>
+</pre></div>
+</div>
+<p><strong>dispy_send_file</strong> returns 0 if the file is transferred successfully. The
+maximum size of the file transferred is as per <em>max_file_size</em> option to
+<a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a>; its default value is 10MB.</p>
+<p>All the files sent by the computations are saved under the directory where
+client program is running. If more than one file is sent (generated on
+multiple nodes, say), care must be taken to use different paths/names to
+prevent overwriting files.</p>
+<p>Note that <em>depends</em> parameter to <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> and
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> can be used to transfer files (and other types of
+dependencies) from client to nodes. If files need to be sent after cluster
+is created, clusterâs <em>send_file</em> method can be used.</p>
+</dd></dl>
+
+</div>
+<div class="section" id="fault-recover-jobs">
+<span id="recoverjobs"></span><h2><span class="section-number">1.9. </span>(Fault) Recover Jobs<a class="headerlink" href="#fault-recover-jobs" title="Permalink to this headline">Â¶</a></h2>
+<p>As mentioned above, dispy stores information about cluster in a file as per
+<em>recover_file</em> option. If user program terminates unexpectedly, the nodes that
+execute those jobs canât send the results back to client. In such a case, the
+results for the jobs that were scheduled at the time of crash can be retrieved
+from the nodes with the function in dispy module:</p>
+<dl class="py method">
+<dt id="dispy.recover_jobs">
+<code class="sig-prename descclassname"><span class="pre">dispy.</span></code><code class="sig-name descname"><span class="pre">recover_jobs</span></code><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">recover_file</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">timeout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">terminate_pending</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#dispy.recover_jobs" title="Permalink to this definition">Â¶</a></dt>
+<dd></dd></dl>
+
+<ul class="simple">
+<li><p><em>recover_file</em> is path to the file used when cluster is created. See
+<em>recover_file</em> option in <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> above. If this option is <strong>*None</strong>
+(default), latest file with prefix <cite>_dispy_</cite> in the name (which is the
+default form for <em>recover_file</em> option) is used.</p></li>
+<li><p><em>timeout</em> is number of seconds to wait for job results from nodes. If
+<em>timeout</em> seconds is not <em>None</em>, then results for jobs that have finished
+before <em>timeout</em> are returned; other jobs continue to execute.</p></li>
+<li><p><em>terminate_pending</em>, if <em>True</em>, will terminate jobs on the nodes that have not
+finished. This can be used in combination with <em>timeout</em> to release a node
+from client that crashed.</p></li>
+</ul>
+<p>This function reads the information about cluster in the <em>recover_file</em>,
+inquires nodes about jobs, retrieves results of jobs, waiting until they are all
+finished. The result of this function is list of <a class="reference internal" href="#dispyjob"><span class="std std-ref">DispyJob</span></a> instances with
+certain attributes filled, such as result, stdout, stderr, exception, status
+etc. This function also releases the nodes from the computation after retrieving
+the results of all pending jobs, so the nodes will respond to other clients.</p>
+<p>As an example, assume that clientâs <em>recover_file</em> is <em>_dispy_20160125235537</em>
+and crashed after submitting 5 jobs. To recover these jobs, run following
+program:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">dispy</span>
+<span class="n">jobs</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">recover_jobs</span><span class="p">(</span><span class="s1">&#39;_dispy_20160126112746&#39;</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">job</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Job result: </span><span class="si">%s</span><span class="s1">&#39;</span> <span class="o">%</span> <span class="n">job</span><span class="o">.</span><span class="n">result</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>This will wait until all 5 jobs finish and return <a class="reference internal" href="#dispyjob"><span class="std std-ref">DispyJob</span></a>
+instances. (Starting with version 4.8.3, <em>recover_file</em> parameter can be
+omitted, in which case latest recovery file of the form <cite>_dispy_*</cite> is used,
+which is the default form.)</p>
+</div>
+<div class="section" id="configuration-parameters">
+<span id="config"></span><h2><span class="section-number">1.10. </span>Configuration Parameters<a class="headerlink" href="#configuration-parameters" title="Permalink to this headline">Â¶</a></h2>
+<p>With 4.11.0 release, varoious configuration parameters are defined in
+<code class="docutils literal notranslate"><span class="pre">config.py</span></code> file:</p>
+<ul class="simple">
+<li><p><em>DispyPort</em> is starting number of range of ports used in dispy. The default
+value is 9700 (this used to be 61590 before 4.15.0). This parameter can be
+changed in dispy client program by either setting it after loading <em>config</em>
+module and updating this variable (e.g., with <code class="docutils literal notranslate"><span class="pre">dispy.config.DispyPort</span> <span class="pre">=</span> <span class="pre">n</span></code>),
+before creating cluster, or by setting optional parameter <em>dispy_port=n</em> to
+<a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> or <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>. Note that setting this variable
+affects other ports used.</p></li>
+<li><p><em>HTTPServerPort</em> is port number used in <a class="reference internal" href="httpd.html"><span class="doc">Monitor and Manage Cluster</span></a> module as well as in
+<a class="reference internal" href="dispyadmin.html"><span class="doc">dispyadmin</span></a> program. Web browsers can then connect to at this port.</p></li>
+<li><p><em>IPv6MulticastGroup</em> and <em>IPv4MulticastGroup</em> are addresses used in multicast
+when multicast is used.</p></li>
+<li><p><em>MstTimeout</em> is socket timeout (in seconds) for connection to peers. Setting
+it too low may result in exceptions / aborting transfers especially over slow
+networks.</p></li>
+<li><p><em>MaxFileSize</em> is maximum size in bytes allowed for files. If it is 0
+(default), there is no limit. If a limit is specified and file is larger than
+the limit, remote peer will not accept request for transfer.</p></li>
+<li><p><em>SharedSchedulerClientPort</em> is port number used for client when
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is used. Default value 0 indicates that scheduler can
+use a random port. This can be changed with <code class="docutils literal notranslate"><span class="pre">client_port</span></code> parameter to
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p></li>
+<li><p><em>ClientPort</em>, <em>NodePort</em> and <em>SharedSchedulerPort</em> are ports used by client
+(i.e., <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> or <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>), <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> and
+<a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> respectively. These must be expressions as they are
+evaluated at run time. These expressions use the setting <em>DispyPort</em> described
+above.</p></li>
+</ul>
+</div>
+<div class="section" id="nat-firewall-forwarding">
+<span id="nat"></span><h2><span class="section-number">1.11. </span>NAT/Firewall Forwarding<a class="headerlink" href="#nat-firewall-forwarding" title="Permalink to this headline">Â¶</a></h2>
+<p>By default dispy client uses UDP and TCP ports 9700, dispynode uses UDP and TCP
+ports 9701, and dispyscheduler uses UDP and TCP pots 9700 and TCP
+port 9701. If client/node/scheduler are behind a NAT firewall/gateway, then
+these ports must be forwarded appropriately and <em>ext_host</em> option must be
+used. For example, if dispy client is behind NAT firewall/gateway,
+<a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> / <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> must set <em>ext_host</em> to the NAT
+firewall/gateway address and forward UDP and TCP ports 9700 to the IP address
+where client is running. Similarly, if dispynode is behind NAT firewall/gateway,
+<em>ext_host</em> option must be used.</p>
+</div>
+<div class="section" id="ssh-port-forwarding">
+<span id="ssh"></span><h2><span class="section-number">1.12. </span>SSH Port Forwarding<a class="headerlink" href="#ssh-port-forwarding" title="Permalink to this headline">Â¶</a></h2>
+<p>If nodes are on remote network, nodes may not be able to communicate with client
+and <a class="reference internal" href="#nat"><span class="std std-ref">NAT/Firewall Forwarding</span></a> may not be possible. In such cases, SSH can be used for port
+forwarding.</p>
+<p>To use this with <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>, client port (default is 9700) should be forwarded from each
+node with <strong>ssh -R 9700:127.0.0.1:9700 node</strong>, and then parameters <em>host=127.0.0.1</em> should be
+set to <a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a>. See <a class="reference download internal" download="" href="_downloads/d415fd8183bb84f2789654f9992308cd/sshportfw.py"><code class="xref download docutils literal notranslate"><span class="pre">sshportfw.py</span></code></a> for an example that
+can connect to multiple nodes in remote network(s).</p>
+<p>If both client and node can only use SSH, both client and node ports must be forwarded with
+<strong>ssh -R 9700:localhost:9700 -L 9701:localhost:9701 server</strong>. Then start dispynode on server
+with <strong>dispynode -i localhost</strong> and client with <strong>cluster = dispy.JobCluster(compute,
+host=â127.0.0.1â, nodes=[â127.0.0.1â])</strong>. However, this approach canât be used to connect to more
+than one node.</p>
+<p><a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> by default uses a random port for client. To use port
+forwarding with <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> running on remote network, force
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> to use specific port (other than 9700, 9701 and
+9702, which are used by dispynode and dispyscheduler); here port 2345 is
+assumed. Use ssh tunneling with <strong>ssh -R 2345:127.0.0.1:2345 scheduler_node</strong> to
+forward port 2345 and then specify <em>port=2345, ext_host=127.0.0.1</em> to
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p>
+<p>If <a class="reference internal" href="dispyscheduler.html"><span class="doc">dispyscheduler (Shared Execution)</span></a> is running on local network and nodes are on remote
+network, start dispyscheduler with <strong>âext_host 127.0.0.1</strong> option and then
+forward port 9700 (default client port) from each node as done in the case of
+<a class="reference internal" href="#jobcluster"><span class="std std-ref">JobCluster</span></a> above. No special setup is needed for
+<a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>, as the scheduler and client are in same network.</p>
+</div>
+<div class="section" id="ssl-security-encryption">
+<span id="ssl"></span><h2><span class="section-number">1.13. </span>SSL (Security / Encryption)<a class="headerlink" href="#ssl-security-encryption" title="Permalink to this headline">Â¶</a></h2>
+<p>If nodes are on public / remote networks, SSL (Secure Sockets Layer) can be used
+to encrypt all communication, including data, so that the connection is
+private - only the sender and recipient see the data exchanged and other
+observers see encrypted data. dispy provides a simple mechanism where digital
+certificates / symmetric keys are used to encrypt data on one side and decrypt
+data on the other side. Below are set of commands to generate the certificates
+using <a class="reference external" href="https://en.wikipedia.org/wiki/OpenSSL">openssl</a> tool (this is just an
+example - there are other approaches / methods):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">openssl</span> <span class="n">req</span> <span class="o">-</span><span class="n">x509</span> <span class="o">-</span><span class="n">newkey</span> <span class="n">rsa</span><span class="p">:</span><span class="mi">2048</span> <span class="o">-</span><span class="n">keyout</span> <span class="n">sskeycert</span><span class="o">.</span><span class="n">pem</span> <span class="o">-</span><span class="n">nodes</span> <span class="o">-</span><span class="n">out</span> <span class="n">sskeycert</span><span class="o">.</span><span class="n">pem</span> <span class="o">-</span><span class="n">sha256</span> <span class="o">-</span><span class="n">days</span> <span class="mi">1000</span>
+</pre></div>
+</div>
+<p>This command generates self-signed key and certificate pair in file
+<em>sskeycert.pem</em> that should be used as <em>certfile</em> parameter where SSL is
+used. It is also possible to generate key and certificate in separate files, and
+use <em>keyfile</em> and <em>certfile</em> parameters appropriately.</p>
+<p>Once the key/certificate pair is generated (or obtained by other means), they
+should be copied to each of the nodes (over a secure channel, such as
+<em>ssh</em>). The nodes should be started with <code class="docutils literal notranslate"><span class="pre">dispynode.py</span> <span class="pre">--certfile</span>
+<span class="pre">sskeycert.pem</span></code> (or if key and certificate are in separate files, with
+<code class="docutils literal notranslate"><span class="pre">dispynode.py</span> <span class="pre">--certfile</span> <span class="pre">sscert</span> <span class="pre">--keyfile</span> <span class="pre">sskey</span></code>) and the client should create
+cluster with <em>certfile=sskeycert.pem</em> (or <em>certfile=sscert, keyfile=sskey</em> if
+they are in separate files).</p>
+<p>If <a class="reference internal" href="#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> is used, the certificates used by client should be
+those used with <em>cluster_certfile</em> and <em>cluster_keyfile</em> options used when
+starting dispyscheduler; the client itself doesnât communicate with
+nodes. dispyscheduler may use additional set of certificates to communicate with
+nodes using <em>node_certfile</em> and <em>node_keyfile</em> which should also be used by nodes.</p>
+</div>
+<div class="section" id="cloud-computing">
+<span id="cloud"></span><h2><span class="section-number">1.14. </span>Cloud Computing<a class="headerlink" href="#cloud-computing" title="Permalink to this headline">Â¶</a></h2>
+<p>When client is in the same network as nodes, using dispy is same as explained
+above, except that some cloud platforms may not allow UDP broadcast preventing
+client to discover nodes automatically so nodes may have to be listed explicitly
+using <em>nodes</em> parameter.</p>
+<p>To use nodes in a cloud computing platform when client is in a different network
+(e.g., local), <em>ext_host</em> of <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> can be used to establish
+communication between client and remote nodes. Amazon EC2 cloud computing is
+used an example below, but similar setup should work with other cloud computing
+platforms, or any setup where nodes are in remote network.</p>
+<p>It may be necessary to setup the configuration to allow TCP ports 9700-9702
+(default ports used by dispy) or any other ports used in dispy client. For
+example, with EC2 âSecurity Groupâ should be created and assigned to the
+instance so inbound TCP ports 9700-9702 are allowed.</p>
+<p>With EC2 service, a node has a private IP address (called âPrivate DNS Addressâ)
+that uses private network of the form 10.x.x.x and public address (called
+âPublic DNS Addressâ) that is of the form ec2-x-x-x-x.x.amazonaws.com. After
+launching instance(s), install dispy on the node(s) and run dispynode
+on each node as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dispynode</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">ext_host</span> <span class="n">ec2</span><span class="o">-</span><span class="n">x</span><span class="o">-</span><span class="n">x</span><span class="o">-</span><span class="n">x</span><span class="o">-</span><span class="n">x</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">amazonaws</span><span class="o">.</span><span class="n">com</span>
+</pre></div>
+</div>
+<p>(this address canât be used with <em>-i</em>/<em>âhost</em> option, as the network
+interface is configured with private IP address only). This node can then be
+used by dispy client from outside EC2 network by specifying
+ec2-x-x-x-x.x.amazonaws.com in the <em>nodes</em> list (perhaps using EC2 servers to
+augment local processing units). With <em>ext_host</em>, dispy acts similar to NAT -
+it announces <em>ext_host</em> to other services instead of the configured <em>host</em>
+so that external services send requests to <em>ext_host</em> and if firewall/gateway
+forwards them appropriately, dispy will process them.</p>
+<p>If the EC2 node can connect to client with the IP address and port
+(default 9700) used by client, the cluster should be created in the client
+with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;ec2-x-x-x-x.y.amazonaws.com&#39;</span><span class="p">])</span>
+</pre></div>
+</div>
+<p>If the client is behind a router, the routerâs firewall can be configured to
+forward port 9700 to clientâs IP address, cluster can be created with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;ec2-x-x-x-x.y.amazonaws.com&#39;</span><span class="p">],</span>
+                           <span class="n">ext_host</span><span class="o">=</span><span class="s1">&#39;router&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>where <code class="docutils literal notranslate"><span class="pre">router</span></code> is external host name or IP address of router (as can be addressed by nodes in
+EC2).</p>
+<p>If client is behind a router and its firewall canât be setup to forward port 9700, then <em>ssh</em> can
+be used to forward the port 9700. To use this, first login to each EC2 node with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">ssh</span> <span class="o">-</span><span class="n">i</span> <span class="n">ec2</span><span class="o">-</span><span class="n">key</span><span class="o">.</span><span class="n">pem</span> <span class="mi">9700</span><span class="p">:</span><span class="mf">127.0</span><span class="o">.</span><span class="mf">0.1</span><span class="p">:</span><span class="mi">9700</span> <span class="n">userid</span><span class="nd">@ec2</span><span class="o">-</span><span class="n">x</span><span class="o">-</span><span class="n">x</span><span class="o">-</span><span class="n">x</span><span class="o">-</span><span class="n">x</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">amazonaws</span><span class="o">.</span><span class="n">com</span>
+</pre></div>
+</div>
+<p>Then start dispynode on each node as mentioned above, and create cluster on local computer with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">dispy</span><span class="o">.</span><span class="n">JobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;ec2-x-x-x-x.y.amazonaws.com&#39;</span><span class="p">],</span>
+                           <span class="n">host</span><span class="o">=</span><span class="s1">&#39;127.0.0.1&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>In case of problems, enable debugging on the nodes (with <code class="docutils literal notranslate"><span class="pre">-d</span></code> option) and
+client (with <code class="docutils literal notranslate"><span class="pre">loglevel=dispy.logger.DEBUG</span></code> option). If that still doesnât work,
+check that the node is reachable with <code class="docutils literal notranslate"><span class="pre">telnet</span> <span class="pre">ec2-x-x-x-x.y.amazonaws.com</span>
+<span class="pre">9701</span></code> from client (after starting dispynode); the output should contain
+<em>Connected</em> message.</p>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="dispynode.html" class="btn btn-neutral float-right" title="2. dispynode (Server)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="index.html" class="btn btn-neutral float-left" title="dispy: Distributed and Parallel Computing with/for Python" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

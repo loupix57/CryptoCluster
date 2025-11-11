@@ -1,0 +1,407 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" >
+<head>
+  <meta charset="utf-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  
+  <title>3. dispyscheduler (Shared Execution) &mdash; dispy 4.15.0 documentation</title>
+  
+
+  
+  <link rel="stylesheet" href="_static/css/theme.css" type="text/css" />
+  <link rel="stylesheet" href="_static/pygments.css" type="text/css" />
+
+  
+  
+
+  
+  
+
+  
+
+  
+  
+    
+      <script type="text/javascript" id="documentation_options" data-url_root="./" src="_static/documentation_options.js"></script>
+        <script src="_static/jquery.js"></script>
+        <script src="_static/underscore.js"></script>
+        <script src="_static/doctools.js"></script>
+    
+    <script type="text/javascript" src="_static/js/theme.js"></script>
+
+    
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="4. dispynetrelay (Using Remote Servers)" href="dispynetrelay.html" />
+    <link rel="prev" title="2. dispynode (Server)" href="dispynode.html" /> 
+</head>
+
+<body class="wy-body-for-nav">
+
+   
+  <div class="wy-grid-for-nav">
+    
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+          
+
+          
+            <a href="index.html" class="icon icon-home"> dispy
+          
+
+          
+          </a>
+
+          
+            
+            
+              <div class="version">
+                4.15
+              </div>
+            
+          
+
+          
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+
+          
+        </div>
+
+        
+        <div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="main navigation">
+          
+            
+            
+              
+            
+            
+              <ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="dispy.html">1. dispy (Client)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispynode.html">2. dispynode (Server)</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">3. dispyscheduler (Shared Execution)</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#nat-firewall-forwarding">3.1. NAT/Firewall Forwarding</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="dispynetrelay.html">4. dispynetrelay (Using Remote Servers)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="httpd.html">5. Monitor and Manage Cluster</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dispyadmin.html">6. dispyadmin</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples.html">7. Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="support.html">8. Support<sup><span style="color:orange;">New</span></sup></a></li>
+</ul>
+
+            
+          
+        </div>
+        
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap">
+
+      
+      <nav class="wy-nav-top" aria-label="top navigation">
+        
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">dispy</a>
+        
+      </nav>
+
+
+      <div class="wy-nav-content">
+        
+        <div class="rst-content">
+        
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<div role="navigation" aria-label="breadcrumbs navigation">
+
+  <ul class="wy-breadcrumbs">
+    
+      <li><a href="index.html" class="icon icon-home"></a> &raquo;</li>
+        
+      <li><span class="section-number">3. </span>dispyscheduler (Shared Execution)</li>
+    
+    
+      <li class="wy-breadcrumbs-aside">
+        
+          
+        
+      </li>
+    
+  </ul>
+
+  
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+            
+  <div class="section" id="dispyscheduler-shared-execution">
+<h1><span class="section-number">3. </span>dispyscheduler (Shared Execution)<a class="headerlink" href="#dispyscheduler-shared-execution" title="Permalink to this headline">Â¶</a></h1>
+<!-- Matomo -->
+<script type="text/javascript">
+  var _paq = window._paq = window._paq || [];
+  _paq.push(['trackPageView']);
+  _paq.push(['enableLinkTracking']);
+  (function() {
+    var u="//pycos.com/m/";
+    _paq.push(['setTrackerUrl', u+'m.php']);
+    _paq.push(['setSiteId', '1']);
+    var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+    g.type='text/javascript'; g.async=true; g.src=u+'m.js'; s.parentNode.insertBefore(g,s);
+  })();
+</script>
+<!-- End Matomo Code --><p>As mentioned in <a class="reference internal" href="dispy.html"><span class="doc">dispy (Client)</span></a> and <a class="reference internal" href="index.html"><span class="doc">dispy: Distributed and Parallel Computing with/for Python</span></a>, if at most one cluster
+uses a node at any time, cluster can be created with
+<a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>; scheduler included in <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a> manages
+jobs and nodes. If, however, there is a need to use (share) nodes by
+more than one cluster at the same time (e.g., multiple client programs
+need to run simultaneously), then <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> must be used
+(instead of <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>) to create cluster, and
+<strong>dispyscheduler.py</strong> must be running on a node. Usually no options
+are needed when invoking this program.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The default port used by client (program that uses
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>) is 9700, which is also used by
+dispyscheduler. So running client and dispyscheduler on same computer
+will cause one or the other to hang (without raising an error
+message). To use both client and dispyscheduler on same computer,
+first start dispyscheduler and then use either <em>port=0</em> (which will
+use a random unused port) or a different port, such as, <em>port=2345</em> to
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>. Running dispyscheduler on a computer that
+also runs dispynode doesnât need any special setup.</p>
+</div>
+<p>Below are various options to invoking dispyscheduler:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--save_config</span> <span class="pre">&lt;file&gt;</span></code> saves configuration (i.e., options as given except
+for <em>save_config</em>) in given file and exits. This can be used to save the
+configuration once and use that file with <code class="docutils literal notranslate"><span class="pre">--config</span></code> option to start
+dispyscheduler repeatedly with that configuration. If <em>file</em> is not given, the
+configuration is written to stdout.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--config</span> <span class="pre">&lt;file&gt;</span></code> reads configuration from given file (e.g., saved with
+<em>save_config</em> option).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-d</span></code> enables debug messages that show trace of execution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-n</span> <span class="pre">node1</span> <span class="pre">-n</span> <span class="pre">node2</span></code> or <code class="docutils literal notranslate"><span class="pre">--nodes</span> <span class="pre">node1</span> <span class="pre">--nodes</span> <span class="pre">node2</span></code> etc. sends handshake
+messages to given nodes (host name or IP) when dispyscheduler starts. This is
+not needed if scheduler and nodes are on same network.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-i</span> <span class="pre">addr</span></code> or <code class="docutils literal notranslate"><span class="pre">--host=addr</span></code> directs dispyscheduler to use given <em>addr</em>
+for communication. <em>addr</em> can be either host name or IP address in IPv4 or
+IPv6 format. If this option is not given, IP address associated with default
+host name is used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ext_host=addr</span></code> directs dispyscheduler to announce <em>addr</em> in
+network communication so that the scheduler can be used if it is
+behind NAT firewall/gateway that is configured to use <em>addr</em>. See
+below.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">-p</span> <span class="pre">n</span></code> or <code class="docutils literal notranslate"><span class="pre">--dispy_port=n</span></code> directs dispynode to set given port <em>n</em> to
+<code class="docutils literal notranslate"><span class="pre">dispy.config.DispyPort</span></code> port (instead of 9700). dispyscheduler uses port
+<code class="docutils literal notranslate"><span class="pre">dispy.config.DispyPort</span> <span class="pre">+</span> <span class="pre">2</span></code> (i.e., <code class="docutils literal notranslate"><span class="pre">n</span> <span class="pre">+</span> <span class="pre">2</span></code>) for TCP as well as
+<code class="docutils literal notranslate"><span class="pre">dispy.config.DispyPort</span></code> for TCP and UDP. See <a class="reference internal" href="dispy.html#config"><span class="std std-ref">Configuration Parameters</span></a> for more details..</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ipv4_udp_multicast</span></code> controls whether to use multicast or broadcast for
+UDP with IPv4 (to discover nodes). If this option is not given, broadcast is
+used. If it is given, multicast is used instead. Note that for IPv6 there
+is no broadcst, so multicast is always used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--node_secret</span> <span class="pre">secret</span></code> directs dispyscheduler to use âsecretâ for
+hashing handshake communication with nodes; i.e., the scheduler will
+only use nodes that use same secret (see <em>secret</em> option to
+<a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cluster_secret</span> <span class="pre">secret</span></code> directs dispyscheduler to use âsecretâ
+for hashing handshake communication with clusters; i.e., the
+scheduler will only work with <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a> clients that
+use same secret (see <em>secret</em> option to <a class="reference internal" href="dispy.html#jobcluster"><span class="std std-ref">JobCluster</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--node_keyfile</span> <span class="pre">path</span></code> is file containing private key for SSL
+communication with nodes, same as âkeyfileâ parameter to
+<a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl module</a>. This
+key may be stored in ânode_certfileâ itself, in which case this must
+be <em>None</em> (default). Same file must be used as <code class="docutils literal notranslate"><span class="pre">--keyfile</span></code> for
+<a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a>.</p></li>
+<li><dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">--node_certfile</span> <span class="pre">path</span></code> is file containing SSL certificate with</dt><dd><p>nodes, same as âcertfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python
+ssl module</a>.
+Same file must be used as <code class="docutils literal notranslate"><span class="pre">--certfile</span></code> for <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a>.</p>
+</dd>
+</dl>
+</li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cluster_keyfile</span> <span class="pre">path</span></code> is file containing private key for SSL
+communication with clusters, same as âkeyfileâ parameter to
+<a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python ssl module</a>. This
+key may be stored in <em>cluster_certfile</em> itself, in which case this
+must be <em>None</em>. Same file must be used as <em>keyfile</em> parameter for
+<a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cluster_certfile</span> <span class="pre">path</span></code> is file containing SSL certificate with
+clusters, same as âcertfileâ parameter to <a class="reference external" href="https://docs.python.org/2/library/ssl.html#socket-creation">ssl.wrap_socket of Python
+ssl module</a>. Same
+file must be used as <em>certfile</em> parameter for <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--httpd</span></code> option starts httpd server so that all clusters using
+the scheduler can be monitored and managed with a web browser. The
+clusters are shown with their names appended with clientâs IP address
+as â&#64; &lt;IP address&gt;â.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--pulse_interval</span> <span class="pre">n</span></code> directs nodes it controls to send pulse
+messages every <em>n</em> seconds; if a pulse message is not received
+within 5*n, then a node is presumed dead. In that case, if a cluster
+set âreentrant=Trueâ, then jobs scheduled on that node will be
+migrated to other node(s) if possible; if <em>reentrant=False</em>, then
+jobs are automatically canceled. <em>n</em> must be between 1 and 600.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--ping_interval</span></code> is number of seconds.  Normally dispyscheduler can
+locate nodes running dispynode by broadcasting UDP ping messages on
+local network and point-to-point UDP messages to nodes on remote
+networks. However, UDP messages may get lost.  Ping interval is
+number of seconds between repeated ping messages to find any nodes
+that have missed previous ping messages.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--zombie_interval=n</span></code> indicates dispyscheduler to assume a client
+or a node is a zombie if there is no communication from it for <em>n</em>
+minutes. If a client is determined to be zombie, the computation is
+deleted. A node is determined to be zombie, then jobs running on it
+are rescheduled or cancelled, as per <em>pulse_interval</em> option.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--max_file_size</span> <span class="pre">n</span></code> specifies maximum size of any file transferred from
+clients. If size of a file transferred exceeds <em>n</em>, the file will be
+truncated. <em>n</em> can be specified as a number &gt;= 0, with an optional suffix
+letter k (indicating <em>n</em> kilobytes), m (<em>n</em> megabytes), g (<em>n</em> gigabytes) or t
+(<em>n</em> terabytes). If <em>n</em> is 0 (default), there is no maximum limit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cooperative</span></code> specifies that the client(s) can update CPUs of node(s). The
+CPUs can also be updated by clusters that are marked <em>exclusive</em>. (If neither
+<em>cooperative</em> option is given nor computation is marked <em>exclusive</em>, the
+scheduler wonât change the CPUs, as this may prevent other computations from
+scheduling jobs.) If node CPUs are changed by <em>exclusive</em> cluster and
+<em>cooperative</em> option is not used with dispyscheduler, the CPUs are reset to
+how they were before that cluster started. If CPUs are changed due to
+<em>cooperative</em> option, though, it is up to client clusters to cooperate and
+set/reset CPUs.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--cleanup_nodes</span></code> sets computationâs <em>cleanup</em> to <strong>True</strong> if it was
+<strong>False</strong>, so the nodes always cleanup (i.e., remove any files transferred or
+generated by that computation) after it is done. If this option is not given,
+then nodes will leave behind files used by computations that set <em>cleanup</em> to
+<strong>*False</strong>, which may take up disk space (that should be cleaned up manually
+or through external programs).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--clean</span></code> option causes dispyscheduler to remove any files saved
+from previous runs. dispyscheduler saves any files sent by dispy
+clients and information about jobsâ execution results that couldnât
+be sent to clients (because of network failures, clients crashed
+etc.). The cleaning is done once when the scheduler is starting. If
+dispyscheduler is left running for a long time, it may be advisable
+to periodically remove such files (perhaps files that were accessed
+before a certain time).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--msg_timeout</span> <span class="pre">n</span></code> specifies timeout value in seconds for socket
+I/O operations with the client / scheduler. The default value is 5
+seconds. If the network is slow, this timeout can be
+increased. Bigger timeout values than necessary will cause longer
+delays in recognizing communication failures.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--daemon</span></code> option causes dispyscheduler to not read from standard input, so
+dispyscheduler can be run as background process, or started from (system
+startup) scripts. If this option is not given, dispyscheduler prints menu of
+commands, and commands can be entered to get status and control dispyscheduler.</p></li>
+</ul>
+<p>There are currently 3 job scheduling algorithms in dispyscheduler. These
+schedulers all first pick a node with least load (i.e., number of jobs running
+on that node divided by number of CPUs on that node). The default scheduler then
+picks job submitted earliest among all clusters that can use that node (i.e.,
+the node matches <em>nodes</em> list, if given). Alternate schedulers can be chosen
+when starting dispyscheduler with following options:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">--fair_cluster_scheduler</span></code> chooses earliest job submitted from cluster that
+was last scheduled least recently (i.e., has been waiting for its turn to run
+jobs longest). If there are jobs pending in clusters, this algorithm chooses
+jobs from those clusters in a round-robin fashion.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">--early_cluster_scheduler</span></code> chooses earliest job submitted from cluster that
+was created first (i.e., the client called <a class="reference internal" href="dispy.html#sharedjobcluster"><span class="std std-ref">SharedJobCluster</span></a>
+earliest). With this algorithm, clusters are scheduled with
+first-created-first-served fashion.</p></li>
+</ul>
+<div class="section" id="nat-firewall-forwarding">
+<span id="scheduler-nat"></span><h2><span class="section-number">3.1. </span>NAT/Firewall Forwarding<a class="headerlink" href="#nat-firewall-forwarding" title="Permalink to this headline">Â¶</a></h2>
+<p>As explained in <a class="reference internal" href="dispy.html"><span class="doc">dispy (Client)</span></a> and <a class="reference internal" href="dispynode.html"><span class="doc">dispynode (Server)</span></a> documentation,
+<em>ext_host</em> can be used to use services behind NAT
+firewall/gateway. This option can be used with dispyscheduler,
+too. This is especially useful if there are many nodes in a network
+behind NAT firewall/gateway (otherwise, as explained in dispynode
+documentation, each dispynode should be started with a different port
+and all those ports forwarded appropriately). Assuming that
+dispyscheduler is to run on a node with (private) IP address
+192.168.20.55 and it is behind NAT firewall/gateway at (public) IP
+address a.b.c.d, dispyscheduler can be invoked as:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">dispyscheduler</span><span class="o">.</span><span class="n">py</span> <span class="o">-</span><span class="n">i</span> <span class="mf">192.168</span><span class="o">.</span><span class="mf">20.55</span> <span class="o">--</span><span class="n">ext_host</span><span class="o">=</span><span class="n">a</span><span class="o">.</span><span class="n">b</span><span class="o">.</span><span class="n">c</span><span class="o">.</span><span class="n">d</span>
+</pre></div>
+</div>
+<p>and setup NAT to forward UDP and TCP ports 9700 and TCP port 9702 to
+192.168.20.55.  Then dispy clients can use nodes in this network with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">cluster</span> <span class="o">=</span> <span class="n">SharedJobCluster</span><span class="p">(</span><span class="n">compute</span><span class="p">,</span> <span class="n">nodes</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;*&#39;</span><span class="p">],</span> <span class="n">scheduler_node</span><span class="o">=</span><span class="s1">&#39;a.b.c.d&#39;</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+
+
+           </div>
+           
+          </div>
+          <footer>
+    <div class="rst-footer-buttons" role="navigation" aria-label="footer navigation">
+        <a href="dispynetrelay.html" class="btn btn-neutral float-right" title="4. dispynetrelay (Using Remote Servers)" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="dispynode.html" class="btn btn-neutral float-left" title="2. dispynode (Server)" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>
+        &#169; Copyright 2011, Giridhar Pemmasani (pgiri@yahoo.com).
+
+    </p>
+  </div>
+    
+    
+    
+    Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    
+    provided by <a href="https://readthedocs.org">Read the Docs</a>. 
+
+</footer>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+  
+
+  <script type="text/javascript">
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+  
+  
+    
+   
+
+</body>
+</html>

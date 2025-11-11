@@ -1,0 +1,948 @@
+"""
+Orchestrateur pour la collecte et stockage distribué avec Dispy
+Simplifié pour 1 seul nœud de stockage (node8.lan)
+"""
+
+import logging
+import time
+from exchanges.dispy_client import DispyExchangeClient
+from exchanges.dispy_storage_workers import (
+    collect_ticker_worker,
+    collect_trades_worker,
+    sync_redis_to_influx_worker,
+    calculate_candles_worker
+)
+from exchanges.dispy_strategy_workers import (
+    calculate_indicator_worker,
+    backtest_strategy_worker
+)
+from config.exchanges_config import get_exchange_config, PRIORITY_SYMBOLS
+from config.storage_config import (
+    REDIS_HOST, REDIS_PORT, INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE
+)
+from exchanges.arbitrage_detector import ArbitrageDetector
+
+logger = logging.getLogger(__name__)
+
+
+class DistributedCollector:
+    """
+    Orchestrateur pour collecte et stockage distribué.
+    
+    Utilise Dispy pour distribuer les tâches de collecte, synchronisation
+    et calculs sur plusieurs Raspberry Pi.
+    """
+    
+    def __init__(self, cluster_nodes=None, redis_host=None, redis_port=None,
+                 influx_host=None, influx_port=None, influx_database=None,
+                 job_timeout_seconds=8, wait_timeout_seconds=12):
+        """
+        Initialise l'orchestrateur.
+        
+        Args:
+            cluster_nodes (list, optional): Liste des nœuds workers (par défaut: ['node8.lan'])
+            redis_host (str, optional): IP du nœud avec RedisTimeSeries (par défaut depuis config)
+            redis_port (int, optional): Port Redis (par défaut depuis config)
+            influx_host (str, optional): IP du nœud avec InfluxDB (par défaut depuis config)
+            influx_port (int, optional): Port InfluxDB (par défaut depuis config)
+            influx_database (str, optional): Base de données InfluxDB (par défaut depuis config)
+        """
+        # Utiliser les valeurs par défaut depuis la config si non fournies
+        # Si cluster_nodes n'est pas fourni, charger depuis inventory/nodes.py
+        if cluster_nodes is None:
+            from inventory.nodes import get_workers
+            cluster_nodes = get_workers()
+        self.cluster_nodes = cluster_nodes
+        self.redis_host = redis_host or REDIS_HOST
+        self.redis_port = redis_port or REDIS_PORT
+        self.influx_host = influx_host or INFLUX_HOST
+        self.influx_port = influx_port or INFLUX_PORT
+        self.influx_database = influx_database or INFLUX_DATABASE
+        
+        # Timeouts configurables (pour éviter les abandons trop agressifs)
+        self.job_timeout_seconds = job_timeout_seconds
+        self.wait_timeout_seconds = wait_timeout_seconds
+        
+        # Client Dispy avec les workers de stockage
+        # On passe les workers de stockage pour qu'ils soient disponibles sur le cluster
+        storage_workers = [
+            collect_ticker_worker,
+            collect_trades_worker,
+            sync_redis_to_influx_worker,
+            calculate_candles_worker
+        ]
+        self.client = DispyExchangeClient(cluster_nodes=self.cluster_nodes, workers=storage_workers)
+        
+        # Détecteur d'arbitrage pour trouver les paires disponibles
+        self.arbitrage_detector = None
+        
+        # Configuration de répartition (détectée automatiquement)
+        self.exchange_assignments = {}
+        
+    def _detect_available_pairs(self):
+        """
+        Détecte les paires disponibles sur l'exchange et trouve les cycles d'arbitrage.
+        
+        Cette méthode :
+        1. Se connecte à l'exchange (binance)
+        2. Récupère toutes les paires disponibles
+        3. Filtre les paires désirées (PRIORITY_SYMBOLS)
+        4. Trouve les cycles d'arbitrage possibles
+        5. Répartit les paires sur les workers
+        """
+        logger.info("Détection des paires disponibles et des cycles d'arbitrage...")
+        
+        # Initialiser le détecteur d'arbitrage
+        exchange_id = 'binance'  # Pour le moment, 1 seul exchange
+        config = get_exchange_config(exchange_id)
+        
+        self.arbitrage_detector = ArbitrageDetector(exchange_id, config)
+        
+        if not self.arbitrage_detector.initialize():
+            logger.error("❌ Impossible d'initialiser l'exchange pour détecter les paires")
+            logger.error("Vérifie que tu peux te connecter à Binance et que CCXT est installé")
+            # Fallback : utiliser les paires par défaut
+            logger.info("Utilisation du fallback avec paires par défaut")
+            self.exchange_assignments = self._default_assignments_fallback()
+            return
+        
+        # Récupérer les paires disponibles (filtre celles de PRIORITY_SYMBOLS)
+        desired_pairs = PRIORITY_SYMBOLS
+        available_pairs = self.arbitrage_detector.filter_desired_pairs(desired_pairs)
+        
+        if not available_pairs:
+            logger.warning("⚠️ Aucune paire désirée n'est disponible, utilisation du fallback")
+            logger.warning(f"Paires désirées: {len(desired_pairs)}, disponibles: 0")
+            self.exchange_assignments = self._default_assignments_fallback()
+            return
+        
+        logger.info(f"Paires disponibles trouvées : {len(available_pairs)}/{len(desired_pairs)}")
+        
+        # Trouver les cycles d'arbitrage
+        cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
+        cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
+        
+        logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
+        
+        if cycles_eur:
+            logger.info("Exemples de cycles EUR :")
+            for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
+                logger.info(f"  {' → '.join(cycle)}")
+        
+        if cycles_usdt:
+            logger.info("Exemples de cycles USDT :")
+            for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
+                logger.info(f"  {' → '.join(cycle)}")
+        
+        # Répartir les paires disponibles sur les workers
+        self.exchange_assignments = self._distribute_pairs(available_pairs, exchange_id)
+        
+        # Afficher la répartition
+        total_pairs = sum(len(a['symbols']) for a in self.exchange_assignments.values())
+        logger.info(f"Répartition : {total_pairs} paires sur {len(self.exchange_assignments)} workers")
+    
+    def _distribute_pairs(self, pairs, exchange_id):
+        """
+        Répartit les paires disponibles sur les workers.
+        
+        Args:
+            pairs (list): Liste des paires disponibles
+            exchange_id (str): Identifiant de l'exchange
+        
+        Returns:
+            dict: Dictionnaire {node: {'exchanges': [...], 'symbols': [...]}}
+        """
+        if not self.cluster_nodes or not pairs:
+            return {}
+        
+        assignments = {}
+        num_workers = len(self.cluster_nodes)
+        
+        for i, pair in enumerate(pairs):
+            # Assigner chaque paire à un worker (round-robin)
+            worker_idx = i % num_workers
+            node = self.cluster_nodes[worker_idx]
+            
+            # Si le nœud n'existe pas encore dans assignments, l'ajouter
+            if node not in assignments:
+                assignments[node] = {
+                    'exchanges': [exchange_id],
+                    'symbols': []
+                }
+            
+            # Ajouter la paire à ce nœud
+            assignments[node]['symbols'].append(pair)
+        
+        return assignments
+    
+    def _default_assignments_fallback(self):
+        """
+        Répartition par défaut si la détection échoue.
+        
+        Utilise les paires de PRIORITY_SYMBOLS sans vérifier si elles existent.
+        
+        Returns:
+            dict: Dictionnaire {node: {'exchanges': [...], 'symbols': [...]}}
+        """
+        if not self.cluster_nodes:
+            logger.warning("Aucun nœud worker disponible")
+            return {}
+        
+        exchange = 'binance'
+        # Utiliser les premières paires de PRIORITY_SYMBOLS (limiter à 10 pour commencer)
+        symbols = PRIORITY_SYMBOLS[:10]
+        
+        logger.info(f"Fallback : utilisation de {len(symbols)} paires par défaut")
+        
+        assignments = {}
+        num_workers = len(self.cluster_nodes)
+        
+        for i, symbol in enumerate(symbols):
+            worker_idx = i % num_workers
+            node = self.cluster_nodes[worker_idx]
+            
+            if node not in assignments:
+                assignments[node] = {
+                    'exchanges': [exchange],
+                    'symbols': []
+                }
+            
+            assignments[node]['symbols'].append(symbol)
+        
+        logger.info(f"Fallback : {len(symbols)} paires réparties sur {len(assignments)} workers")
+        return assignments
+    
+    def get_arbitrage_cycles(self, start_asset='EUR'):
+        """
+        Récupère les cycles d'arbitrage détectés.
+        
+        Args:
+            start_asset (str): Asset de départ ('EUR', 'USDT', etc.)
+        
+        Returns:
+            list: Liste des cycles d'arbitrage
+        """
+        if not self.arbitrage_detector:
+            return []
+        
+        return self.arbitrage_detector.find_arbitrage_cycles(
+            start_asset=start_asset,
+            min_cycle_length=3,
+            max_cycle_length=4
+        )
+    
+    def get_available_pairs(self):
+        """
+        Récupère la liste des paires disponibles sur l'exchange.
+        
+        Returns:
+            list: Liste des paires disponibles
+        """
+        if not self.arbitrage_detector:
+            return []
+        
+        return list(self.arbitrage_detector.available_pairs)
+    
+    def start(self):
+        """Démarre le client Dispy et détecte les paires disponibles."""
+        self.client.start()
+        logger.info(f"Orchestrateur démarré avec {len(self.cluster_nodes)} nœuds")
+        
+        # Détecter les paires disponibles et les cycles d'arbitrage
+        self._detect_available_pairs()
+        
+        # Vérifier que des paires ont été trouvées
+        if not self.exchange_assignments:
+            logger.warning("⚠️ Aucune paire assignée ! La collecte ne fonctionnera pas.")
+            logger.warning("Vérifie que la détection des paires a fonctionné.")
+        else:
+            total_pairs = sum(len(a['symbols']) for a in self.exchange_assignments.values())
+            logger.info(f"✅ {total_pairs} paires prêtes pour la collecte")
+    
+    def stop(self, timeout=5):
+        """
+        Arrête le client Dispy.
+        
+        Args:
+            timeout (int): Timeout en secondes pour arrêter le client (défaut: 5)
+        """
+        self.client.stop(timeout=timeout)
+        logger.info("Orchestrateur arrêté")
+    
+    def _collect_once(self):
+        """
+        Effectue une collecte unique de tous les tickers.
+        Méthode interne pour faciliter l'arrêt propre.
+        """
+        # Vérifier qu'on a des paires à collecter
+        if not self.exchange_assignments:
+            logger.error("❌ Aucune paire assignée ! Impossible de collecter.")
+            return
+        
+        jobs = []
+        
+        # Vérifier qu'on a des paires avant de créer des jobs
+        if not self.exchange_assignments:
+            logger.error("❌ exchange_assignments est vide ! Aucun job ne sera créé.")
+            return
+        
+        # Créer un job pour chaque paire exchange/symbol selon la répartition
+        for node_ip, assignment in self.exchange_assignments.items():
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                break
+            for exchange_id in assignment['exchanges']:
+                if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                    break
+                for symbol in assignment['symbols']:
+                    if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                        break
+                    config = get_exchange_config(exchange_id)
+                    
+                    # Soumettre le job au cluster avec timeout configurable
+                    job = self.client._submit_job(
+                        collect_ticker_worker,
+                        exchange_id,
+                        symbol,
+                        config,
+                        self.redis_host,
+                        self.redis_port,
+                        timeout=self.job_timeout_seconds
+                    )
+                    jobs.append((job, exchange_id, symbol, node_ip))
+        
+        # Vérifier qu'on a créé des jobs
+        if not jobs:
+            logger.warning("⚠️ Aucun job créé ! Vérifie exchange_assignments.")
+            return
+        
+        # Attendre les résultats avec threading pour éviter les blocages
+        results = []
+        logger.info(f"En attente de {len(jobs)} jobs...")
+        import threading
+        
+        # Utiliser threading pour éviter les blocages
+        def wait_job(job, exchange_id, symbol, node_ip, result_list, index):
+            """Attendre un job dans un thread séparé"""
+            try:
+                logger.info(f"[COLLECT] Début {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip}")
+                start_time = time.time()
+                
+                # Vérifier le statut du job avant d'attendre
+                if hasattr(job, 'status'):
+                    logger.debug(f"[COLLECT] Statut job avant exécution: {job.status}")
+                
+                # Dans Dispy, on appelle job() sans timeout
+                # Le timeout passé lors de la soumission gère automatiquement le timeout
+                try:
+                    if hasattr(job, '__call__'):
+                        # Appeler job() - le timeout est géré par Dispy selon le timeout de soumission
+                        result = job()
+                    else:
+                        result = None
+                except Exception as job_error:
+                    logger.error(f"[COLLECT] Exception lors de l'appel job(): {job_error}", exc_info=True)
+                    result = None
+                
+                elapsed = time.time() - start_time
+                
+                # Vérifier le statut du job après l'appel
+                if hasattr(job, 'status'):
+                    logger.debug(f"[COLLECT] Statut job après exécution: {job.status}")
+                
+                if result is None:
+                    # Vérifier si le job a un résultat mais qu'il n'est pas sérialisé
+                    error_details = []
+                    if hasattr(job, 'result'):
+                        logger.debug(f"[COLLECT] job.result existe: {job.result}")
+                        if job.result is not None:
+                            error_details.append(f"job.result={job.result}")
+                    if hasattr(job, 'exception'):
+                        exception_str = str(job.exception) if job.exception else None
+                        logger.debug(f"[COLLECT] job.exception: {exception_str}")
+                        if exception_str:
+                            error_details.append(f"exception={exception_str}")
+                    if hasattr(job, 'status'):
+                        status_str = str(job.status) if job.status else None
+                        if status_str:
+                            error_details.append(f"status={status_str}")
+                    
+                    error_msg = f"[COLLECT] {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - job retourné None (timeout ou erreur)"
+                    if error_details:
+                        error_msg += f" - {'; '.join(error_details)}"
+                    logger.warning(error_msg)
+                    result_list[index] = {'success': False, 'error': 'Job returned None'}
+                else:
+                    logger.info(f"[COLLECT] Terminé {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - success={result.get('success', False)}")
+                    result_list[index] = result
+            except KeyboardInterrupt:
+                # Ne pas propager KeyboardInterrupt dans les threads
+                elapsed = time.time() - start_time if 'start_time' in locals() else 0
+                logger.warning(f"[COLLECT] Interrompu {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} après {elapsed:.2f}s")
+                result_list[index] = {'success': False, 'error': 'Interrupted'}
+            except Exception as e:
+                elapsed = time.time() - start_time if 'start_time' in locals() else 0
+                logger.error(f"[COLLECT] ERREUR {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} après {elapsed:.2f}s: {e}", exc_info=True)
+                result_list[index] = {'success': False, 'error': str(e)}
+        
+        # Créer les threads pour attendre les jobs
+        result_list = [None] * len(jobs)
+        threads = []
+        for i, (job, exchange_id, symbol, node_ip) in enumerate(jobs):
+            # Vérifier si on doit s'arrêter
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, annulation des jobs restants...")
+                break
+            
+            thread = threading.Thread(
+                target=wait_job,
+                args=(job, exchange_id, symbol, node_ip, result_list, i),
+                daemon=True
+            )
+            thread.start()
+            threads.append(thread)
+        
+        # Attendre que tous les threads se terminent ou timeout
+        logger.info(f"Attente des résultats des jobs (timeout: {self.wait_timeout_seconds} secondes par job)...")
+        for i, thread in enumerate(threads):
+            # Vérifier si on doit s'arrêter avant d'attendre chaque thread
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, abandon des jobs restants...")
+                break
+            # Attendre avec un timeout plus court pour réagir plus vite au flag
+            thread.join(timeout=1)
+            if thread.is_alive() and not (hasattr(self, '_stop_flag') and self._stop_flag.is_set()):
+                # Si le thread est toujours vivant et qu'on n'a pas demandé l'arrêt, continuer
+                # On va attendre jusqu'à wait_timeout_seconds au total
+                remaining_time = self.wait_timeout_seconds - 1
+                if remaining_time > 0:
+                    thread.join(timeout=remaining_time)
+                    if thread.is_alive():
+                        logger.warning(f"Job {i+1}/{len(threads)} n'a pas terminé dans les {self.wait_timeout_seconds} secondes, abandon...")
+            elif thread.is_alive():
+                # Si on a demandé l'arrêt, ne pas attendre les threads restants
+                break
+        
+        # Récupérer les résultats
+        for i, result in enumerate(result_list):
+            if result:
+                if result.get('success'):
+                    price = result.get('data', {}).get('price', 0)
+                    logger.debug(f"✓ {result.get('exchange_id')}/{result.get('symbol')}: {price:.2f}")
+                else:
+                    error = result.get('error', 'Unknown error')
+                    logger.warning(f"✗ {result.get('exchange_id')}/{result.get('symbol')}: {error}")
+                results.append(result)
+            else:
+                results.append({'success': False, 'error': 'Timeout'})
+        
+        success_count = len([r for r in results if r and r.get('success')])
+        logger.info(f"Collecte terminée: {success_count}/{len(results)} succès")
+    
+    def collect_tickers_continuous(self, interval_seconds=1):
+        """
+        Collecte les tickers en continu et les stocke dans RedisTimeSeries.
+        
+        Distribue les tâches de collecte sur les workers selon la configuration.
+        
+        Args:
+            interval_seconds (int): Intervalle entre chaque collecte (secondes)
+        """
+        logger.info("Démarrage collecte continue de tickers")
+        
+        # Vérifier qu'on a des paires à collecter
+        if not self.exchange_assignments:
+            logger.error("❌ Aucune paire assignée ! Impossible de collecter.")
+            logger.error("Vérifie que la détection des paires a fonctionné au démarrage.")
+            return
+        
+        total_pairs = sum(len(a['symbols']) for a in self.exchange_assignments.values())
+        logger.info(f"📊 Collecte de {total_pairs} paires sur {len(self.exchange_assignments)} workers")
+        
+        while True:
+            jobs = []
+            
+            # Vérifier qu'on a des paires avant de créer des jobs
+            if not self.exchange_assignments:
+                logger.error("❌ exchange_assignments est vide ! Aucun job ne sera créé.")
+                time.sleep(interval_seconds)
+                continue
+            
+            # Créer un job pour chaque paire exchange/symbol selon la répartition
+            for node_ip, assignment in self.exchange_assignments.items():
+                for exchange_id in assignment['exchanges']:
+                    for symbol in assignment['symbols']:
+                        config = get_exchange_config(exchange_id)
+                        
+                        # Soumettre le job au cluster avec timeout configurable
+                        job = self.client._submit_job(
+                            collect_ticker_worker,
+                            exchange_id,
+                            symbol,
+                            config,
+                            self.redis_host,
+                            self.redis_port,
+                            timeout=self.job_timeout_seconds
+                        )
+                        jobs.append((job, exchange_id, symbol, node_ip))
+            
+            # Vérifier qu'on a créé des jobs
+            if not jobs:
+                logger.warning("⚠️ Aucun job créé ! Vérifie exchange_assignments.")
+                time.sleep(interval_seconds)
+                continue
+            
+            # Attendre les résultats (timeout court pour ne pas bloquer)
+            results = []
+            for job, exchange_id, symbol, node_ip in jobs:
+                try:
+                    # Appeler job() - le timeout est géré par Dispy selon le timeout de soumission
+                    result = job()
+                    if result is None:
+                        # Vérifier le statut du job pour comprendre pourquoi
+                        if hasattr(job, 'status'):
+                            logger.error(f"✗ {exchange_id}/{symbol}: job retourné None (timeout ou erreur sur {node_ip}) - statut: {job.status}")
+                        if hasattr(job, 'exception'):
+                            logger.error(f"✗ {exchange_id}/{symbol}: exception du job: {job.exception}")
+                        results.append({'success': False, 'error': 'Job returned None'})
+                    elif result.get('success'):
+                        price = result.get('data', {}).get('price', 0)
+                        logger.debug(f"✓ {exchange_id}/{symbol}: {price:.2f} (node: {node_ip})")
+                    else:
+                        error = result.get('error', 'Unknown error')
+                        logger.warning(f"✗ {exchange_id}/{symbol}: {error}")
+                    results.append(result)
+                except Exception as e:
+                    logger.error(f"Erreur job {exchange_id}/{symbol} sur {node_ip}: {e}", exc_info=True)
+                    results.append({'success': False, 'error': str(e)})
+            
+            logger.info(f"Collecte terminée: {len([r for r in results if r.get('success')])}/{len(results)} succès")
+            
+            time.sleep(interval_seconds)
+    
+    def sync_to_influxdb(self, lookback_minutes=5):
+        """
+        Synchronise les données de RedisTimeSeries vers InfluxDB sur chaque worker.
+        
+        Chaque worker écrit dans son InfluxDB local.
+        
+        Args:
+            lookback_minutes (int): Nombre de minutes à synchroniser en arrière
+        
+        Returns:
+            list: Liste des résultats de synchronisation
+        """
+        # Vérifier le flag d'arrêt avant de commencer
+        if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+            logger.info("Arrêt demandé, annulation de la synchronisation avant de commencer")
+            return []
+        
+        logger.info(f"Synchronisation RedisTimeSeries → InfluxDB (dernières {lookback_minutes} minutes)")
+        
+        end_time_ms = int(time.time() * 1000)
+        start_time_ms = end_time_ms - (lookback_minutes * 60 * 1000)
+        
+        jobs = []
+        
+        # Créer un job de sync pour chaque paire selon la répartition
+        for node_ip, assignment in self.exchange_assignments.items():
+            # Vérifier le flag avant chaque création de job
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, annulation de la création des jobs")
+                break
+            
+            for exchange_id in assignment['exchanges']:
+                if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                    break
+                for symbol in assignment['symbols']:
+                    if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                        break
+                    job = self.client._submit_job(
+                        sync_redis_to_influx_worker,
+                        exchange_id,
+                        symbol,
+                        start_time_ms,
+                        end_time_ms,
+                        self.redis_host,
+                        self.redis_port,
+                        self.influx_host,  # InfluxDB sur node8.lan
+                        self.influx_port,
+                        self.influx_database,
+                        timeout=30
+                    )
+                    jobs.append((job, exchange_id, symbol, node_ip))
+        
+        # Attendre les résultats avec timeout pour éviter les blocages
+        results = []
+        logger.info(f"Synchronisation de {len(jobs)} paires...")
+        import threading
+        
+        # Utiliser threading pour éviter les blocages
+        def wait_sync_job(job, exchange_id, symbol, node_ip, result_list, index):
+            """Attendre un job de sync dans un thread séparé"""
+            try:
+                logger.info(f"[SYNC] Début {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip}")
+                start_time = time.time()
+                
+                # Vérifier le statut du job avant d'attendre
+                if hasattr(job, 'status'):
+                    logger.debug(f"[SYNC] Statut job avant exécution: {job.status}")
+                
+                # Récupérer le résultat du job (le timeout est déjà géré lors de la soumission)
+                result = job()
+                
+                elapsed = time.time() - start_time
+                if result is None:
+                    # Vérifier le statut et l'exception du job pour comprendre pourquoi
+                    if hasattr(job, 'status'):
+                        logger.warning(f"[SYNC] {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - job retourné None (timeout ou erreur) - statut: {job.status}")
+                    if hasattr(job, 'exception'):
+                        logger.warning(f"[SYNC] {index+1}/{len(jobs)}: exception du job: {job.exception}")
+                    result_list[index] = {'success': False, 'error': 'Job returned None'}
+                else:
+                    logger.info(f"[SYNC] Terminé {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - success={result.get('success', False)}")
+                    result_list[index] = result
+            except Exception as e:
+                elapsed = time.time() - start_time if 'start_time' in locals() else 0
+                logger.error(f"[SYNC] ERREUR {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} après {elapsed:.2f}s: {e}", exc_info=True)
+                result_list[index] = {'success': False, 'error': str(e)}
+        
+        # Créer les threads pour attendre les jobs
+        result_list = [None] * len(jobs)
+        threads = []
+        for i, (job, exchange_id, symbol, node_ip) in enumerate(jobs):
+            # Vérifier si on doit s'arrêter
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, annulation de la synchronisation...")
+                break
+            
+            thread = threading.Thread(
+                target=wait_sync_job,
+                args=(job, exchange_id, symbol, node_ip, result_list, i),
+                daemon=True
+            )
+            thread.start()
+            threads.append(thread)
+        
+        # Attendre que tous les threads se terminent ou timeout
+        logger.info("Attente des résultats de synchronisation (timeout: 35 secondes par job)...")
+        for i, thread in enumerate(threads):
+            # Vérifier si on doit s'arrêter avant d'attendre chaque thread
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, abandon de la synchronisation...")
+                # Arrêter immédiatement, ne pas attendre les autres threads
+                break
+            # Attendre avec un timeout plus court pour pouvoir réagir plus vite au flag
+            thread.join(timeout=1)
+            if thread.is_alive() and not (hasattr(self, '_stop_flag') and self._stop_flag.is_set()):
+                # Si le thread est toujours vivant et qu'on n'a pas demandé l'arrêt, continuer
+                # On va attendre jusqu'à 35 secondes au total
+                remaining_time = 35 - 1
+                if remaining_time > 0:
+                    thread.join(timeout=remaining_time)
+                    if thread.is_alive():
+                        logger.warning(f"Job de sync {i+1}/{len(threads)} n'a pas terminé dans les 35 secondes, abandon...")
+            elif thread.is_alive():
+                # Si on a demandé l'arrêt, ne pas attendre les threads restants
+                break
+        
+        # Récupérer les résultats
+        for i, result in enumerate(result_list):
+            if result:
+                if result.get('success'):
+                    points = result.get('points_written', 0)
+                    logger.info(f"✓ Sync {result.get('exchange_id')}/{result.get('symbol')}: {points} points")
+                else:
+                    error = result.get('error', 'Unknown error')
+                    logger.warning(f"✗ Sync {result.get('exchange_id')}/{result.get('symbol')}: {error}")
+                results.append(result)
+            else:
+                results.append({'success': False, 'error': 'Timeout'})
+        
+        total_points = sum([r.get('points_written', 0) for r in results if r.get('success')])
+        logger.info(f"Synchronisation terminée: {total_points} points écrits au total")
+        
+        return results
+    
+    def calculate_candles_distributed(self, timeframe='1m'):
+        """
+        Calcule les bougies sur tous les workers en parallèle.
+        
+        Args:
+            timeframe (str): Timeframe des bougies ('1s', '1m', '5m', '1h', etc.)
+        
+        Returns:
+            list: Liste des résultats de calcul de bougies
+        """
+        # Vérifier le flag d'arrêt avant de commencer
+        if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+            logger.info("Arrêt demandé, annulation du calcul de bougies")
+            return []
+        
+        logger.info(f"Calcul de bougies {timeframe} distribué")
+        
+        jobs = []
+        
+        for node_ip, assignment in self.exchange_assignments.items():
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                break
+            for exchange_id in assignment['exchanges']:
+                if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                    break
+                for symbol in assignment['symbols']:
+                    if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                        break
+                    job = self.client._submit_job(
+                        calculate_candles_worker,
+                        exchange_id,
+                        symbol,
+                        timeframe,
+                        self.redis_host,
+                        self.redis_port,
+                        self.influx_host,  # InfluxDB sur node8.lan
+                        self.influx_port,
+                        self.influx_database,
+                        timeout=10
+                    )
+                    jobs.append((job, exchange_id, symbol, timeframe, node_ip))
+        
+        # Attendre les résultats
+        results = []
+        for job, exchange_id, symbol, tf, node_ip in jobs:
+            # Vérifier le flag avant chaque job
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, abandon du calcul de bougies")
+                break
+            try:
+                # Récupérer le résultat du job (le timeout est déjà géré lors de la soumission)
+                result = job()
+                if result is None:
+                    # Vérifier le statut et l'exception du job
+                    status_info = ""
+                    if hasattr(job, 'status'):
+                        status_info = f" - statut: {job.status}"
+                    if hasattr(job, 'exception'):
+                        status_info += f" - exception: {job.exception}"
+                    logger.error(f"✗ Bougie {exchange_id}/{symbol}/{tf}: job retourné None (timeout ou erreur sur {node_ip}){status_info}")
+                    results.append({'success': False, 'error': 'Job returned None'})
+                elif result.get('success'):
+                    logger.debug(f"✓ Bougie {exchange_id}/{symbol}/{tf} créée (node: {node_ip})")
+                else:
+                    error = result.get('error', 'Unknown error')
+                    logger.warning(f"✗ Bougie {exchange_id}/{symbol}/{tf}: {error}")
+                if result:
+                    results.append(result)
+            except Exception as e:
+                logger.error(f"Erreur calcul bougie {exchange_id}/{symbol} sur {node_ip}: {e}", exc_info=True)
+                results.append({'success': False, 'error': str(e)})
+        
+        candles_created = len([r for r in results if r.get('success')])
+        logger.info(f"Calcul terminé: {candles_created} bougies créées")
+        
+        return results
+    
+    def calculate_strategies_distributed(self, indicator_type='RSI', 
+                                        timeframe='1m', lookback=14):
+        """
+        Calcule les indicateurs/stratégies sur tous les workers en parallèle.
+        
+        Args:
+            indicator_type (str): Type d'indicateur ('RSI', 'MACD', 'BB', 'SMA', 'EMA')
+            timeframe (str): Timeframe des bougies
+            lookback (int): Nombre de périodes pour le calcul
+        
+        Returns:
+            dict: Dictionnaire {symbol: {indicator: {signal, value, price, node}}}
+        """
+        # Vérifier le flag d'arrêt avant de commencer
+        if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+            logger.info("Arrêt demandé, annulation du calcul de stratégies")
+            return {}
+        
+        logger.info(f"Calcul de stratégies {indicator_type} distribué")
+        
+        jobs = []
+        
+        for node_ip, assignment in self.exchange_assignments.items():
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                break
+            for exchange_id in assignment['exchanges']:
+                if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                    break
+                for symbol in assignment['symbols']:
+                    if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                        break
+                    job = self.client._submit_job(
+                        calculate_indicator_worker,
+                        exchange_id,
+                        symbol,
+                        indicator_type,
+                        timeframe,
+                        lookback,
+                        self.influx_host,  # InfluxDB sur node8.lan
+                        self.influx_port,
+                        self.influx_database,
+                        timeout=60
+                    )
+                    jobs.append((job, exchange_id, symbol, indicator_type, node_ip))
+        
+        # Collecter les résultats
+        signals = {}
+        for job, exchange_id, symbol, indicator, node_ip in jobs:
+            # Vérifier le flag avant chaque job
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                logger.info("Arrêt demandé, abandon du calcul de stratégies")
+                break
+            try:
+                # Récupérer le résultat du job (le timeout est déjà géré lors de la soumission)
+                result = job()
+                if result is None:
+                    # Vérifier le statut et l'exception du job
+                    status_info = ""
+                    if hasattr(job, 'status'):
+                        status_info = f" - statut: {job.status}"
+                    if hasattr(job, 'exception'):
+                        status_info += f" - exception: {job.exception}"
+                    logger.error(f"✗ {exchange_id}/{symbol}/{indicator}: job retourné None (timeout ou erreur sur {node_ip}){status_info}")
+                elif result.get('success'):
+                    signal = result.get('signal', 'HOLD')
+                    if symbol not in signals:
+                        signals[symbol] = {}
+                    signals[symbol][indicator] = {
+                        'signal': signal,
+                        'value': result.get('indicator'),
+                        'price': result.get('last_price'),
+                        'node': node_ip
+                    }
+                    logger.debug(f"✓ {exchange_id}/{symbol}: {signal} ({indicator})")
+                else:
+                    error = result.get('error', 'Unknown error')
+                    logger.warning(f"✗ {exchange_id}/{symbol}/{indicator}: {error}")
+            except Exception as e:
+                logger.error(f"Erreur calcul stratégie {exchange_id}/{symbol} sur {node_ip}: {e}", exc_info=True)
+        
+        logger.info(f"Calcul terminé: {len(signals)} symboles analysés")
+        return signals
+    
+    def run_full_pipeline(self, collect_interval=1, sync_interval=60):
+        """
+        Exécute le pipeline complet : collecte → sync → bougies → stratégies.
+        
+        Args:
+            collect_interval (int): Intervalle de collecte (secondes)
+            sync_interval (int): Intervalle de synchronisation (secondes)
+        """
+        logger.info("Démarrage pipeline complet distribué")
+        
+        # Vérifier que le client est démarré
+        if not self.client.cluster:
+            logger.error("❌ Le client Dispy n'est pas démarré ! Appelle start() avant run_full_pipeline().")
+            return
+        
+        import threading
+        
+        # Flag pour arrêter proprement
+        self._stop_flag = threading.Event()
+        
+        # Thread pour la collecte continue
+        def collect_loop():
+            try:
+                while not self._stop_flag.is_set():
+                    self._collect_once()
+                    # Attendre l'intervalle ou l'arrêt
+                    if self._stop_flag.wait(collect_interval):
+                        break
+            except KeyboardInterrupt:
+                logger.info("Collecte interrompue par l'utilisateur")
+                self._stop_flag.set()
+        
+        collect_thread = threading.Thread(target=collect_loop, daemon=False)
+        collect_thread.start()
+        
+        # Boucle principale : sync → bougies → stratégies
+        last_sync = 0
+        try:
+            while not self._stop_flag.is_set():
+                current_time = time.time()
+                
+                # Synchronisation périodique
+                if current_time - last_sync >= sync_interval:
+                    # Vérifier le flag avant de commencer le cycle
+                    if self._stop_flag.is_set():
+                        break
+                    
+                    logger.info("=== Début cycle de synchronisation ===")
+                    
+                    try:
+                        # 1. Synchroniser Redis → InfluxDB
+                        if self._stop_flag.is_set():
+                            break
+                        logger.info("Étape 1/3: Synchronisation Redis → InfluxDB...")
+                        self.sync_to_influxdb(lookback_minutes=5)
+                        if self._stop_flag.is_set():
+                            break
+                        logger.info("Étape 1/3 terminée")
+                        
+                        # 2. Calculer les bougies
+                        if self._stop_flag.is_set():
+                            break
+                        logger.info("Étape 2/3: Calcul des bougies...")
+                        self.calculate_candles_distributed(timeframe='1m')
+                        if self._stop_flag.is_set():
+                            break
+                        logger.info("Étape 2/3 terminée")
+                        
+                        # 3. Calculer les stratégies
+                        if self._stop_flag.is_set():
+                            break
+                        logger.info("Étape 3/3: Calcul des stratégies...")
+                        signals = self.calculate_strategies_distributed(indicator_type='RSI')
+                        if self._stop_flag.is_set():
+                            break
+                        logger.info("Étape 3/3 terminée")
+                        
+                        # Afficher les signaux
+                        if not self._stop_flag.is_set():
+                            for symbol, indicators in signals.items():
+                                for indicator, data in indicators.items():
+                                    if data['signal'] != 'HOLD':
+                                        logger.info(f"🚨 SIGNAL {data['signal']} pour {symbol} ({indicator})")
+                    except Exception as e:
+                        if not self._stop_flag.is_set():
+                            logger.error(f"Erreur lors du cycle de synchronisation: {e}", exc_info=True)
+                    
+                    if not self._stop_flag.is_set():
+                        last_sync = current_time
+                        logger.info("=== Fin cycle de synchronisation ===")
+                
+                # Attendre un peu avant de vérifier à nouveau (ou jusqu'à l'arrêt)
+                if self._stop_flag.wait(10):
+                    break
+                    
+        except KeyboardInterrupt:
+            logger.info("Pipeline interrompu par l'utilisateur (Ctrl+C)")
+            self._stop_flag.set()
+        finally:
+            # Arrêter proprement
+            logger.info("Arrêt du pipeline en cours...")
+            self._stop_flag.set()
+            
+            # Attendre que le thread de collecte se termine (max 5 secondes)
+            if collect_thread.is_alive():
+                logger.info("Attente de la fin du thread de collecte...")
+                collect_thread.join(timeout=5)
+                if collect_thread.is_alive():
+                    logger.warning("Le thread de collecte n'a pas terminé dans les 5 secondes")
+                else:
+                    logger.info("Thread de collecte arrêté proprement")
+            
+            logger.info("Pipeline arrêté")
+    
+    def __enter__(self):
+        """Context manager entry."""
+        self.start()
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        """Context manager exit."""
+        self.stop()
+

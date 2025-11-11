@@ -1,0 +1,98 @@
+# Configuration des clés API pour les exchanges crypto
+# Copie ce fichier vers .env et remplis tes clés API réelles
+# NE COMMITTE JAMAIS le fichier .env avec tes vraies clés
+
+# ============================================================================
+# BINANCE
+# ============================================================================
+BINANCE_API_KEY=
+BINANCE_API_SECRET=
+BINANCE_SANDBOX=false
+BINANCE_TESTNET=false
+
+# ============================================================================
+# COINBASE PRO / ADVANCED TRADE
+# ============================================================================
+COINBASE_API_KEY=
+COINBASE_API_SECRET=
+COINBASE_PASSPHRASE=
+
+# ============================================================================
+# KRAKEN
+# ============================================================================
+KRAKEN_API_KEY=
+KRAKEN_API_SECRET=
+
+# ============================================================================
+# BYBIT
+# ============================================================================
+BYBIT_API_KEY=
+BYBIT_API_SECRET=
+BYBIT_TESTNET=false
+
+# ============================================================================
+# KUCOIN
+# ============================================================================
+KUCOIN_API_KEY=
+KUCOIN_API_SECRET=
+KUCOIN_API_PASSPHRASE=
+
+# ============================================================================
+# OKX (OKEX)
+# ============================================================================
+OKX_API_KEY=
+OKX_API_SECRET=
+OKX_API_PASSPHRASE=
+
+# ============================================================================
+# BITGET
+# ============================================================================
+BITGET_API_KEY=
+BITGET_API_SECRET=
+BITGET_API_PASSPHRASE=
+
+# ============================================================================
+# GATE.IO
+# ============================================================================
+GATE_API_KEY=
+GATE_API_SECRET=
+
+# ============================================================================
+# HUOBI
+# ============================================================================
+HUOBI_API_KEY=
+HUOBI_API_SECRET=
+
+# ============================================================================
+# BINGX
+# ============================================================================
+BINGX_API_KEY=
+BINGX_API_SECRET=
+
+# ============================================================================
+# MEXC
+# ============================================================================
+MEXC_API_KEY=
+MEXC_API_SECRET=
+
+# ============================================================================
+# Configuration globale
+# ============================================================================
+# Timeout par défaut pour les requêtes API (en secondes)
+API_TIMEOUT=30
+
+# Nombre de tentatives en cas d'erreur
+API_MAX_RETRIES=3
+
+# Délai entre les tentatives (en secondes)
+API_RETRY_DELAY=1
+
+# Mode sandbox/testnet par défaut (true/false)
+DEFAULT_SANDBOX=false
+
+# Rate limiting : requêtes par seconde (0 = pas de limite)
+RATE_LIMIT_PER_SECOND=10
+
+# Exchanges activés par défaut (séparés par des virgules)
+ENABLED_EXCHANGES=binance,coinbasepro,kraken,bybit,kucoin
+
