@@ -23,8 +23,18 @@ PyYAML~=6.0
 # Typing (utile Python < 3.11)
 typing-extensions~=4.8
 
+# Machine Learning (pour module AI)
+# Optionnel : installer via apt sur RPi pour éviter les builds lents
+# sudo apt install python3-numpy python3-pandas python3-scipy
+numpy~=1.26
+pandas~=2.1
+scikit-learn~=1.3
+xgboost~=2.0
+joblib~=1.3
+
+# NLP (pour analyse de sentiment)
+vaderSentiment~=3.3
+
 # Optionnel (à activer si besoin d'analytique locale)
 # Conseillé sur RPi via apt pour éviter les builds lents
-# numpy~=1.26
-# pandas~=2.1
 
