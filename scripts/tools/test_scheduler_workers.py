@@ -10,7 +10,7 @@ Teste:
 
 Usage:
     conda activate cryptocluster
-    python scripts/dispy/test_scheduler_workers.py
+    python scripts/tools/test_scheduler_workers.py
 """
 
 import sys
@@ -446,4 +446,5 @@ if __name__ == '__main__':
     except Exception as e:
         logger.error(f"Erreur fatale: {e}", exc_info=True)
         sys.exit(1)
+
 

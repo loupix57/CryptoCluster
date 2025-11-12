@@ -5,14 +5,14 @@ Simplifié pour 1 seul nœud de stockage (node8.lan)
 
 import logging
 import time
-from exchanges.dispy_client import DispyExchangeClient
-from exchanges.dispy_storage_workers import (
+from exchanges.orchestration.dispy_client import DispyExchangeClient
+from exchanges.workers.storage_workers import (
     collect_ticker_worker,
     collect_trades_worker,
     sync_redis_to_influx_worker,
     calculate_candles_worker
 )
-from exchanges.dispy_strategy_workers import (
+from exchanges.workers.strategy_workers import (
     calculate_indicator_worker,
     backtest_strategy_worker
 )
@@ -20,7 +20,7 @@ from config.exchanges_config import get_exchange_config, PRIORITY_SYMBOLS
 from config.storage_config import (
     REDIS_HOST, REDIS_PORT, INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE
 )
-from exchanges.arbitrage_detector import ArbitrageDetector
+from exchanges.analysis.arbitrage_detector import ArbitrageDetector
 
 logger = logging.getLogger(__name__)
 

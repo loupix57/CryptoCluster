@@ -82,6 +82,24 @@ Le script lance automatiquement :
 
 Appuyez sur `Ctrl+C` pour arrêter proprement.
 
+### Tests rapides Dispy
+
+```bash
+conda activate cryptocluster
+# Ping simple du scheduler
+python scripts/tools/test_dispy_simple.py
+# Vérifier tous les nœuds
+python scripts/tools/test_all_dispy_nodes.py
+# Vérifier connexion collector -> scheduler et assignations
+python scripts/tools/test_collector_scheduler.py
+# Distribution de jobs sur plusieurs nœuds
+python scripts/tools/test_multiple_nodes.py --jobs 20
+# Test complet scheduler + workers
+python scripts/tools/test_scheduler_workers.py
+# Vérifier les imports côté workers
+python scripts/tools/test_import_worker.py
+```
+
 ### Méthodes alternatives
 
 #### Pipeline complet manuel

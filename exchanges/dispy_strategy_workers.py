@@ -352,13 +352,23 @@ def _calculate_ema_crossover(prices, period=50):
 
 
 def _execute_strategy(strategy_name, df, initial_capital):
-    """Exécute une stratégie de trading sur les données."""
+    """
+    Exécute une stratégie de trading sur les données.
+    
+    Stratégies supportées:
+    - MA_crossover: Crossover de moyennes mobiles simples
+    - EMA_crossover: Crossover de moyennes mobiles exponentielles
+    - RSI_oversold: Achat quand RSI < 30, vente quand RSI > 70
+    - MACD_crossover: Crossover MACD
+    - BB_mean_reversion: Mean reversion avec Bandes de Bollinger
+    - RSI_MACD_combo: Combinaison RSI + MACD
+    """
     capital = initial_capital
     position = None  # None, 'LONG', ou 'SHORT'
     trades = []
     equity_curve = [initial_capital]
     
-    # Simplification : stratégie MA crossover basique
+    # Stratégie MA crossover
     if strategy_name == 'MA_crossover':
         sma_fast = df['close'].rolling(window=20).mean()
         sma_slow = df['close'].rolling(window=50).mean()
@@ -394,6 +404,211 @@ def _execute_strategy(strategy_name, df, initial_capital):
                 position = None
             
             equity_curve.append(capital)
+    
+    # Stratégie EMA crossover
+    elif strategy_name == 'EMA_crossover':
+        ema_fast = df['close'].ewm(span=12).mean()
+        ema_slow = df['close'].ewm(span=26).mean()
+        
+        for i in range(1, len(df)):
+            price = df['close'].iloc[i]
+            prev_fast = ema_fast.iloc[i-1]
+            prev_slow = ema_slow.iloc[i-1]
+            curr_fast = ema_fast.iloc[i]
+            curr_slow = ema_slow.iloc[i]
+            
+            # Signal d'achat
+            if position is None and curr_fast > curr_slow and prev_fast <= prev_slow:
+                position = 'LONG'
+                entry_price = price
+                entry_time = df.index[i]
+            
+            # Signal de vente
+            elif position == 'LONG' and curr_fast < curr_slow and prev_fast >= prev_slow:
+                exit_price = price
+                exit_time = df.index[i]
+                pnl = (exit_price - entry_price) / entry_price * capital
+                capital += pnl
+                
+                trades.append({
+                    'entry_time': str(entry_time),
+                    'exit_time': str(exit_time),
+                    'entry_price': float(entry_price),
+                    'exit_price': float(exit_price),
+                    'pnl': float(pnl)
+                })
+                
+                position = None
+            
+            equity_curve.append(capital)
+    
+    # Stratégie RSI oversold/overbought
+    elif strategy_name == 'RSI_oversold':
+        # Calculer RSI correctement
+        delta = df['close'].diff()
+        gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+        rs = gain / loss
+        rsi = 100 - (100 / (1 + rs))
+        
+        for i in range(1, len(df)):
+            price = df['close'].iloc[i]
+            current_rsi = rsi.iloc[i]
+            
+            # Signal d'achat (RSI < 30 = survente)
+            if position is None and current_rsi < 30:
+                position = 'LONG'
+                entry_price = price
+                entry_time = df.index[i]
+            
+            # Signal de vente (RSI > 70 = surachat)
+            elif position == 'LONG' and current_rsi > 70:
+                exit_price = price
+                exit_time = df.index[i]
+                pnl = (exit_price - entry_price) / entry_price * capital
+                capital += pnl
+                
+                trades.append({
+                    'entry_time': str(entry_time),
+                    'exit_time': str(exit_time),
+                    'entry_price': float(entry_price),
+                    'exit_price': float(exit_price),
+                    'pnl': float(pnl)
+                })
+                
+                position = None
+            
+            equity_curve.append(capital)
+    
+    # Stratégie MACD crossover
+    elif strategy_name == 'MACD_crossover':
+        ema_fast = df['close'].ewm(span=12).mean()
+        ema_slow = df['close'].ewm(span=26).mean()
+        macd_line = ema_fast - ema_slow
+        signal_line = macd_line.ewm(span=9).mean()
+        
+        for i in range(2, len(df)):
+            price = df['close'].iloc[i]
+            prev_macd = macd_line.iloc[i-1]
+            prev_signal = signal_line.iloc[i-1]
+            curr_macd = macd_line.iloc[i]
+            curr_signal = signal_line.iloc[i]
+            
+            # Signal d'achat (crossover haussier)
+            if position is None and curr_macd > curr_signal and prev_macd <= prev_signal:
+                position = 'LONG'
+                entry_price = price
+                entry_time = df.index[i]
+            
+            # Signal de vente (crossover baissier)
+            elif position == 'LONG' and curr_macd < curr_signal and prev_macd >= prev_signal:
+                exit_price = price
+                exit_time = df.index[i]
+                pnl = (exit_price - entry_price) / entry_price * capital
+                capital += pnl
+                
+                trades.append({
+                    'entry_time': str(entry_time),
+                    'exit_time': str(exit_time),
+                    'entry_price': float(entry_price),
+                    'exit_price': float(exit_price),
+                    'pnl': float(pnl)
+                })
+                
+                position = None
+            
+            equity_curve.append(capital)
+    
+    # Stratégie Bollinger Bands mean reversion
+    elif strategy_name == 'BB_mean_reversion':
+        sma = df['close'].rolling(window=20).mean()
+        std = df['close'].rolling(window=20).std()
+        upper_band = sma + (std * 2)
+        lower_band = sma - (std * 2)
+        
+        for i in range(20, len(df)):  # Commencer après la période de calcul
+            price = df['close'].iloc[i]
+            current_upper = upper_band.iloc[i]
+            current_lower = lower_band.iloc[i]
+            current_sma = sma.iloc[i]
+            
+            # Signal d'achat (prix sous la bande inférieure = survente)
+            if position is None and price < current_lower:
+                position = 'LONG'
+                entry_price = price
+                entry_time = df.index[i]
+            
+            # Signal de vente (prix au-dessus de la bande supérieure OU retour à la moyenne)
+            elif position == 'LONG' and (price > current_upper or price >= current_sma):
+                exit_price = price
+                exit_time = df.index[i]
+                pnl = (exit_price - entry_price) / entry_price * capital
+                capital += pnl
+                
+                trades.append({
+                    'entry_time': str(entry_time),
+                    'exit_time': str(exit_time),
+                    'entry_price': float(entry_price),
+                    'exit_price': float(exit_price),
+                    'pnl': float(pnl)
+                })
+                
+                position = None
+            
+            equity_curve.append(capital)
+    
+    # Stratégie combinée RSI + MACD
+    elif strategy_name == 'RSI_MACD_combo':
+        # Calculer RSI
+        delta = df['close'].diff()
+        gain = (delta.where(delta > 0, 0)).rolling(window=14).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean()
+        rs = gain / loss
+        rsi = 100 - (100 / (1 + rs))
+        
+        # Calculer MACD
+        ema_fast = df['close'].ewm(span=12).mean()
+        ema_slow = df['close'].ewm(span=26).mean()
+        macd_line = ema_fast - ema_slow
+        signal_line = macd_line.ewm(span=9).mean()
+        
+        for i in range(26, len(df)):  # Commencer après la période de calcul
+            price = df['close'].iloc[i]
+            current_rsi = rsi.iloc[i]
+            prev_macd = macd_line.iloc[i-1]
+            prev_signal = signal_line.iloc[i-1]
+            curr_macd = macd_line.iloc[i]
+            curr_signal = signal_line.iloc[i]
+            
+            # Signal d'achat: RSI < 40 ET MACD crossover haussier
+            if position is None and current_rsi < 40 and curr_macd > curr_signal and prev_macd <= prev_signal:
+                position = 'LONG'
+                entry_price = price
+                entry_time = df.index[i]
+            
+            # Signal de vente: RSI > 60 OU MACD crossover baissier
+            elif position == 'LONG' and (current_rsi > 60 or (curr_macd < curr_signal and prev_macd >= prev_signal)):
+                exit_price = price
+                exit_time = df.index[i]
+                pnl = (exit_price - entry_price) / entry_price * capital
+                capital += pnl
+                
+                trades.append({
+                    'entry_time': str(entry_time),
+                    'exit_time': str(exit_time),
+                    'entry_price': float(entry_price),
+                    'exit_price': float(exit_price),
+                    'pnl': float(pnl)
+                })
+                
+                position = None
+            
+            equity_curve.append(capital)
+    
+    else:
+        # Stratégie inconnue
+        logger.warning(f"Stratégie inconnue: {strategy_name}")
+        return trades, equity_curve
     
     return trades, equity_curve
 

@@ -7,7 +7,7 @@ sur différents nœuds.
 
 Usage:
     conda activate cryptocluster
-    python scripts/dispy/test_multiple_nodes.py [--jobs 10] [--nodes node6.lan,node7.lan]
+    python scripts/tools/test_multiple_nodes.py [--jobs 10] [--nodes node6.lan,node7.lan]
 """
 
 import sys
@@ -336,4 +336,5 @@ if __name__ == '__main__':
     except Exception as e:
         logger.error(f"Erreur fatale: {e}", exc_info=True)
         sys.exit(1)
+
 

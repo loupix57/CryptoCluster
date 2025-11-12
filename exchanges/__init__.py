@@ -28,9 +28,9 @@ __all__ = [
 # Lazy imports pour éviter les problèmes avec Dispy
 def _lazy_import():
     """Import paresseux des modules pour éviter les problèmes avec Dispy"""
-    from .exchange_manager import ExchangeManager
-    from .exchange_factory import ExchangeFactory
-    from .base_exchange import BaseExchange
+    from .core.exchange_manager import ExchangeManager
+    from .core.exchange_factory import ExchangeFactory
+    from .core.base_exchange import BaseExchange
     return ExchangeManager, ExchangeFactory, BaseExchange
 
 # Proxy pour les imports

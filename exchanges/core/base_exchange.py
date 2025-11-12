@@ -325,4 +325,118 @@ class CCXTExchange(BaseExchange):
         except Exception as e:
             logger.error(f"Erreur fetch_trades pour {self.exchange_id}/{symbol}: {e}")
             raise
+    
+    def create_order(self, symbol, side, order_type, amount, price=None, params=None):
+        """
+        Crée un ordre d'achat ou de vente.
+        
+        ATTENTION: Cette méthode nécessite des clés API avec permissions de trading.
+        Utilisez le mode sandbox pour tester sans risquer de l'argent réel.
+        
+        Args:
+            symbol: Symbole de trading (ex: 'BTC/USDT')
+            side: 'buy' pour acheter, 'sell' pour vendre
+            order_type: Type d'ordre ('market', 'limit', 'stop', etc.)
+            amount: Quantité à acheter/vendre
+            price: Prix pour les ordres limit (optionnel pour market orders)
+            params: Paramètres supplémentaires spécifiques à l'exchange
+        
+        Returns:
+            Dictionnaire avec les informations de l'ordre créé
+        """
+        if not self.is_initialized:
+            raise RuntimeError(f"Exchange {self.exchange_id} n'est pas initialisé")
+        
+        try:
+            # Préparer les paramètres de l'ordre
+            order_params = {
+                'symbol': symbol,
+                'type': order_type,
+                'side': side,
+                'amount': amount
+            }
+            
+            # Ajouter le prix pour les ordres limit
+            if price is not None:
+                order_params['price'] = price
+            
+            # Fusionner avec les paramètres supplémentaires
+            if params:
+                order_params.update(params)
+            
+            # Créer l'ordre via CCXT
+            order = self.exchange.create_order(**order_params)
+            
+            logger.info(f"Ordre créé sur {self.exchange_id}: {side} {amount} {symbol} @ {price if price else 'market'}")
+            return order
+            
+        except Exception as e:
+            logger.error(f"Erreur create_order pour {self.exchange_id}/{symbol}: {e}")
+            raise
+    
+    def cancel_order(self, order_id, symbol):
+        """
+        Annule un ordre existant.
+        
+        Args:
+            order_id: Identifiant de l'ordre à annuler
+            symbol: Symbole de trading (ex: 'BTC/USDT')
+        
+        Returns:
+            Dictionnaire avec les informations de l'ordre annulé
+        """
+        if not self.is_initialized:
+            raise RuntimeError(f"Exchange {self.exchange_id} n'est pas initialisé")
+        
+        try:
+            # Annuler l'ordre via CCXT
+            result = self.exchange.cancel_order(order_id, symbol)
+            logger.info(f"Ordre {order_id} annulé sur {self.exchange_id}/{symbol}")
+            return result
+            
+        except Exception as e:
+            logger.error(f"Erreur cancel_order pour {self.exchange_id}/{symbol}/{order_id}: {e}")
+            raise
+    
+    def fetch_order(self, order_id, symbol):
+        """
+        Récupère les informations d'un ordre spécifique.
+        
+        Args:
+            order_id: Identifiant de l'ordre
+            symbol: Symbole de trading (ex: 'BTC/USDT')
+        
+        Returns:
+            Dictionnaire avec les informations de l'ordre
+        """
+        if not self.is_initialized:
+            raise RuntimeError(f"Exchange {self.exchange_id} n'est pas initialisé")
+        
+        try:
+            return self.exchange.fetch_order(order_id, symbol)
+        except Exception as e:
+            logger.error(f"Erreur fetch_order pour {self.exchange_id}/{symbol}/{order_id}: {e}")
+            raise
+    
+    def fetch_open_orders(self, symbol=None):
+        """
+        Récupère tous les ordres ouverts.
+        
+        Args:
+            symbol: Symbole de trading (optionnel, si None récupère tous les ordres)
+        
+        Returns:
+            Liste de dictionnaires avec les informations des ordres ouverts
+        """
+        if not self.is_initialized:
+            raise RuntimeError(f"Exchange {self.exchange_id} n'est pas initialisé")
+        
+        try:
+            if symbol:
+                return self.exchange.fetch_open_orders(symbol)
+            else:
+                return self.exchange.fetch_open_orders()
+        except Exception as e:
+            logger.error(f"Erreur fetch_open_orders pour {self.exchange_id}: {e}")
+            raise
 

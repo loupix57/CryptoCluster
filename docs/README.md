@@ -184,35 +184,43 @@ Ce script affiche :
 - `scripts/monitoring/monitor_system.py` : Vue d'ensemble du système
 - `scripts/monitoring/health_check.py` : Health checks rapides (retour de code, pour CI/cron)
 
-## Guides Scripts
+## Documentation
 
-Pour toutes les instructions détaillées sur les scripts (Dispy, SSH, Samba):
+### Architecture
 
-- `docs/scripts_dispy_worker.md` - service systemd du worker Dispy
-- `docs/scripts_samba_ssh.md` - compatibilité Samba et SSH par clés
-- `docs/scripts_ssh_keys.md` - configuration des clés SSH
+- `docs/architecture_ccxt.md` - Intégration CCXT
+- `docs/architecture_dispy_stockage_distribue.md` - Architecture distribuée avec Dispy
+- `docs/architecture_redis_influx_multi_pi.md` - Architecture multi-Pi avec Redis et InfluxDB
 
-### Outils Dispy
+### Stratégies de Trading
 
-- `scripts/dispy/manage_dispy.ps1` : Script unifié (Deploy / Restart / UpdatePythonPath)
-- `scripts/dispy/deploy_project_code.ps1` : Copier le code sous /opt/cryptocluster et mettre à jour PYTHONPATH
-- `scripts/dispy/deploy_dispy_worker.ps1` : Déployer/mettre à jour le worker systemd sur les nœuds
-- `scripts/dispy/update_dispy_worker_ips.ps1` : Mettre à jour les IPs dans le service sur chaque nœud
-- `scripts/dispy/diagnose_dispy_nodes.ps1` : Diagnostiquer les nœuds qui ne se connectent pas
-- `scripts/dispy/dispy_worker.py` : Script Python exécuté sur les nœuds (service)
-- `scripts/dispy/dispy_worker.service` : Unité systemd du worker
+- `docs/strategies/README.md` - Vue d'ensemble des stratégies
+- `docs/strategies/mathematical_foundations.md` - Fondements mathématiques
+- `docs/strategies/strategy_performance_analysis.md` - Analyse de performance
+- `docs/strategies/candlestick_patterns_detailed.md` - Guide complet des patterns de chandelles
 
-### Outils SSH
+### Scripts
 
-- `scripts/ssh/setup_ssh_keys.ps1` : Configurer l'authentification SSH par clés sur tous les nœuds
-- `scripts/ssh/fix_ssh_permissions.ps1` : Corriger les permissions `.ssh` et `authorized_keys`
-- `scripts/ssh/replace_ssh_keys.ps1` : Remplacer complètement `authorized_keys` par la clé locale
-- `scripts/ssh/fix_home_permissions.ps1` : Remettre `/home/pi` en 755 et réparer les clés
-- `scripts/ssh/configure_ssh_for_samba.ps1` : Mettre `StrictModes no` pour compatibilité Samba
+Voir `docs/scripts/README.md` pour tous les guides des scripts :
+- Service Dispy worker
+- Configuration SSH
+- Compatibilité Samba + SSH
+
+### Installation
+
+- `docs/installation_redis_timeseries_rpi.md` - Installation RedisTimeSeries sur Raspberry Pi
+- `docs/verification_redis_timeseries.md` - Vérification de RedisTimeSeries
+
+### Conversations Cursor
+
+Les conversations historiques avec Cursor AI sont archivées dans `docs/cursor_conversations/`.
 
 ## Prochaines étapes
 
-1. Ajouter plus d'exchanges (Coinbase, Kraken, etc.)
-2. Ajouter plus de cryptos
-3. Configurer les agrégations continues dans InfluxDB
-4. Développer plus de stratégies de trading
+Voir `docs/TODO.md` pour la liste complète des tâches à venir.
+
+Principales directions :
+1. Interface web pour visualisation en temps réel
+2. Système Pub/Sub pour bougies et indicateurs
+3. Plus de stratégies de trading avancées
+4. Support de plus d'exchanges
