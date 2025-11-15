@@ -1,0 +1,17 @@
+# API FastAPI - Dépendances
+# Compatible Python 3.9 pour Raspberry Pi 2B+
+
+# FastAPI et serveur ASGI
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+
+# Validation des données (modèles Pydantic)
+pydantic==2.5.0
+python-multipart==0.0.6
+
+# Note: pydantic-settings retiré car on utilise une classe simple
+# pour éviter les dépendances lourdes sur Raspberry Pi
+
+# Redis et InfluxDB sont déjà dans requirements.txt principal
+# Pas besoin de les réinstaller ici
+
