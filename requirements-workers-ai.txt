@@ -1,0 +1,20 @@
+# Dépendances pour les Workers Dispy avec AI (Raspberry Pi 3B+)
+# Inclut toutes les dépendances de base + AI
+
+# D'abord installer les dépendances de base
+-r requirements-workers.txt
+
+# Machine Learning (pour inference ML)
+# ATTENTION : Ces packages sont lourds sur RPi 3B+
+# Installer via apt si possible pour éviter les builds lents :
+# sudo apt install python3-scikit-learn python3-joblib
+scikit-learn~=1.3
+joblib~=1.3
+
+# XGBoost (optionnel, plus lourd)
+# Peut être omis si tu n'utilises que scikit-learn
+xgboost~=2.0
+
+# NLP (pour analyse de sentiment)
+vaderSentiment~=3.3
+

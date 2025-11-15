@@ -1,0 +1,31 @@
+# Dépendances pour les Workers Dispy (Raspberry Pi 3B+)
+# Version minimale pour la collecte et les stratégies
+
+# Dispy - distribution de calcul (OBLIGATOIRE)
+dispy==4.15.2
+
+# CCXT - Bibliothèque exchanges (OBLIGATOIRE pour collecte)
+ccxt~=4.3
+
+# Redis (OBLIGATOIRE pour stockage)
+redis~=4.6
+
+# InfluxDB (OBLIGATOIRE pour stockage historique)
+influxdb~=5.3
+
+# NumPy et Pandas (OBLIGATOIRE pour calculs et stratégies)
+# Sur RPi, installer via apt si possible pour éviter les builds lents :
+# sudo apt install python3-numpy python3-pandas
+numpy~=1.26
+pandas~=2.1
+
+# Utilitaires
+PyYAML~=6.0
+python-dotenv~=1.0
+
+# Requests (utilisé par ccxt)
+requests~=2.31
+
+# Typing (utile Python < 3.11)
+typing-extensions~=4.8
+

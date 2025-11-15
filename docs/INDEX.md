@@ -35,6 +35,15 @@ Voir [scripts/README.md](scripts/README.md) pour tous les guides.
 - **[ccxt_integration.md](ccxt_integration.md)** - Guide d'intégration CCXT
 - **[README_CCXT.md](README_CCXT.md)** - Documentation CCXT
 
+## 🧪 Tests
+
+- **[TESTING.md](TESTING.md)** - Guide complet des tests unitaires et d'intégration
+- **[tests/README.md](../tests/README.md)** - Documentation détaillée des tests
+
+## 🚀 Déploiement
+
+- **[DEPLOYMENT.md](DEPLOYMENT.md)** - Guide complet de déploiement sur le cluster
+
 ## 📝 Archives
 
 - **[cursor_conversations/](cursor_conversations/)** - Conversations historiques avec Cursor AI

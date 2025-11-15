@@ -35,6 +35,11 @@ joblib~=1.3
 # NLP (pour analyse de sentiment)
 vaderSentiment~=3.3
 
+# Tests
+pytest~=7.4
+pytest-mock~=3.12
+pytest-cov~=4.1
+
 # Optionnel (à activer si besoin d'analytique locale)
 # Conseillé sur RPi via apt pour éviter les builds lents
 

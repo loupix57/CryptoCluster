@@ -211,6 +211,15 @@ Voir `docs/scripts/README.md` pour tous les guides des scripts :
 - `docs/installation_redis_timeseries_rpi.md` - Installation RedisTimeSeries sur Raspberry Pi
 - `docs/verification_redis_timeseries.md` - Vérification de RedisTimeSeries
 
+### Tests
+
+- **[TESTING.md](TESTING.md)** - Guide complet des tests unitaires et d'intégration
+- **[tests/README.md](../tests/README.md)** - Documentation détaillée des tests
+
+### Déploiement
+
+- **[DEPLOYMENT.md](DEPLOYMENT.md)** - Guide complet de déploiement sur le cluster
+
 ### Conversations Cursor
 
 Les conversations historiques avec Cursor AI sont archivées dans `docs/cursor_conversations/`.
