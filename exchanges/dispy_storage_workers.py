@@ -272,17 +272,46 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
         r.execute_command('TS.ADD', series_volume, timestamp_ms, ticker.get('baseVolume', 0))
         logger.info(f"[collect_ticker_worker] Succès: {exchange_id}/{symbol} - price={ticker['last']}")
         
+        # Préparer les données pour la publication
+        ticker_data = {
+            'price': ticker['last'],
+            'volume': ticker.get('baseVolume', 0),
+            'bid': ticker.get('bid'),
+            'ask': ticker.get('ask'),
+            'timestamp': timestamp_ms
+        }
+        
+        # Publier sur Redis Pub/Sub pour les abonnés en temps réel
+        try:
+            import json
+            from datetime import datetime
+            channel = f"pubsub:ticker:{exchange_id}:{symbol}"
+            message = {
+                'type': 'ticker',
+                'exchange': exchange_id,
+                'symbol': symbol,
+                'price': ticker_data['price'],
+                'volume': ticker_data['volume'],
+                'bid': ticker_data['bid'],
+                'ask': ticker_data['ask'],
+                'timestamp': timestamp_ms,
+                'datetime': datetime.utcnow().isoformat()
+            }
+            message_json = json.dumps(message)
+            # Utiliser la même connexion Redis pour publier
+            r_pub = redis.Redis(host=redis_host, port=redis_port, db=0, decode_responses=False)
+            subscribers = r_pub.publish(channel, message_json)
+            logger.debug(f"[collect_ticker_worker] Ticker publié sur {channel}: {subscribers} abonnés")
+        except Exception as pub_error:
+            # Ne pas faire échouer le worker si la publication échoue
+            logger.warning(f"[collect_ticker_worker] Erreur publication Pub/Sub: {pub_error}")
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
             'symbol': symbol,
             'timestamp': timestamp_ms,
-            'data': {
-                'price': ticker['last'],
-                'volume': ticker.get('baseVolume', 0),
-                'bid': ticker.get('bid'),
-                'ask': ticker.get('ask')
-            }
+            'data': ticker_data
         }
         
     except Exception as e:
@@ -844,6 +873,33 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
         
         # Écrire dans InfluxDB local
         influx.write_points([candle_point])
+        
+        # Publier sur Redis Pub/Sub pour les abonnés en temps réel
+        try:
+            import json
+            from datetime import datetime
+            channel = f"pubsub:candle:{exchange_id}:{symbol}:{timeframe}"
+            message = {
+                'type': 'candle',
+                'exchange': exchange_id,
+                'symbol': symbol,
+                'timeframe': timeframe,
+                'open': open_price,
+                'high': high_price,
+                'low': low_price,
+                'close': close_price,
+                'volume': total_volume,
+                'timestamp': candle_timestamp,
+                'datetime': datetime.utcnow().isoformat()
+            }
+            message_json = json.dumps(message)
+            # Utiliser une connexion Redis séparée pour la publication
+            r_pub = redis.Redis(host=redis_host, port=redis_port, db=0, decode_responses=False)
+            subscribers = r_pub.publish(channel, message_json)
+            logger.debug(f"[calculate_candles_worker] Chandelle publiée sur {channel}: {subscribers} abonnés")
+        except Exception as pub_error:
+            # Ne pas faire échouer le worker si la publication échoue
+            logger.warning(f"[calculate_candles_worker] Erreur publication Pub/Sub: {pub_error}")
         
         return {
             'success': True,
