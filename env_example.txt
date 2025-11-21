@@ -96,3 +96,42 @@ RATE_LIMIT_PER_SECOND=10
 # Exchanges activés par défaut (séparés par des virgules)
 ENABLED_EXCHANGES=binance,coinbasepro,kraken,bybit,kucoin
 
+# ============================================================================
+# Configuration API FastAPI
+# ============================================================================
+# Host sur lequel l'API écoute (0.0.0.0 = toutes les interfaces)
+API_HOST=0.0.0.0
+
+# Port sur lequel l'API écoute
+API_PORT=8000
+
+# ============================================================================
+# Configuration Redis
+# ============================================================================
+# Host Redis (généralement node6.lan dans ton setup)
+REDIS_HOST=node6.lan
+
+# Port Redis (par défaut 6379)
+REDIS_PORT=6379
+
+# Base de données Redis (0 par défaut)
+REDIS_DB=0
+
+# ============================================================================
+# Configuration InfluxDB
+# ============================================================================
+# Host InfluxDB (généralement node6.lan dans ton setup)
+INFLUX_HOST=node6.lan
+
+# Port InfluxDB (par défaut 8086)
+INFLUX_PORT=8086
+
+# Nom de la base de données InfluxDB
+INFLUX_DATABASE=crypto
+
+# Utilisateur InfluxDB (optionnel, vide par défaut)
+INFLUX_USER=
+
+# Mot de passe InfluxDB (optionnel, vide par défaut)
+INFLUX_PASSWORD=
+

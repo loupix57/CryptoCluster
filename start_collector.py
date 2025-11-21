@@ -6,7 +6,7 @@ Lance le pipeline complet de collecte, stockage et calculs
 
 import sys
 import logging
-from exchanges.distributed_collector import DistributedCollector
+from exchanges.orchestration.distributed_collector import DistributedCollector
 
 # Configuration du logging
 logging.basicConfig(
@@ -23,7 +23,7 @@ def main():
     print("CryptoCluster - Collector distribué")
     print("=" * 60)
     print("\nConfiguration:")
-    print("  - Nœud de stockage: node8.lan")
+    print("  - Nœud de stockage: node6.lan (Redis + InfluxDB)")
     print("  - Exchange: Binance")
     print("  - Cryptos: BTC, ETH, BNB, SOL, XRP")
     print("\nPipeline: Collecte → RedisTimeSeries → InfluxDB → Stratégies")

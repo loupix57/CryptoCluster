@@ -34,8 +34,8 @@ class Settings:
     ]
     
     # Configuration Redis
-    # Host Redis (généralement node8.lan dans ton setup)
-    REDIS_HOST = os.getenv("REDIS_HOST", "node8.lan")
+    # Host Redis (généralement node6.lan dans ton setup)
+    REDIS_HOST = os.getenv("REDIS_HOST", "node6.lan")
     
     # Port Redis (par défaut 6379)
     REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
@@ -44,8 +44,8 @@ class Settings:
     REDIS_DB = int(os.getenv("REDIS_DB", "0"))
     
     # Configuration InfluxDB
-    # Host InfluxDB (généralement node8.lan dans ton setup)
-    INFLUX_HOST = os.getenv("INFLUX_HOST", "node8.lan")
+    # Host InfluxDB (généralement node6.lan dans ton setup)
+    INFLUX_HOST = os.getenv("INFLUX_HOST", "node6.lan")
     
     # Port InfluxDB (par défaut 8086)
     INFLUX_PORT = int(os.getenv("INFLUX_PORT", "8086"))

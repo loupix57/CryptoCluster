@@ -6,13 +6,13 @@ import os
 
 # Configuration RedisTimeSeries
 # Sur quel nœud est RedisTimeSeries (orchestrateur)
-REDIS_HOST = os.getenv('REDIS_HOST', 'node8.lan')
+REDIS_HOST = os.getenv('REDIS_HOST', 'node6.lan')
 REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
 REDIS_DB = int(os.getenv('REDIS_DB', 0))
 
 # Configuration InfluxDB
 # Nœud de stockage avec InfluxDB
-INFLUX_HOST = os.getenv('INFLUX_HOST', 'node8.lan')
+INFLUX_HOST = os.getenv('INFLUX_HOST', 'node6.lan')
 INFLUX_PORT = int(os.getenv('INFLUX_PORT', 8086))
 INFLUX_DATABASE = os.getenv('INFLUX_DATABASE', 'crypto')
 INFLUX_USER = os.getenv('INFLUX_USER', '')

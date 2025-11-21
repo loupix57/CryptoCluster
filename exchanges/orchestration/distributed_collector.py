@@ -1,6 +1,6 @@
 """
 Orchestrateur pour la collecte et stockage distribué avec Dispy
-Simplifié pour 1 seul nœud de stockage (node8.lan)
+Simplifié pour 1 seul nœud de stockage (node6.lan)
 """
 
 import logging
@@ -40,7 +40,7 @@ class DistributedCollector:
         Initialise l'orchestrateur.
         
         Args:
-            cluster_nodes (list, optional): Liste des nœuds workers (par défaut: ['node8.lan'])
+            cluster_nodes (list, optional): Liste des nœuds workers (par défaut depuis inventory)
             redis_host (str, optional): IP du nœud avec RedisTimeSeries (par défaut depuis config)
             redis_port (int, optional): Port Redis (par défaut depuis config)
             influx_host (str, optional): IP du nœud avec InfluxDB (par défaut depuis config)
@@ -365,6 +365,15 @@ class DistributedCollector:
                         status_str = str(job.status) if job.status else None
                         if status_str:
                             error_details.append(f"status={status_str}")
+                    # Vérifier aussi les attributs supplémentaires de Dispy
+                    if hasattr(job, 'id'):
+                        error_details.append(f"job_id={job.id}")
+                    if hasattr(job, 'node'):
+                        error_details.append(f"node={job.node}")
+                    if hasattr(job, 'start_time'):
+                        error_details.append(f"start_time={job.start_time}")
+                    if hasattr(job, 'end_time'):
+                        error_details.append(f"end_time={job.end_time}")
                     
                     error_msg = f"[COLLECT] {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - job retourné None (timeout ou erreur)"
                     if error_details:
@@ -564,7 +573,7 @@ class DistributedCollector:
                         end_time_ms,
                         self.redis_host,
                         self.redis_port,
-                        self.influx_host,  # InfluxDB sur node8.lan
+                        self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
                         timeout=30
@@ -593,10 +602,24 @@ class DistributedCollector:
                 elapsed = time.time() - start_time
                 if result is None:
                     # Vérifier le statut et l'exception du job pour comprendre pourquoi
+                    error_details = []
                     if hasattr(job, 'status'):
-                        logger.warning(f"[SYNC] {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - job retourné None (timeout ou erreur) - statut: {job.status}")
+                        status_str = str(job.status) if job.status else None
+                        if status_str:
+                            error_details.append(f"statut={status_str}")
                     if hasattr(job, 'exception'):
-                        logger.warning(f"[SYNC] {index+1}/{len(jobs)}: exception du job: {job.exception}")
+                        exception_str = str(job.exception) if job.exception else None
+                        if exception_str:
+                            error_details.append(f"exception={exception_str}")
+                    if hasattr(job, 'id'):
+                        error_details.append(f"job_id={job.id}")
+                    if hasattr(job, 'node'):
+                        error_details.append(f"node={job.node}")
+                    
+                    error_msg = f"[SYNC] {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - job retourné None (timeout ou erreur)"
+                    if error_details:
+                        error_msg += f" - {'; '.join(error_details)}"
+                    logger.warning(error_msg)
                     result_list[index] = {'success': False, 'error': 'Job returned None'}
                 else:
                     logger.info(f"[SYNC] Terminé {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - success={result.get('success', False)}")
@@ -698,7 +721,7 @@ class DistributedCollector:
                         timeframe,
                         self.redis_host,
                         self.redis_port,
-                        self.influx_host,  # InfluxDB sur node8.lan
+                        self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
                         timeout=10
@@ -717,12 +740,24 @@ class DistributedCollector:
                 result = job()
                 if result is None:
                     # Vérifier le statut et l'exception du job
-                    status_info = ""
+                    error_details = []
                     if hasattr(job, 'status'):
-                        status_info = f" - statut: {job.status}"
+                        status_str = str(job.status) if job.status else None
+                        if status_str:
+                            error_details.append(f"statut={status_str}")
                     if hasattr(job, 'exception'):
-                        status_info += f" - exception: {job.exception}"
-                    logger.error(f"✗ Bougie {exchange_id}/{symbol}/{tf}: job retourné None (timeout ou erreur sur {node_ip}){status_info}")
+                        exception_str = str(job.exception) if job.exception else None
+                        if exception_str:
+                            error_details.append(f"exception={exception_str}")
+                    if hasattr(job, 'id'):
+                        error_details.append(f"job_id={job.id}")
+                    if hasattr(job, 'node'):
+                        error_details.append(f"node={job.node}")
+                    
+                    error_msg = f"✗ Bougie {exchange_id}/{symbol}/{tf}: job retourné None (timeout ou erreur sur {node_ip})"
+                    if error_details:
+                        error_msg += f" - {'; '.join(error_details)}"
+                    logger.error(error_msg)
                     results.append({'success': False, 'error': 'Job returned None'})
                 elif result.get('success'):
                     logger.debug(f"✓ Bougie {exchange_id}/{symbol}/{tf} créée (node: {node_ip})")
@@ -778,7 +813,7 @@ class DistributedCollector:
                         indicator_type,
                         timeframe,
                         lookback,
-                        self.influx_host,  # InfluxDB sur node8.lan
+                        self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
                         timeout=60
@@ -797,12 +832,24 @@ class DistributedCollector:
                 result = job()
                 if result is None:
                     # Vérifier le statut et l'exception du job
-                    status_info = ""
+                    error_details = []
                     if hasattr(job, 'status'):
-                        status_info = f" - statut: {job.status}"
+                        status_str = str(job.status) if job.status else None
+                        if status_str:
+                            error_details.append(f"statut={status_str}")
                     if hasattr(job, 'exception'):
-                        status_info += f" - exception: {job.exception}"
-                    logger.error(f"✗ {exchange_id}/{symbol}/{indicator}: job retourné None (timeout ou erreur sur {node_ip}){status_info}")
+                        exception_str = str(job.exception) if job.exception else None
+                        if exception_str:
+                            error_details.append(f"exception={exception_str}")
+                    if hasattr(job, 'id'):
+                        error_details.append(f"job_id={job.id}")
+                    if hasattr(job, 'node'):
+                        error_details.append(f"node={job.node}")
+                    
+                    error_msg = f"✗ {exchange_id}/{symbol}/{indicator}: job retourné None (timeout ou erreur sur {node_ip})"
+                    if error_details:
+                        error_msg += f" - {'; '.join(error_details)}"
+                    logger.error(error_msg)
                 elif result.get('success'):
                     signal = result.get('signal', 'HOLD')
                     if symbol not in signals:
