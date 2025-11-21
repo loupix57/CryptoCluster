@@ -8,6 +8,7 @@ from crypto_metadata.core.base_provider import BaseProvider
 from crypto_metadata.providers.coingecko_provider import CoinGeckoProvider
 from crypto_metadata.providers.etherscan_provider import EtherscanProvider
 from crypto_metadata.providers.patent_provider import PatentProvider
+from crypto_metadata.providers.relationships_provider import RelationshipsProvider
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,7 @@ class MetadataFactory:
         "coingecko": CoinGeckoProvider,
         "etherscan": EtherscanProvider,
         "patent": PatentProvider,
+        "relationships": RelationshipsProvider,
     }
     
     @classmethod

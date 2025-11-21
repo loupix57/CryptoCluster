@@ -92,10 +92,10 @@ class CoinGeckoProvider(BaseProvider):
                 "price_change_24h": data.get("market_data", {}).get("price_change_percentage_24h"),
                 
                 # Informations générales
-                "description": data.get("description", {}).get("en", ""),
-                "homepage": data.get("links", {}).get("homepage", [None])[0],
-                "blockchain_site": data.get("links", {}).get("blockchain_site", []),
-                "official_forum": data.get("links", {}).get("official_forum_url", []),
+                "description": data.get("description", {}).get("en", "") if isinstance(data.get("description"), dict) else "",
+                "homepage": (data.get("links", {}).get("homepage") or [None])[0] if isinstance(data.get("links", {}).get("homepage"), list) else data.get("links", {}).get("homepage"),
+                "blockchain_site": data.get("links", {}).get("blockchain_site", []) if isinstance(data.get("links", {}).get("blockchain_site"), list) else [],
+                "official_forum": data.get("links", {}).get("official_forum_url", []) if isinstance(data.get("links", {}).get("official_forum_url"), list) else [],
                 
                 # Dates
                 "genesis_date": data.get("genesis_date"),
@@ -111,7 +111,7 @@ class CoinGeckoProvider(BaseProvider):
                 
                 # Réseaux sociaux
                 "twitter_handle": data.get("links", {}).get("twitter_screen_name"),
-                "github_repo": data.get("links", {}).get("repos_url", {}).get("github", [None])[0] if data.get("links", {}).get("repos_url") else None,
+                "github_repo": None,
                 
                 # Contrats blockchain (si disponible)
                 "platforms": data.get("platforms", {}),

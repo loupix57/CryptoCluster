@@ -141,6 +141,20 @@ class MetadataService:
             merged["patents"] = patent_data.get("patents", [])
             merged["patent_count"] = patent_data.get("patent_count", 0)
         
+        # Ajouter les relations entre cryptos
+        if "relationships" in sources:
+            rel_data = sources["relationships"]
+            merged["wrapped_tokens"] = rel_data.get("wrapped_tokens", [])
+            merged["bridges"] = rel_data.get("bridges", [])
+            merged["bridge_count"] = rel_data.get("bridge_count", 0)
+            merged["native_chain"] = rel_data.get("native_chain")
+            merged["related_tokens"] = rel_data.get("related_tokens", [])
+            merged["trading_pairs"] = rel_data.get("trading_pairs", [])
+            # Merger les plateformes (priorité aux données relationships si plus complètes)
+            rel_platforms = rel_data.get("platforms", {})
+            if rel_platforms:
+                merged["platforms"] = rel_platforms
+        
         # Conserver les données brutes par source
         merged["_raw_sources"] = sources
         # Conserver aussi sources pour compatibilité
