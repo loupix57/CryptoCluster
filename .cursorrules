@@ -29,3 +29,9 @@ Adapte ton langage pour que le style soit plus humain, moins formaté, et ne res
 - Pour les tests, s'assurer que l'environnement est activé avant d'exécuter pytest ou autres outils de test
 - Si conda n'est pas disponible, utiliser pip avec l'environnement virtuel approprié
 - Toujours vérifier que les dépendances sont installées dans le bon environnement
+
+# Règles Python
+
+- Ne PAS utiliser de typage (type hints) dans le code Python car le projet utilise Python 3.9
+- Ajouter des commentaires explicatifs dans le code pour améliorer la lisibilité et la compréhension
+- Les commentaires doivent expliquer le "pourquoi" et non seulement le "quoi" quand c'est pertinent
