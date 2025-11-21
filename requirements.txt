@@ -38,6 +38,10 @@ vaderSentiment~=3.3
 # Validation de données (pour crypto_metadata)
 pydantic~=2.0
 
+# Base de données (SQLAlchemy)
+sqlalchemy~=2.0
+alembic~=1.13  # Migrations de base de données
+
 # Tests
 pytest~=7.4
 pytest-mock~=3.12
