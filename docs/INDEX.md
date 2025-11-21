@@ -11,6 +11,7 @@ Navigation rapide vers tous les documents du projet.
 - **[architecture_ccxt.md](architecture_ccxt.md)** - Intégration CCXT et support multi-exchanges
 - **[architecture_dispy_stockage_distribue.md](architecture_dispy_stockage_distribue.md)** - Architecture distribuée avec Dispy
 - **[architecture_redis_influx_multi_pi.md](architecture_redis_influx_multi_pi.md)** - Architecture multi-Pi avec Redis et InfluxDB
+- **[crypto_metadata.md](crypto_metadata.md)** - Module de collecte de métadonnées crypto
 
 ## 📊 Stratégies de Trading
 
@@ -34,6 +35,12 @@ Voir [scripts/README.md](scripts/README.md) pour tous les guides.
 - **[verification_redis_timeseries.md](verification_redis_timeseries.md)** - Vérification de RedisTimeSeries
 - **[ccxt_integration.md](ccxt_integration.md)** - Guide d'intégration CCXT
 - **[README_CCXT.md](README_CCXT.md)** - Documentation CCXT
+
+## 📊 Modules
+
+- **[crypto_metadata.md](crypto_metadata.md)** - Module de collecte de métadonnées crypto (market cap, contrats, bridges, etc.)
+- **[../crypto_metadata/README.md](../crypto_metadata/README.md)** - Documentation rapide du module crypto_metadata
+- **[../crypto_metadata/ARCHITECTURE.md](../crypto_metadata/ARCHITECTURE.md)** - Architecture détaillée du module
 
 ## 🧪 Tests
 

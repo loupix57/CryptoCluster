@@ -147,6 +147,19 @@ CryptoCluster/
 │   ├── dispy_storage_workers.py   # Workers collecte/stockage
 │   ├── dispy_strategy_workers.py   # Workers stratégies
 │   └── ...
+├── crypto_metadata/     # Module de collecte de métadonnées crypto
+│   ├── core/            # Interfaces et services
+│   ├── providers/       # Providers de données (CoinGecko, Etherscan, etc.)
+│   ├── repository/      # Gestion du stockage
+│   └── examples/        # Exemples d'utilisation
+├── api/                 # API FastAPI
+│   ├── routers/         # Endpoints API
+│   ├── services/        # Services (Redis, InfluxDB)
+│   └── models/          # Modèles de données
+├── ai/                  # Module d'intelligence artificielle
+│   ├── ml/              # Machine Learning
+│   ├── nlp/             # Natural Language Processing
+│   └── anomaly/         # Détection d'anomalies
 ├── inventory/           # Configuration des nœuds
 │   ├── nodes.yaml      # Fichier YAML
 │   └── nodes.py        # Utilitaires de chargement
@@ -205,10 +218,35 @@ Astuce: un script unifié `scripts/dispy/manage_dispy.ps1` est fourni pour dépl
 - Toujours activer l'environnement conda `cryptocluster` avant de lancer les scripts Python.
 - Si un nœud est hors-ligne (ex: `node10.lan`), laisse-le de côté, le cluster fonctionne avec les autres.
 
+## Modules disponibles
+
+### Module Crypto Metadata
+
+Collecte de métadonnées sur les cryptomonnaies :
+- Market cap, prix, volume (CoinGecko)
+- Contrats blockchain Solidity (Etherscan)
+- Détection des liens entre cryptos (wrapped tokens, forks, bridges)
+- Brevets et propriété intellectuelle
+
+Voir `crypto_metadata/README.md` pour plus de détails.
+
+### Module API
+
+API REST et WebSocket pour exposer les données de trading.
+
+Voir `api/README.md` pour plus de détails.
+
+### Module AI
+
+Intelligence artificielle pour l'analyse des données crypto.
+
+Voir `ai/README.md` pour plus de détails.
+
 ## Prochaines étapes
 
 1. Ajouter plus d'exchanges (Coinbase, Kraken, etc.)
 2. Ajouter plus de cryptos
 3. Configurer les agrégations continues dans InfluxDB
 4. Développer plus de stratégies de trading
+5. Intégrer les métadonnées crypto dans l'API
 
