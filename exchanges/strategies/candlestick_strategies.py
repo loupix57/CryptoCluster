@@ -4,7 +4,6 @@ Stratégies basées sur les patterns de chandelles
 
 import pandas as pd
 import numpy as np
-from typing import Dict, List, Optional, Tuple
 from .base_strategy import BaseStrategy, Signal, Trade
 from .candlestick_patterns import CandlestickPatternDetector, Candlestick
 
@@ -12,12 +11,12 @@ from .candlestick_patterns import CandlestickPatternDetector, Candlestick
 class EngulfingStrategy(BaseStrategy):
     """Stratégie basée sur les patterns Engulfing."""
     
-    def __init__(self, params: Dict = None):
+    def __init__(self, params=None):
         super().__init__('EngulfingStrategy', params)
         self.detector = CandlestickPatternDetector()
         self.min_periods = 2
     
-    def generate_signal(self, df: pd.DataFrame, current_index: int) -> Optional[Signal]:
+    def generate_signal(self, df, current_index):
         if current_index < 1:
             return None
         
@@ -68,7 +67,7 @@ class EngulfingStrategy(BaseStrategy):
         
         return None
     
-    def backtest(self, df: pd.DataFrame, initial_capital: float = 10000.0) -> Tuple[List[Trade], pd.Series]:
+    def backtest(self, df, initial_capital=10000.0):
         capital = initial_capital
         position = None
         trades = []
@@ -110,12 +109,12 @@ class EngulfingStrategy(BaseStrategy):
 class HammerShootingStarStrategy(BaseStrategy):
     """Stratégie basée sur Hammer et Shooting Star."""
     
-    def __init__(self, params: Dict = None):
+    def __init__(self, params=None):
         super().__init__('HammerShootingStarStrategy', params)
         self.detector = CandlestickPatternDetector()
         self.min_periods = 1
     
-    def generate_signal(self, df: pd.DataFrame, current_index: int) -> Optional[Signal]:
+    def generate_signal(self, df, current_index):
         if not self.validate_data(df.iloc[:current_index+1], min_periods=1):
             return None
         
@@ -153,7 +152,7 @@ class HammerShootingStarStrategy(BaseStrategy):
         
         return None
     
-    def backtest(self, df: pd.DataFrame, initial_capital: float = 10000.0) -> Tuple[List[Trade], pd.Series]:
+    def backtest(self, df, initial_capital=10000.0):
         capital = initial_capital
         position = None
         trades = []
@@ -195,12 +194,12 @@ class HammerShootingStarStrategy(BaseStrategy):
 class ThreeSoldiersCrowsStrategy(BaseStrategy):
     """Stratégie basée sur Three White Soldiers et Three Black Crows."""
     
-    def __init__(self, params: Dict = None):
+    def __init__(self, params=None):
         super().__init__('ThreeSoldiersCrowsStrategy', params)
         self.detector = CandlestickPatternDetector()
         self.min_periods = 3
     
-    def generate_signal(self, df: pd.DataFrame, current_index: int) -> Optional[Signal]:
+    def generate_signal(self, df, current_index):
         if current_index < 2:
             return None
         
@@ -254,7 +253,7 @@ class ThreeSoldiersCrowsStrategy(BaseStrategy):
         
         return None
     
-    def backtest(self, df: pd.DataFrame, initial_capital: float = 10000.0) -> Tuple[List[Trade], pd.Series]:
+    def backtest(self, df, initial_capital=10000.0):
         capital = initial_capital
         position = None
         trades = []
@@ -296,7 +295,7 @@ class ThreeSoldiersCrowsStrategy(BaseStrategy):
 class CombinedCandlestickStrategy(BaseStrategy):
     """Stratégie combinant plusieurs patterns de chandelles."""
     
-    def __init__(self, params: Dict = None):
+    def __init__(self, params=None):
         super().__init__('CombinedCandlestickStrategy', params)
         self.detector = CandlestickPatternDetector()
         self.min_periods = 3
@@ -317,7 +316,7 @@ class CombinedCandlestickStrategy(BaseStrategy):
             'hanging_man': 0.6
         }
     
-    def generate_signal(self, df: pd.DataFrame, current_index: int) -> Optional[Signal]:
+    def generate_signal(self, df, current_index):
         if current_index < 1:
             return None
         
@@ -453,7 +452,7 @@ class CombinedCandlestickStrategy(BaseStrategy):
         
         return None
     
-    def backtest(self, df: pd.DataFrame, initial_capital: float = 10000.0) -> Tuple[List[Trade], pd.Series]:
+    def backtest(self, df, initial_capital=10000.0):
         capital = initial_capital
         position = None
         trades = []

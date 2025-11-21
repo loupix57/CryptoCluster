@@ -4,7 +4,6 @@ Utilise VADER (pas d'entraînement nécessaire)
 """
 
 import logging
-from typing import Any, Dict, List
 from .base_analyzer import BaseAnalyzer
 
 logger = logging.getLogger(__name__)
@@ -19,7 +18,7 @@ class SentimentAnalyzer(BaseAnalyzer):
     Raspberry Pi 3B+.
     """
     
-    def __init__(self, analyzer_name: str = 'sentiment_analyzer'):
+    def __init__(self, analyzer_name='sentiment_analyzer'):
         """
         Initialise l'analyseur de sentiment.
         
@@ -29,7 +28,7 @@ class SentimentAnalyzer(BaseAnalyzer):
         super().__init__(analyzer_name)
         self.analyzer = None
     
-    def initialize(self) -> bool:
+    def initialize(self):
         """
         Initialise l'analyseur VADER.
         
@@ -51,7 +50,7 @@ class SentimentAnalyzer(BaseAnalyzer):
             self.is_initialized = False
             return False
     
-    def analyze(self, text: str) -> Dict[str, Any]:
+    def analyze(self, text):
         """
         Analyse le sentiment d'un texte.
         
@@ -61,6 +60,7 @@ class SentimentAnalyzer(BaseAnalyzer):
         Returns:
             Dictionnaire avec les résultats de l'analyse
         """
+        # text: chaîne analysée, résultat: dict avec scores
         if not self.is_initialized or self.analyzer is None:
             raise RuntimeError("L'analyseur de sentiment n'est pas initialisé")
         
@@ -94,7 +94,7 @@ class SentimentAnalyzer(BaseAnalyzer):
                 'error': str(e)
             }
     
-    def analyze_batch(self, texts: List[str]) -> List[Dict[str, Any]]:
+    def analyze_batch(self, texts):
         """
         Analyse le sentiment de plusieurs textes en batch.
         
@@ -104,6 +104,7 @@ class SentimentAnalyzer(BaseAnalyzer):
         Returns:
             Liste de dictionnaires avec les résultats
         """
+        # texts: liste de chaînes
         if not self.is_initialized or self.analyzer is None:
             raise RuntimeError("L'analyseur de sentiment n'est pas initialisé")
         

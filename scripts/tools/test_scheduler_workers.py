@@ -19,7 +19,6 @@ import time
 import logging
 import socket
 import subprocess
-from typing import Dict, List, Tuple
 
 # Ajouter le répertoire racine au PYTHONPATH
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -47,7 +46,7 @@ logger = logging.getLogger(__name__)
 # WORKER DE TEST
 # ============================================================================
 
-def test_worker(node_id: str, test_data: dict) -> dict:
+def test_worker(node_id, test_data):
     """
     Worker de test qui retourne des infos sur le nœud qui l'exécute.
     
@@ -58,6 +57,7 @@ def test_worker(node_id: str, test_data: dict) -> dict:
     Returns:
         Dictionnaire avec les infos du nœud
     """
+    # node_id: chaîne, test_data: dict arbitraire, résultat: dict
     try:
         hostname = socket.gethostname()
         pid = os.getpid()
@@ -88,7 +88,7 @@ def test_worker(node_id: str, test_data: dict) -> dict:
 # FONCTIONS DE VÉRIFICATION
 # ============================================================================
 
-def check_scheduler_on_master(master_host: str) -> Tuple[bool, str]:
+def check_scheduler_on_master(master_host):
     """
     Vérifie que le scheduler tourne sur le master.
     
@@ -98,6 +98,7 @@ def check_scheduler_on_master(master_host: str) -> Tuple[bool, str]:
     Returns:
         Tuple (success, message)
     """
+    # master_host: chaîne, retourne (bool, message)
     logger.info(f"Vérification du scheduler sur {master_host}...")
     
     try:
@@ -133,7 +134,7 @@ def check_scheduler_on_master(master_host: str) -> Tuple[bool, str]:
         return False, f"Erreur lors de la vérification: {e}"
 
 
-def check_workers_status(workers: List[str], scheduler_ip: str = None) -> Dict[str, Tuple[bool, str]]:
+def check_workers_status(workers, scheduler_ip=None):
     """
     Vérifie le statut des workers.
     
@@ -144,6 +145,7 @@ def check_workers_status(workers: List[str], scheduler_ip: str = None) -> Dict[s
     Returns:
         Dictionnaire {hostname: (success, message)}
     """
+    # workers: liste de chaînes, scheduler_ip: chaîne optionnelle, résultat dict
     logger.info("Vérification du statut des workers...")
     
     results = {}
@@ -192,7 +194,7 @@ def check_workers_status(workers: List[str], scheduler_ip: str = None) -> Dict[s
 # FONCTIONS DE TEST
 # ============================================================================
 
-def test_scheduler_connection(master_host: str, workers: List[str]) -> Dict[str, any]:
+def test_scheduler_connection(master_host, workers):
     """
     Teste la connexion au scheduler et l'envoi de jobs.
     
@@ -203,6 +205,7 @@ def test_scheduler_connection(master_host: str, workers: List[str]) -> Dict[str,
     Returns:
         Dictionnaire avec les résultats
     """
+    # master_host: chaîne, workers: liste de chaînes, retourne un dict de stats
     logger.info("=" * 60)
     logger.info("Test de connexion au scheduler")
     logger.info("=" * 60)

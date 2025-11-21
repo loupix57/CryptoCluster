@@ -5,7 +5,6 @@ Pattern Strategy pour interchanger différents détecteurs
 
 from abc import ABC, abstractmethod
 import logging
-from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ class AnomalyDetector(ABC):
     Utilise le pattern Strategy pour permettre d'interchanger différents détecteurs.
     """
     
-    def __init__(self, detector_name: str):
+    def __init__(self, detector_name):
         """
         Initialise un détecteur d'anomalies.
         
@@ -29,17 +28,18 @@ class AnomalyDetector(ABC):
         self.is_initialized = False
     
     @abstractmethod
-    def initialize(self) -> bool:
+    def initialize(self):
         """
         Initialise le détecteur (charge les modèles, etc.).
         
         Returns:
             True si l'initialisation réussit, False sinon
         """
+        # Doit retourner un booléen
         pass
     
     @abstractmethod
-    def detect(self, value: float, context: Dict[str, Any] = None) -> Dict[str, Any]:
+    def detect(self, value, context=None):
         """
         Détecte si une valeur est une anomalie.
         
@@ -50,10 +50,11 @@ class AnomalyDetector(ABC):
         Returns:
             Dictionnaire avec les résultats de la détection
         """
+        # value: float, context: dict optionnel
         pass
     
     @abstractmethod
-    def detect_batch(self, values: List[float], context: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+    def detect_batch(self, values, context=None):
         """
         Détecte les anomalies dans une liste de valeurs.
         
@@ -64,5 +65,6 @@ class AnomalyDetector(ABC):
         Returns:
             Liste de dictionnaires avec les résultats
         """
+        # values: liste de floats, context: dict optionnel
         pass
 

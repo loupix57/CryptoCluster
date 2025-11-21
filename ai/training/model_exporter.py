@@ -6,7 +6,6 @@ import logging
 import joblib
 import pickle
 from pathlib import Path
-from typing import Optional, Dict, Any
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +18,7 @@ class ModelExporter:
     """
     
     @staticmethod
-    def export_model(model: Any, model_path: str, metadata: Optional[Dict[str, Any]] = None) -> bool:
+    def export_model(model, model_path, metadata=None):
         """
         Exporte un modèle pour Raspberry Pi.
         
@@ -31,6 +30,7 @@ class ModelExporter:
         Returns:
             True si l'export réussit, False sinon
         """
+        # model: instance sklearn, model_path: chaîne, metadata: dict optionnel
         try:
             model_path_obj = Path(model_path)
             model_path_obj.parent.mkdir(parents=True, exist_ok=True)
@@ -60,7 +60,7 @@ class ModelExporter:
             return False
     
     @staticmethod
-    def optimize_model_size(model: Any, X_train: Any, y_train: Any) -> Any:
+    def optimize_model_size(model, X_train, y_train):
         """
         Optimise un modèle pour réduire sa taille.
         
@@ -72,6 +72,7 @@ class ModelExporter:
         Returns:
             Modèle optimisé
         """
+        # model: instance sklearn, X_train/y_train: données d'entraînement
         try:
             # Réduire le nombre d'arbres si possible
             if hasattr(model, 'n_estimators'):

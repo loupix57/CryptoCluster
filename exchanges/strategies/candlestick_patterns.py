@@ -5,18 +5,16 @@ Patterns supportés: Doji, Hammer, Engulfing, Shooting Star, etc.
 
 import pandas as pd
 import numpy as np
-from typing import Dict, Optional, Tuple
-from dataclasses import dataclass
 
 
-@dataclass
 class Candlestick:
     """Représente une chandelle avec ses caractéristiques."""
-    open: float
-    high: float
-    low: float
-    close: float
-    volume: float = 0.0
+    def __init__(self, open, high, low, close, volume=0.0):
+        self.open = open
+        self.high = high
+        self.low = low
+        self.close = close
+        self.volume = volume
     
     @property
     def body(self) -> float:
@@ -60,7 +58,7 @@ class CandlestickPatternDetector:
     """Détecte les patterns de chandelles."""
     
     @staticmethod
-    def detect_doji(candle: Candlestick, threshold: float = 0.1) -> bool:
+    def detect_doji(candle, threshold=0.1):
         """
         Détecte un Doji (indécision).
         
@@ -71,7 +69,7 @@ class CandlestickPatternDetector:
         return candle.body_percent < threshold
     
     @staticmethod
-    def detect_hammer(candle: Candlestick, shadow_ratio: float = 2.0) -> bool:
+    def detect_hammer(candle, shadow_ratio=2.0):
         """
         Détecte un Hammer (marteau) - signal haussier.
         
@@ -90,7 +88,7 @@ class CandlestickPatternDetector:
         return has_long_lower_shadow and has_small_upper_shadow and body_in_upper_half
     
     @staticmethod
-    def detect_shooting_star(candle: Candlestick, shadow_ratio: float = 2.0) -> bool:
+    def detect_shooting_star(candle, shadow_ratio=2.0):
         """
         Détecte un Shooting Star (étoile filante) - signal baissier.
         
@@ -109,7 +107,7 @@ class CandlestickPatternDetector:
         return has_long_upper_shadow and has_small_lower_shadow and body_in_lower_half
     
     @staticmethod
-    def detect_engulfing(prev_candle: Candlestick, curr_candle: Candlestick) -> Optional[str]:
+    def detect_engulfing(prev_candle, curr_candle):
         """
         Détecte un pattern Engulfing (engloutissement).
         
@@ -129,7 +127,7 @@ class CandlestickPatternDetector:
         return None
     
     @staticmethod
-    def detect_three_white_soldiers(candles: list) -> bool:
+    def detect_three_white_soldiers(candles):
         """
         Détecte Three White Soldiers (trois soldats blancs) - signal haussier.
         
@@ -147,7 +145,7 @@ class CandlestickPatternDetector:
         return True
     
     @staticmethod
-    def detect_three_black_crows(candles: list) -> bool:
+    def detect_three_black_crows(candles):
         """
         Détecte Three Black Crows (trois corbeaux noirs) - signal baissier.
         
@@ -165,7 +163,7 @@ class CandlestickPatternDetector:
         return True
     
     @staticmethod
-    def detect_marubozu(candle: Candlestick, shadow_threshold: float = 0.05) -> Optional[str]:
+    def detect_marubozu(candle, shadow_threshold=0.05):
         """
         Détecte un Marubozu (chandelle sans ombres).
         
@@ -189,7 +187,7 @@ class CandlestickPatternDetector:
         return None
     
     @staticmethod
-    def detect_spinning_top(candle: Candlestick) -> bool:
+    def detect_spinning_top(candle):
         """
         Détecte un Spinning Top (toupie) - indécision.
         
@@ -209,7 +207,7 @@ class CandlestickPatternDetector:
                 lower_shadow_percent > 30)
     
     @staticmethod
-    def detect_hanging_man(candle: Candlestick, prev_candle: Candlestick) -> bool:
+    def detect_hanging_man(candle, prev_candle):
         """
         Détecte un Hanging Man (pendu) - signal baissier après une tendance haussière.
         
@@ -229,7 +227,7 @@ class CandlestickPatternDetector:
         return has_long_lower_shadow and has_small_upper_shadow and body_small
     
     @staticmethod
-    def detect_inverted_hammer(candle: Candlestick) -> bool:
+    def detect_inverted_hammer(candle):
         """
         Détecte un Inverted Hammer (marteau inversé) - signal haussier potentiel.
         
@@ -248,7 +246,7 @@ class CandlestickPatternDetector:
         return has_long_upper_shadow and has_small_lower_shadow and body_small
     
     @staticmethod
-    def detect_all_patterns(df: pd.DataFrame) -> pd.DataFrame:
+    def detect_all_patterns(df):
         """
         Détecte tous les patterns dans un DataFrame de chandelles.
         
@@ -258,6 +256,7 @@ class CandlestickPatternDetector:
         Returns:
             DataFrame avec colonnes supplémentaires pour chaque pattern détecté
         """
+        # df: pandas.DataFrame contenant au minimum open/high/low/close/volume
         detector = CandlestickPatternDetector()
         patterns_df = df.copy()
         

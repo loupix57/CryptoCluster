@@ -3,34 +3,35 @@ Classe de base pour les stratégies de trading (Strategy Pattern)
 """
 
 from abc import ABC, abstractmethod
-from typing import Dict, List, Optional, Tuple
 import pandas as pd
-from dataclasses import dataclass
 
 
-@dataclass
 class Signal:
     """Représente un signal de trading."""
-    symbol: str
-    exchange_id: str
-    signal_type: str  # 'BUY', 'SELL', 'HOLD'
-    strength: float  # 0.0 à 1.0 (force du signal)
-    price: float
-    timestamp: pd.Timestamp
-    reason: str  # Raison du signal
-    metadata: Dict = None  # Informations supplémentaires
+    def __init__(self, symbol, exchange_id, signal_type,
+                 strength, price, timestamp, reason, metadata=None):
+        # symbol/exchange_id/signal_type: chaînes, strength: float [0,1]
+        self.symbol = symbol
+        self.exchange_id = exchange_id
+        self.signal_type = signal_type  # 'BUY', 'SELL', 'HOLD'
+        self.strength = strength
+        self.price = price
+        self.timestamp = timestamp
+        self.reason = reason
+        self.metadata = metadata or {}
 
 
-@dataclass
 class Trade:
     """Représente un trade exécuté."""
-    entry_time: pd.Timestamp
-    exit_time: pd.Timestamp
-    entry_price: float
-    exit_price: float
-    amount: float
-    pnl: float
-    pnl_percent: float
+    def __init__(self, entry_time, exit_time, entry_price,
+                 exit_price, amount, pnl, pnl_percent):
+        self.entry_time = entry_time
+        self.exit_time = exit_time
+        self.entry_price = entry_price
+        self.exit_price = exit_price
+        self.amount = amount
+        self.pnl = pnl
+        self.pnl_percent = pnl_percent
 
 
 class BaseStrategy(ABC):
@@ -42,7 +43,7 @@ class BaseStrategy(ABC):
     - backtest(): Exécute un backtest de la stratégie
     """
     
-    def __init__(self, name: str, params: Dict = None):
+    def __init__(self, name, params=None):
         """
         Initialise la stratégie.
         
@@ -55,7 +56,7 @@ class BaseStrategy(ABC):
         self.min_periods = self.params.get('min_periods', 1)  # Nombre minimum de périodes nécessaires
     
     @abstractmethod
-    def generate_signal(self, df: pd.DataFrame, current_index: int) -> Optional[Signal]:
+    def generate_signal(self, df, current_index):
         """
         Génère un signal de trading basé sur les données.
         
@@ -66,10 +67,11 @@ class BaseStrategy(ABC):
         Returns:
             Signal ou None si aucun signal
         """
+        # df: DataFrame, current_index: int
         pass
     
     @abstractmethod
-    def backtest(self, df: pd.DataFrame, initial_capital: float = 10000.0) -> Tuple[List[Trade], pd.Series]:
+    def backtest(self, df, initial_capital=10000.0):
         """
         Exécute un backtest de la stratégie.
         
@@ -80,9 +82,10 @@ class BaseStrategy(ABC):
         Returns:
             Tuple (liste de trades, série de l'equity curve)
         """
+        # df: DataFrame, initial_capital: float
         pass
     
-    def validate_data(self, df: pd.DataFrame, min_periods: int = None) -> bool:
+    def validate_data(self, df, min_periods=None):
         """
         Valide que les données sont suffisantes pour la stratégie.
         
@@ -93,6 +96,7 @@ class BaseStrategy(ABC):
         Returns:
             True si les données sont valides
         """
+        # df: DataFrame, min_periods: int optionnel
         required_columns = ['open', 'high', 'low', 'close']
         if not all(col in df.columns for col in required_columns):
             return False
@@ -100,7 +104,7 @@ class BaseStrategy(ABC):
         min_p = min_periods or self.min_periods
         return len(df) >= min_p
     
-    def get_required_columns(self) -> List[str]:
+    def get_required_columns(self):
         """
         Retourne les colonnes requises pour cette stratégie.
         
@@ -109,9 +113,9 @@ class BaseStrategy(ABC):
         """
         return ['open', 'high', 'low', 'close']
     
-    def __str__(self) -> str:
+    def __str__(self):
         return f"{self.name}({self.params})"
     
-    def __repr__(self) -> str:
+    def __repr__(self):
         return self.__str__()
 

@@ -5,7 +5,6 @@ Utilise Z-score et IQR (Interquartile Range)
 
 import logging
 import statistics
-from typing import Any, Dict, List, Optional
 from .base_detector import AnomalyDetector
 
 logger = logging.getLogger(__name__)
@@ -22,7 +21,7 @@ class StatisticalDetector(AnomalyDetector):
     Léger et efficace pour Raspberry Pi 3B+.
     """
     
-    def __init__(self, detector_name: str = 'statistical_detector', z_threshold: float = 3.0):
+    def __init__(self, detector_name='statistical_detector', z_threshold=3.0):
         """
         Initialise le détecteur statistique.
         
@@ -32,10 +31,10 @@ class StatisticalDetector(AnomalyDetector):
         """
         super().__init__(detector_name)
         self.z_threshold = z_threshold
-        self.history: List[float] = []
+        self.history = []
         self.max_history_size = 1000  # Limiter l'historique pour économiser la mémoire
     
-    def initialize(self) -> bool:
+    def initialize(self):
         """
         Initialise le détecteur statistique.
         
@@ -46,20 +45,21 @@ class StatisticalDetector(AnomalyDetector):
         logger.info("Détecteur statistique initialisé")
         return True
     
-    def update_history(self, value: float):
+    def update_history(self, value):
         """
         Met à jour l'historique avec une nouvelle valeur.
         
         Args:
             value: Nouvelle valeur à ajouter à l'historique
         """
+        # value: float
         self.history.append(value)
         
         # Limiter la taille de l'historique
         if len(self.history) > self.max_history_size:
             self.history = self.history[-self.max_history_size:]
     
-    def detect(self, value: float, context: Dict[str, Any] = None) -> Dict[str, Any]:
+    def detect(self, value, context=None):
         """
         Détecte si une valeur est une anomalie.
         
@@ -70,6 +70,7 @@ class StatisticalDetector(AnomalyDetector):
         Returns:
             Dictionnaire avec les résultats de la détection
         """
+        # value: float à analyser, context: dict optionnel
         if not self.is_initialized:
             raise RuntimeError("Le détecteur n'est pas initialisé")
         
@@ -130,7 +131,7 @@ class StatisticalDetector(AnomalyDetector):
                 'error': str(e)
             }
     
-    def detect_batch(self, values: List[float], context: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+    def detect_batch(self, values, context=None):
         """
         Détecte les anomalies dans une liste de valeurs.
         
@@ -141,6 +142,7 @@ class StatisticalDetector(AnomalyDetector):
         Returns:
             Liste de dictionnaires avec les résultats
         """
+        # values: liste de floats
         results = []
         for value in values:
             result = self.detect(value, context)

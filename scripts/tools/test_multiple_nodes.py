@@ -16,7 +16,6 @@ import time
 import logging
 import socket
 import argparse
-from typing import Dict, List
 
 # Ajouter le répertoire racine au PYTHONPATH
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -44,7 +43,7 @@ logger = logging.getLogger(__name__)
 # WORKER DE TEST
 # ============================================================================
 
-def test_worker(job_id: int, test_data: dict) -> dict:
+def test_worker(job_id, test_data):
     """
     Worker de test qui retourne des infos sur le nœud qui l'exécute.
     
@@ -88,7 +87,7 @@ def test_worker(job_id: int, test_data: dict) -> dict:
 # FONCTION DE TEST
 # ============================================================================
 
-def test_multiple_nodes(workers: List[str], num_jobs: int = 10, master_host: str = None):
+def test_multiple_nodes(workers, num_jobs=10, master_host=None):
     """
     Teste la distribution des jobs sur plusieurs nœuds.
     
@@ -97,6 +96,7 @@ def test_multiple_nodes(workers: List[str], num_jobs: int = 10, master_host: str
         num_jobs: Nombre de jobs à envoyer
         master_host: Hostname du master (si None, lit depuis nodes.yaml)
     """
+    # workers: liste de chaînes, num_jobs: entier, master_host: chaîne optionnelle
     if master_host is None:
         master_host = get_master()
     

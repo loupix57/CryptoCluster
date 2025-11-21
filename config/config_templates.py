@@ -1,6 +1,5 @@
-from typing import List
-
-DEFAULT_WORKERS: List[str] = [
+# DEFAULT_WORKERS contient les hostnames des noeuds workers
+DEFAULT_WORKERS = [
     "node6.lan",
     "node7.lan",
     "node9.lan",

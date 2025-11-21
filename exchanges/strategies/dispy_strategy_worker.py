@@ -5,7 +5,6 @@ Worker Dispy pour exécuter des stratégies avec la nouvelle architecture
 import logging
 import pandas as pd
 from influxdb import InfluxDBClient
-from typing import Dict, Optional
 from .strategy_factory import StrategyFactory
 from .base_strategy import Signal
 
@@ -13,16 +12,16 @@ logger = logging.getLogger(__name__)
 
 
 def execute_strategy_worker(
-    exchange_id: str,
-    symbol: str,
-    strategy_name: str,
-    timeframe: str = '1m',
-    lookback: int = 100,
-    influx_host: str = 'localhost',
-    influx_port: int = 8086,
-    influx_database: str = 'crypto',
-    strategy_params: Dict = None
-) -> Dict:
+    exchange_id,
+    symbol,
+    strategy_name,
+    timeframe='1m',
+    lookback=100,
+    influx_host='localhost',
+    influx_port=8086,
+    influx_database='crypto',
+    strategy_params=None
+):
     """
     Worker pour exécuter une stratégie avec la nouvelle architecture.
     
@@ -151,18 +150,18 @@ def execute_strategy_worker(
 
 
 def backtest_strategy_worker(
-    exchange_id: str,
-    symbol: str,
-    strategy_name: str,
-    start_date: str,
-    end_date: str,
-    timeframe: str = '1h',
-    initial_capital: float = 10000.0,
-    influx_host: str = 'localhost',
-    influx_port: int = 8086,
-    influx_database: str = 'crypto',
-    strategy_params: Dict = None
-) -> Dict:
+    exchange_id,
+    symbol,
+    strategy_name,
+    start_date,
+    end_date,
+    timeframe='1h',
+    initial_capital=10000.0,
+    influx_host='localhost',
+    influx_port=8086,
+    influx_database='crypto',
+    strategy_params=None
+):
     """
     Worker pour exécuter un backtest de stratégie.
     

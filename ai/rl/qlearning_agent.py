@@ -5,7 +5,6 @@ Pas de réseau de neurones, juste une table Q
 
 import logging
 import random
-from typing import Any, Dict, List, Optional
 from .base_agent import RLAgent
 
 logger = logging.getLogger(__name__)
@@ -19,10 +18,10 @@ class QLearningAgent(RLAgent):
     Adapté pour Raspberry Pi 3B+ car très léger en mémoire.
     """
     
-    def __init__(self, agent_name: str = 'qlearning_agent', 
-                 learning_rate: float = 0.1,
-                 discount_factor: float = 0.95,
-                 epsilon: float = 0.1):
+    def __init__(self, agent_name='qlearning_agent', 
+                 learning_rate=0.1,
+                 discount_factor=0.95,
+                 epsilon=0.1):
         """
         Initialise l'agent Q-Learning.
         
@@ -36,9 +35,9 @@ class QLearningAgent(RLAgent):
         self.learning_rate = learning_rate
         self.discount_factor = discount_factor
         self.epsilon = epsilon
-        self.q_table: Dict[str, Dict[str, float]] = {}  # Q[state][action] = value
+        self.q_table = {}  # dict: clé état -> dict action/valeur
     
-    def initialize(self) -> bool:
+    def initialize(self):
         """
         Initialise l'agent Q-Learning.
         
@@ -49,7 +48,7 @@ class QLearningAgent(RLAgent):
         logger.info("Agent Q-Learning initialisé")
         return True
     
-    def _state_to_key(self, state: Any) -> str:
+    def _state_to_key(self, state):
         """
         Convertit un état en clé pour la table Q.
         
@@ -59,6 +58,7 @@ class QLearningAgent(RLAgent):
         Returns:
             Clé de l'état (string)
         """
+        # state: valeur quelconque, on retourne une chaîne
         if isinstance(state, (list, tuple)):
             # Arrondir les valeurs pour réduire l'espace d'états
             rounded_state = [round(v, 2) for v in state]
@@ -66,7 +66,7 @@ class QLearningAgent(RLAgent):
         else:
             return str(state)
     
-    def select_action(self, state: Any) -> Any:
+    def select_action(self, state):
         """
         Sélectionne une action selon l'état actuel (epsilon-greedy).
         
@@ -76,6 +76,7 @@ class QLearningAgent(RLAgent):
         Returns:
             Action à effectuer
         """
+        # state: observation actuelle, résultat: action (chaine)
         if not self.is_initialized:
             raise RuntimeError("L'agent n'est pas initialisé")
         
@@ -96,7 +97,7 @@ class QLearningAgent(RLAgent):
             actions = ['buy', 'sell', 'hold']
             return random.choice(actions)
     
-    def update(self, state: Any, action: Any, reward: float, next_state: Any, done: bool):
+    def update(self, state, action, reward, next_state, done):
         """
         Met à jour l'agent avec une nouvelle expérience (formule Q-Learning).
         
@@ -107,6 +108,7 @@ class QLearningAgent(RLAgent):
             next_state: État suivant
             done: True si l'épisode est terminé
         """
+        # reward: float, done: bool
         if not self.is_initialized:
             raise RuntimeError("L'agent n'est pas initialisé")
         
@@ -136,7 +138,7 @@ class QLearningAgent(RLAgent):
         current_q = self.q_table[state_key][action_str]
         self.q_table[state_key][action_str] = current_q + self.learning_rate * (q_target - current_q)
     
-    def get_q_value(self, state: Any, action: Any) -> float:
+    def get_q_value(self, state, action):
         """
         Récupère la valeur Q pour un état et une action.
         
@@ -147,6 +149,7 @@ class QLearningAgent(RLAgent):
         Returns:
             Valeur Q
         """
+        # state/action convertis en chaînes pour indexer la table
         state_key = self._state_to_key(state)
         action_str = str(action)
         
