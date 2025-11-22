@@ -346,6 +346,10 @@ class DispyExchangeClient:
             if timeout is not None and hasattr(job, '__dict__'):
                 job._timeout = timeout
             
+            # Log du job soumis (niveau debug pour ne pas polluer les logs)
+            if job and hasattr(job, 'node'):
+                logger.debug(f"Job soumis: {worker_func.__name__} → {job.node}")
+            
             return job
             
         except Exception as e:
@@ -383,12 +387,25 @@ class DispyExchangeClient:
             }
         
         # Récupérer le statut des nœuds
-        # cluster.status() retourne un dictionnaire avec les infos de chaque nœud
-        nodes_status = self.cluster.status()
+        # cluster.status() retourne un objet ClusterStatus avec un attribut nodes (liste)
+        cluster_status_obj = self.cluster.status()
+        
+        # Extraire les informations des nœuds
+        nodes_list = []
+        if hasattr(cluster_status_obj, 'nodes') and cluster_status_obj.nodes:
+            for node_obj in cluster_status_obj.nodes:
+                node_info = {
+                    'name': getattr(node_obj, 'name', 'Unknown'),
+                    'ip_addr': getattr(node_obj, 'ip_addr', 'Unknown'),
+                    'port': getattr(node_obj, 'port', 'Unknown'),
+                    'avail_cpus': getattr(node_obj, 'avail_cpus', 'Unknown'),
+                    'status': getattr(node_obj, 'status', 'Unknown')
+                }
+                nodes_list.append(node_info)
         
         return {
             'status': 'running',
-            'nodes': nodes_status,  # Détails de chaque nœud
-            'num_nodes': len(nodes_status)  # Nombre de nœuds connectés
+            'nodes': nodes_list,  # Liste des infos de chaque nœud
+            'num_nodes': len(nodes_list)  # Nombre de nœuds connectés
         }
 

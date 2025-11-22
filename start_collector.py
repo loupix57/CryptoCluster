@@ -96,7 +96,8 @@ Exemples:
     print("=" * 60)
     
     # Créer le collector avec les valeurs par défaut
-    collector = DistributedCollector()
+    # Passer only_candles=True si on est en mode --only-candles pour mettre calculate_candles_worker en fonction principale
+    collector = DistributedCollector(only_candles=args.only_candles)
     
     import signal
     import threading

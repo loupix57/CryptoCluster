@@ -961,25 +961,52 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
             '1d': 86400
         }.get(timeframe, 60)
         
-        # Connexion RedisTimeSeries distant
-        r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
+        # Connexion RedisTimeSeries distant avec timeouts pour éviter les blocages
+        r = redis.Redis(
+            host=redis_host, 
+            port=redis_port, 
+            decode_responses=True,
+            socket_connect_timeout=3,  # 3 secondes pour se connecter
+            socket_timeout=5  # 5 secondes pour les opérations
+        )
         
-        # Connexion InfluxDB local
-        influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
+        # Connexion InfluxDB local avec timeout
+        influx = InfluxDBClient(
+            host=influx_host, 
+            port=influx_port, 
+            database=influx_database,
+            timeout=5  # 5 secondes timeout
+        )
         
         # Fenêtre de temps (dernière période)
         end_time_ms = int(time.time() * 1000)
         start_time_ms = end_time_ms - (timeframe_seconds * 1000)
         
         # Récupérer les ticks depuis RedisTimeSeries (TS.RANGE)
+        # Utiliser un pipeline Redis pour exécuter les 2 requêtes en parallèle (plus rapide)
         series_price = f"tick:{exchange_id}:{symbol}:price"
         series_volume = f"tick:{exchange_id}:{symbol}:volume"
         
+        # Pipeline pour exécuter les 2 requêtes en une seule fois (réduit la latence réseau)
+        pipe = r.pipeline()
+        pipe.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
+        pipe.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
+        results = pipe.execute()
+        
         # TS.RANGE retourne une liste de tuples [(timestamp, value), ...]
-        price_data = r.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
-        volume_data = r.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
+        price_data = results[0] if results[0] else []
+        volume_data = results[1] if len(results) > 1 and results[1] else []
         
         if not price_data:
+            # Fermer les connexions avant de retourner
+            try:
+                r.close()
+            except:
+                pass
+            try:
+                influx.close()
+            except:
+                pass
             return {
                 'success': True,
                 'exchange_id': exchange_id,
@@ -993,6 +1020,15 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
         volumes = [float(vol) for _, vol in volume_data] if volume_data else []
         
         if not prices:
+            # Fermer les connexions avant de retourner
+            try:
+                r.close()
+            except:
+                pass
+            try:
+                influx.close()
+            except:
+                pass
             return {
                 'success': True,
                 'candles_created': 0
@@ -1028,6 +1064,16 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
         # Écrire dans InfluxDB local
         influx.write_points([candle_point])
         
+        # Fermer les connexions proprement pour libérer les ressources
+        try:
+            r.close()
+        except:
+            pass
+        try:
+            influx.close()
+        except:
+            pass
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
@@ -1045,6 +1091,17 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
         
     except Exception as e:
         logger.error(f"Erreur calculate_candles_worker {exchange_id}/{symbol}: {e}", exc_info=True)
+        # Fermer les connexions même en cas d'erreur
+        try:
+            if 'r' in locals():
+                r.close()
+        except:
+            pass
+        try:
+            if 'influx' in locals():
+                influx.close()
+        except:
+            pass
         return {
             'success': False,
             'exchange_id': exchange_id,
