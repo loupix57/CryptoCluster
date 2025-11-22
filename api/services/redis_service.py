@@ -39,8 +39,8 @@ class RedisService:
         """
         try:
             key = f"tick:{exchange_id}:{symbol}:price"
-            # Récupérer la dernière valeur
-            result = self.client.ts().get(key)
+            # Récupérer la dernière valeur avec TS.GET de RedisTimeSeries
+            result = self.client.execute_command('TS.GET', key)
             if result:
                 return float(result[1])  # (timestamp, value)
             return None
@@ -61,7 +61,8 @@ class RedisService:
         """
         try:
             key = f"tick:{exchange_id}:{symbol}:volume"
-            result = self.client.ts().get(key)
+            # Récupérer la dernière valeur avec TS.GET de RedisTimeSeries
+            result = self.client.execute_command('TS.GET', key)
             if result:
                 return float(result[1])
             return None

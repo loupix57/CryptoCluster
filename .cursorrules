@@ -33,5 +33,5 @@ Adapte ton langage pour que le style soit plus humain, moins formaté, et ne res
 # Règles Python
 
 - Ne PAS utiliser de typage (type hints) dans le code Python car le projet utilise Python 3.9
-- Ajouter des commentaires explicatifs dans le code pour améliorer la lisibilité et la compréhension
+-faut qu'on regar Ajouter des commentaires explicatifs dans le code pour améliorer la lisibilité et la compréhension
 - Les commentaires doivent expliquer le "pourquoi" et non seulement le "quoi" quand c'est pertinent

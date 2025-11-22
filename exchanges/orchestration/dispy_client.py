@@ -316,21 +316,24 @@ class DispyExchangeClient:
             # IMPORTANT: Ne PAS passer timeout à cluster.submit() car Dispy le passe directement
             # à la fonction worker comme argument nommé, ce qui cause une erreur TypeError.
             # Le timeout doit être géré lors de l'appel à job() (voir la documentation Dispy).
-            # Retirer timeout de kwargs s'il y est (pour éviter qu'il soit passé à la fonction worker)
-            worker_kwargs = {k: v for k, v in kwargs.items() if k != 'timeout'}
+            # Retirer timeout et dep de kwargs s'ils y sont (pour éviter qu'ils soient passés à la fonction worker)
+            worker_kwargs = {k: v for k, v in kwargs.items() if k not in ('timeout', 'dep')}
             
             # Vérifier si la fonction est dans les workers prédéfinis
             if self.workers:
                 main_worker = self.workers[0]
                 other_workers = self.workers[1:] if len(self.workers) > 1 else []
                 
-                # Si c'est la fonction principale ou une fonction dans depends, elle est déjà disponible
-                if worker_func == main_worker or worker_func in other_workers:
-                    # Fonction déjà disponible, pas besoin de dep
+                # IMPORTANT: Dans Dispy, même si une fonction est dans depends,
+                # il faut la passer via dep pour l'appeler. Seule la fonction principale
+                # peut être appelée directement sans dep.
+                if worker_func == main_worker:
+                    # C'est la fonction principale, on peut l'appeler directement
                     # Ne pas passer timeout à submit() - il sera géré lors de l'appel à job()
                     job = self.cluster.submit(*args, **worker_kwargs)
                 else:
-                    # Fonction non passée via depends, la passer via dep
+                    # Même si la fonction est dans depends, il faut la passer via dep
+                    # pour que Dispy sache quelle fonction exécuter
                     # Ne pas passer timeout à submit() - il sera géré lors de l'appel à job()
                     job = self.cluster.submit(*args, dep=[worker_func], **worker_kwargs)
             else:

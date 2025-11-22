@@ -2,10 +2,18 @@
 """
 Script de démarrage du collector distribué
 Lance le pipeline complet de collecte, stockage et calculs
+
+Usage:
+    python start_collector.py                    # Pipeline complet
+    python start_collector.py --only-candles     # Seulement les bougies
+    python start_collector.py --only-tickers      # Seulement la collecte de tickers
+    python start_collector.py --no-collect        # Sans collecte
+    python start_collector.py --no-strategies     # Sans stratégies
 """
 
 import sys
 import logging
+import argparse
 from exchanges.orchestration.distributed_collector import DistributedCollector
 
 # Configuration du logging
@@ -19,6 +27,58 @@ logger = logging.getLogger(__name__)
 
 def main():
     """Fonction principale."""
+    # Parser les arguments en ligne de commande
+    parser = argparse.ArgumentParser(
+        description='Collector distribué CryptoCluster',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog='''
+Exemples:
+  python start_collector.py                    # Pipeline complet
+  python start_collector.py --only-candles     # Seulement les bougies
+  python start_collector.py --only-tickers      # Seulement la collecte de tickers
+  python start_collector.py --no-collect        # Sans collecte
+  python start_collector.py --no-strategies     # Sans stratégies
+  python start_collector.py --no-sync           # Sans synchronisation
+        '''
+    )
+    
+    parser.add_argument('--only-candles', action='store_true',
+                       help='Exécuter seulement le calcul des bougies (pas de collecte, sync, ni stratégies)')
+    parser.add_argument('--only-tickers', action='store_true',
+                       help='Exécuter seulement la collecte des tickers (pas de sync, bougies, ni stratégies)')
+    parser.add_argument('--no-collect', action='store_true',
+                       help='Désactiver la collecte des tickers')
+    parser.add_argument('--no-sync', action='store_true',
+                       help='Désactiver la synchronisation Redis → InfluxDB')
+    parser.add_argument('--no-candles', action='store_true',
+                       help='Désactiver le calcul des bougies')
+    parser.add_argument('--no-strategies', action='store_true',
+                       help='Désactiver le calcul des stratégies')
+    parser.add_argument('--collect-interval', type=int, default=1,
+                       help='Intervalle de collecte en secondes (défaut: 1)')
+    parser.add_argument('--sync-interval', type=int, default=60,
+                       help='Intervalle de synchronisation en secondes (défaut: 60)')
+    
+    args = parser.parse_args()
+    
+    # Déterminer quelles étapes activer
+    if args.only_candles:
+        enable_collect = False
+        enable_sync = False
+        enable_candles = True
+        enable_strategies = False
+    elif args.only_tickers:
+        enable_collect = True
+        enable_sync = False
+        enable_candles = False
+        enable_strategies = False
+    else:
+        enable_collect = not args.no_collect
+        enable_sync = not args.no_sync
+        enable_candles = not args.no_candles
+        enable_strategies = not args.no_strategies
+    
+    # Afficher la configuration
     print("=" * 60)
     print("CryptoCluster - Collector distribué")
     print("=" * 60)
@@ -26,7 +86,12 @@ def main():
     print("  - Nœud de stockage: node6.lan (Redis + InfluxDB)")
     print("  - Exchange: Binance")
     print("  - Cryptos: BTC, ETH, BNB, SOL, XRP")
-    print("\nPipeline: Collecte → RedisTimeSeries → InfluxDB → Stratégies")
+    print("\nÉtapes activées:")
+    print(f"  - Collecte: {'✓' if enable_collect else '✗'} (intervalle: {args.collect_interval}s)")
+    print(f"  - Sync: {'✓' if enable_sync else '✗'}")
+    print(f"  - Bougies: {'✓' if enable_candles else '✗'}")
+    print(f"  - Stratégies: {'✓' if enable_strategies else '✗'}")
+    print(f"\nIntervalle de synchronisation: {args.sync_interval}s")
     print("\nAppuyez sur Ctrl+C pour arrêter\n")
     print("=" * 60)
     
@@ -62,14 +127,15 @@ def main():
     try:
         # Démarrer le client Dispy et détecter les paires disponibles
         logger.info("Démarrage du collector...")
-        collector.start()
+        # Si on fait seulement les bougies ou seulement les tickers, on peut éviter la recherche d'arbitrage
+        skip_arbitrage = args.only_candles or args.only_tickers or (not enable_collect and not enable_strategies)
+        collector.start(skip_arbitrage=skip_arbitrage)
         
-        # Démarrer le pipeline complet dans un thread séparé pour pouvoir le contrôler
-        # - Collecte continue toutes les secondes
-        # - Sync et calculs toutes les 60 secondes
+        # Démarrer le pipeline avec les options choisies
         pipeline_thread = threading.Thread(
             target=collector.run_full_pipeline,
-            args=(1, 60),  # collect_interval=1, sync_interval=60
+            args=(args.collect_interval, args.sync_interval,
+                  enable_collect, enable_sync, enable_candles, enable_strategies),
             daemon=False
         )
         pipeline_thread.start()

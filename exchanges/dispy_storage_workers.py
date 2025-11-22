@@ -121,7 +121,7 @@ def _prepare_config(exchange_id, config=None):
     return ccxt_config
 
 
-def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', redis_port=6379):
+def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', redis_port=6379, **kwargs):
     """
     Collecte un ticker depuis un exchange et le stocke dans RedisTimeSeries.
     
@@ -302,7 +302,7 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                 logger.warning(f"[collect_ticker_worker] Erreur fermeture exchange: {e}")
 
 
-def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localhost', redis_port=6379):
+def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localhost', redis_port=6379, **kwargs):
     """
     Collecte les trades récents et les stocke dans RedisTimeSeries.
     
@@ -577,7 +577,7 @@ def _sync_redis_to_influx_worker_impl(exchange_id, symbol, start_time_ms, end_ti
 def sync_redis_to_influx_worker(exchange_id, symbol, start_time_ms, end_time_ms,
                                 redis_host='localhost', redis_port=6379,
                                 influx_host='localhost', influx_port=8086,
-                                influx_database='crypto'):
+                                influx_database='crypto', **kwargs):
     """
     Version autonome: synchronise les données de RedisTimeSeries vers InfluxDB local.
     Ne dépend d'aucune autre fonction du module pour éviter les problèmes de sérialisation Dispy.
@@ -870,18 +870,185 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
         }
 
 
-# Fonction wrapper pour calculate_candles_worker
-# Cette fonction appelle directement l'implémentation (même fichier, pas d'import nécessaire)
+# Fonction autonome pour calculate_candles_worker
+# Version complète sans dépendance à _calculate_candles_worker_impl
+# pour éviter les problèmes de sérialisation Dispy
 def calculate_candles_worker(exchange_id, symbol, timeframe, 
                              redis_host='localhost', redis_port=6379,
                              influx_host='localhost', influx_port=8086,
-                             influx_database='crypto'):
+                             influx_database='crypto', **kwargs):
     """
-    Wrapper pour calculate_candles_worker.
-    Appelle directement l'implémentation dans le même fichier.
+    Calcule les bougies OHLCV depuis RedisTimeSeries et les stocke dans InfluxDB local.
+    
+    Version autonome complète pour éviter les problèmes de sérialisation Dispy.
+    Ne dépend d'aucune autre fonction du module.
+    
+    Args:
+        exchange_id: Identifiant de l'exchange
+        symbol: Symbole de trading
+        timeframe: Timeframe ('1s', '1m', '5m', '1h', '1d')
+        redis_host: IP du Pi 1 (RedisTimeSeries)
+        redis_port: Port Redis
+        influx_host: Host InfluxDB local
+        influx_port: Port InfluxDB
+        influx_database: Nom de la base de données
+    
+    Returns:
+        Dictionnaire avec success, candles_created
     """
-    return _calculate_candles_worker_impl(
-        exchange_id, symbol, timeframe,
-        redis_host, redis_port, influx_host, influx_port, influx_database
-    )
+    # Ajouter le répertoire racine du projet au PYTHONPATH si nécessaire
+    import sys
+    import os
+    
+    # Détecter le répertoire racine du projet
+    _project_root = None
+    
+    # Méthode 1: Chercher dans sys.path
+    for path in sys.path:
+        if os.path.exists(os.path.join(path, 'exchanges', 'dispy_storage_workers.py')):
+            _project_root = path
+            break
+    
+    # Méthode 2: Utiliser les chemins connus
+    if _project_root is None:
+        known_paths = ['/opt/cryptocluster', '/home/pi/Documents/CryptoCluster']
+        for known_path in known_paths:
+            if os.path.exists(os.path.join(known_path, 'exchanges', 'dispy_storage_workers.py')):
+                _project_root = known_path
+                break
+    
+    # Méthode 3: Utiliser le répertoire courant
+    if _project_root is None:
+        _project_root = os.getcwd()
+    
+    # Ajouter au PYTHONPATH
+    if _project_root and _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+    
+    if '/opt/cryptocluster' not in sys.path and os.path.exists('/opt/cryptocluster'):
+        sys.path.insert(0, '/opt/cryptocluster')
+    
+    home_path = '/home/pi/Documents/CryptoCluster'
+    if home_path not in sys.path and os.path.exists(home_path):
+        sys.path.insert(0, home_path)
+    
+    # Importer tous les modules nécessaires
+    import time
+    import redis
+    import logging
+    from redis import Redis
+    from influxdb import InfluxDBClient
+    
+    # Créer le logger
+    logger = logging.getLogger('dispy_worker.storage')
+    if not logger.handlers:
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        console_formatter = logging.Formatter('%(asctime)s - [dispy_worker.storage] - %(levelname)s - %(message)s')
+        console_handler.setFormatter(console_formatter)
+        logger.addHandler(console_handler)
+        logger.setLevel(logging.DEBUG)
+    
+    try:
+        # Convertir timeframe en secondes
+        timeframe_seconds = {
+            '1s': 1,
+            '1m': 60,
+            '5m': 300,
+            '15m': 900,
+            '1h': 3600,
+            '4h': 14400,
+            '1d': 86400
+        }.get(timeframe, 60)
+        
+        # Connexion RedisTimeSeries distant
+        r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
+        
+        # Connexion InfluxDB local
+        influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
+        
+        # Fenêtre de temps (dernière période)
+        end_time_ms = int(time.time() * 1000)
+        start_time_ms = end_time_ms - (timeframe_seconds * 1000)
+        
+        # Récupérer les ticks depuis RedisTimeSeries (TS.RANGE)
+        series_price = f"tick:{exchange_id}:{symbol}:price"
+        series_volume = f"tick:{exchange_id}:{symbol}:volume"
+        
+        # TS.RANGE retourne une liste de tuples [(timestamp, value), ...]
+        price_data = r.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
+        volume_data = r.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
+        
+        if not price_data:
+            return {
+                'success': True,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'candles_created': 0,
+                'message': 'Aucune donnée disponible'
+            }
+        
+        # Calculer OHLCV
+        prices = [float(price) for _, price in price_data]
+        volumes = [float(vol) for _, vol in volume_data] if volume_data else []
+        
+        if not prices:
+            return {
+                'success': True,
+                'candles_created': 0
+            }
+        
+        open_price = prices[0]
+        close_price = prices[-1]
+        high_price = max(prices)
+        low_price = min(prices)
+        total_volume = sum(volumes) if volumes else 0.0
+        
+        # Arrondir le timestamp au début de la période
+        candle_timestamp = (start_time_ms // (timeframe_seconds * 1000)) * (timeframe_seconds * 1000)
+        
+        # Créer le point InfluxDB
+        candle_point = {
+            "measurement": "candles",
+            "tags": {
+                "exchange": exchange_id,
+                "symbol": symbol,
+                "timeframe": timeframe
+            },
+            "fields": {
+                "open": open_price,
+                "high": high_price,
+                "low": low_price,
+                "close": close_price,
+                "volume": total_volume
+            },
+            "time": candle_timestamp * 1000000  # Nanosecondes
+        }
+        
+        # Écrire dans InfluxDB local
+        influx.write_points([candle_point])
+        
+        return {
+            'success': True,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'timeframe': timeframe,
+            'candles_created': 1,
+            'candle': {
+                'open': open_price,
+                'high': high_price,
+                'low': low_price,
+                'close': close_price,
+                'volume': total_volume
+            }
+        }
+        
+    except Exception as e:
+        logger.error(f"Erreur calculate_candles_worker {exchange_id}/{symbol}: {e}", exc_info=True)
+        return {
+            'success': False,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'error': str(e)
+        }
 

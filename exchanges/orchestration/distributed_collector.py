@@ -6,13 +6,15 @@ Simplifié pour 1 seul nœud de stockage (node6.lan)
 import logging
 import time
 from exchanges.orchestration.dispy_client import DispyExchangeClient
-from exchanges.workers.storage_workers import (
+# Importer directement depuis dispy_storage_workers pour éviter les problèmes d'import
+from exchanges.dispy_storage_workers import (
     collect_ticker_worker,
     collect_trades_worker,
     sync_redis_to_influx_worker,
     calculate_candles_worker
 )
-from exchanges.workers.strategy_workers import (
+# Importer directement depuis dispy_strategy_workers pour éviter les problèmes d'import
+from exchanges.dispy_strategy_workers import (
     calculate_indicator_worker,
     backtest_strategy_worker
 )
@@ -35,7 +37,7 @@ class DistributedCollector:
     
     def __init__(self, cluster_nodes=None, redis_host=None, redis_port=None,
                  influx_host=None, influx_port=None, influx_database=None,
-                 job_timeout_seconds=8, wait_timeout_seconds=12):
+                 job_timeout_seconds=180, wait_timeout_seconds=200):
         """
         Initialise l'orchestrateur.
         
@@ -64,12 +66,16 @@ class DistributedCollector:
         self.wait_timeout_seconds = wait_timeout_seconds
         
         # Client Dispy avec les workers de stockage
-        # On passe les workers de stockage pour qu'ils soient disponibles sur le cluster
+        # IMPORTANT: Dispy ne peut pas appeler directement les fonctions dans depends
+        # sans passer dep, mais dep est passé comme argument à la fonction principale
+        # Solution: mettre collect_ticker_worker en premier car c'est le plus utilisé
+        # et créer des clusters séparés si nécessaire, ou utiliser un wrapper
+        # Pour l'instant, on met collect_ticker_worker en premier pour --only-tickers
         storage_workers = [
-            collect_ticker_worker,
+            collect_ticker_worker,  # Fonction principale (utilisée pour --only-tickers)
+            calculate_candles_worker,
             collect_trades_worker,
-            sync_redis_to_influx_worker,
-            calculate_candles_worker
+            sync_redis_to_influx_worker
         ]
         self.client = DispyExchangeClient(cluster_nodes=self.cluster_nodes, workers=storage_workers)
         
@@ -79,18 +85,24 @@ class DistributedCollector:
         # Configuration de répartition (détectée automatiquement)
         self.exchange_assignments = {}
         
-    def _detect_available_pairs(self):
+    def _detect_available_pairs(self, skip_arbitrage=False):
         """
         Détecte les paires disponibles sur l'exchange et trouve les cycles d'arbitrage.
+        
+        Args:
+            skip_arbitrage (bool): Si True, ne cherche pas les cycles d'arbitrage (utile pour les bougies uniquement)
         
         Cette méthode :
         1. Se connecte à l'exchange (binance)
         2. Récupère toutes les paires disponibles
         3. Filtre les paires désirées (PRIORITY_SYMBOLS)
-        4. Trouve les cycles d'arbitrage possibles
+        4. Trouve les cycles d'arbitrage possibles (si skip_arbitrage=False)
         5. Répartit les paires sur les workers
         """
-        logger.info("Détection des paires disponibles et des cycles d'arbitrage...")
+        if skip_arbitrage:
+            logger.info("Détection des paires disponibles (sans recherche d'arbitrage)...")
+        else:
+            logger.info("Détection des paires disponibles et des cycles d'arbitrage...")
         
         # Initialiser le détecteur d'arbitrage
         exchange_id = 'binance'  # Pour le moment, 1 seul exchange
@@ -118,21 +130,24 @@ class DistributedCollector:
         
         logger.info(f"Paires disponibles trouvées : {len(available_pairs)}/{len(desired_pairs)}")
         
-        # Trouver les cycles d'arbitrage
-        cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
-        cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
-        
-        logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
-        
-        if cycles_eur:
-            logger.info("Exemples de cycles EUR :")
-            for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
-                logger.info(f"  {' → '.join(cycle)}")
-        
-        if cycles_usdt:
-            logger.info("Exemples de cycles USDT :")
-            for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
-                logger.info(f"  {' → '.join(cycle)}")
+        # Trouver les cycles d'arbitrage (seulement si demandé)
+        if not skip_arbitrage:
+            cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
+            cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
+            
+            logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
+            
+            if cycles_eur:
+                logger.info("Exemples de cycles EUR :")
+                for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
+                    logger.info(f"  {' → '.join(cycle)}")
+            
+            if cycles_usdt:
+                logger.info("Exemples de cycles USDT :")
+                for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
+                    logger.info(f"  {' → '.join(cycle)}")
+        else:
+            logger.info("Recherche d'arbitrage ignorée (mode bougies uniquement)")
         
         # Répartir les paires disponibles sur les workers
         self.exchange_assignments = self._distribute_pairs(available_pairs, exchange_id)
@@ -243,13 +258,18 @@ class DistributedCollector:
         
         return list(self.arbitrage_detector.available_pairs)
     
-    def start(self):
-        """Démarre le client Dispy et détecte les paires disponibles."""
+    def start(self, skip_arbitrage=False):
+        """
+        Démarre le client Dispy et détecte les paires disponibles.
+        
+        Args:
+            skip_arbitrage (bool): Si True, ne cherche pas les cycles d'arbitrage (utile pour les bougies uniquement)
+        """
         self.client.start()
         logger.info(f"Orchestrateur démarré avec {len(self.cluster_nodes)} nœuds")
         
         # Détecter les paires disponibles et les cycles d'arbitrage
-        self._detect_available_pairs()
+        self._detect_available_pairs(skip_arbitrage=skip_arbitrage)
         
         # Vérifier que des paires ont été trouvées
         if not self.exchange_assignments:
@@ -576,7 +596,7 @@ class DistributedCollector:
                         self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
-                        timeout=30
+                        timeout=180
                     )
                     jobs.append((job, exchange_id, symbol, node_ip))
         
@@ -658,12 +678,12 @@ class DistributedCollector:
             thread.join(timeout=1)
             if thread.is_alive() and not (hasattr(self, '_stop_flag') and self._stop_flag.is_set()):
                 # Si le thread est toujours vivant et qu'on n'a pas demandé l'arrêt, continuer
-                # On va attendre jusqu'à 35 secondes au total
-                remaining_time = 35 - 1
+                # On va attendre jusqu'à 200 secondes au total
+                remaining_time = 200 - 1
                 if remaining_time > 0:
                     thread.join(timeout=remaining_time)
                     if thread.is_alive():
-                        logger.warning(f"Job de sync {i+1}/{len(threads)} n'a pas terminé dans les 35 secondes, abandon...")
+                        logger.warning(f"Job de sync {i+1}/{len(threads)} n'a pas terminé dans les 200 secondes, abandon...")
             elif thread.is_alive():
                 # Si on a demandé l'arrêt, ne pas attendre les threads restants
                 break
@@ -724,7 +744,7 @@ class DistributedCollector:
                         self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
-                        timeout=10
+                        timeout=180
                     )
                     jobs.append((job, exchange_id, symbol, timeframe, node_ip))
         
@@ -816,7 +836,9 @@ class DistributedCollector:
                         self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
-                        timeout=60
+                        self.redis_host,  # Redis pour le cache
+                        self.redis_port,
+                        timeout=180
                     )
                     jobs.append((job, exchange_id, symbol, indicator_type, node_ip))
         
@@ -870,13 +892,19 @@ class DistributedCollector:
         logger.info(f"Calcul terminé: {len(signals)} symboles analysés")
         return signals
     
-    def run_full_pipeline(self, collect_interval=1, sync_interval=60):
+    def run_full_pipeline(self, collect_interval=1, sync_interval=60,
+                         enable_collect=True, enable_sync=True, 
+                         enable_candles=True, enable_strategies=True):
         """
-        Exécute le pipeline complet : collecte → sync → bougies → stratégies.
+        Exécute le pipeline avec sélection des étapes à activer.
         
         Args:
             collect_interval (int): Intervalle de collecte (secondes)
             sync_interval (int): Intervalle de synchronisation (secondes)
+            enable_collect (bool): Activer la collecte des tickers (défaut: True)
+            enable_sync (bool): Activer la sync Redis → InfluxDB (défaut: True)
+            enable_candles (bool): Activer le calcul des bougies (défaut: True)
+            enable_strategies (bool): Activer le calcul des stratégies (défaut: True)
         """
         logger.info("Démarrage pipeline complet distribué")
         
@@ -890,20 +918,25 @@ class DistributedCollector:
         # Flag pour arrêter proprement
         self._stop_flag = threading.Event()
         
-        # Thread pour la collecte continue
-        def collect_loop():
-            try:
-                while not self._stop_flag.is_set():
-                    self._collect_once()
-                    # Attendre l'intervalle ou l'arrêt
-                    if self._stop_flag.wait(collect_interval):
-                        break
-            except KeyboardInterrupt:
-                logger.info("Collecte interrompue par l'utilisateur")
-                self._stop_flag.set()
-        
-        collect_thread = threading.Thread(target=collect_loop, daemon=False)
-        collect_thread.start()
+        # Thread pour la collecte continue (si activée)
+        collect_thread = None
+        if enable_collect:
+            def collect_loop():
+                try:
+                    while not self._stop_flag.is_set():
+                        self._collect_once()
+                        # Attendre l'intervalle ou l'arrêt
+                        if self._stop_flag.wait(collect_interval):
+                            break
+                except KeyboardInterrupt:
+                    logger.info("Collecte interrompue par l'utilisateur")
+                    self._stop_flag.set()
+            
+            collect_thread = threading.Thread(target=collect_loop, daemon=False)
+            collect_thread.start()
+            logger.info("Collecte activée (intervalle: {}s)".format(collect_interval))
+        else:
+            logger.info("Collecte désactivée")
         
         # Boucle principale : sync → bougies → stratégies
         last_sync = 0
@@ -917,49 +950,67 @@ class DistributedCollector:
                     if self._stop_flag.is_set():
                         break
                     
-                    logger.info("=== Début cycle de synchronisation ===")
+                    # Compter les étapes actives pour l'affichage
+                    active_steps = []
+                    if enable_sync:
+                        active_steps.append("sync")
+                    if enable_candles:
+                        active_steps.append("bougies")
+                    if enable_strategies:
+                        active_steps.append("stratégies")
+                    
+                    if active_steps:
+                        logger.info("=== Début cycle ({}) ===".format(" → ".join(active_steps)))
                     
                     try:
+                        step_num = 1
+                        total_steps = len(active_steps)
+                        
                         # 1. Synchroniser Redis → InfluxDB
-                        if self._stop_flag.is_set():
-                            break
-                        logger.info("Étape 1/3: Synchronisation Redis → InfluxDB...")
-                        self.sync_to_influxdb(lookback_minutes=5)
-                        if self._stop_flag.is_set():
-                            break
-                        logger.info("Étape 1/3 terminée")
+                        if enable_sync:
+                            if self._stop_flag.is_set():
+                                break
+                            logger.info("Étape {}/{}: Synchronisation Redis → InfluxDB...".format(step_num, total_steps))
+                            self.sync_to_influxdb(lookback_minutes=5)
+                            if self._stop_flag.is_set():
+                                break
+                            logger.info("Étape {}/{} terminée (sync)".format(step_num, total_steps))
+                            step_num += 1
                         
                         # 2. Calculer les bougies
-                        if self._stop_flag.is_set():
-                            break
-                        logger.info("Étape 2/3: Calcul des bougies...")
-                        self.calculate_candles_distributed(timeframe='1m')
-                        if self._stop_flag.is_set():
-                            break
-                        logger.info("Étape 2/3 terminée")
+                        if enable_candles:
+                            if self._stop_flag.is_set():
+                                break
+                            logger.info("Étape {}/{}: Calcul des bougies...".format(step_num, total_steps))
+                            self.calculate_candles_distributed(timeframe='1m')
+                            if self._stop_flag.is_set():
+                                break
+                            logger.info("Étape {}/{} terminée (bougies)".format(step_num, total_steps))
+                            step_num += 1
                         
                         # 3. Calculer les stratégies
-                        if self._stop_flag.is_set():
-                            break
-                        logger.info("Étape 3/3: Calcul des stratégies...")
-                        signals = self.calculate_strategies_distributed(indicator_type='RSI')
-                        if self._stop_flag.is_set():
-                            break
-                        logger.info("Étape 3/3 terminée")
-                        
-                        # Afficher les signaux
-                        if not self._stop_flag.is_set():
-                            for symbol, indicators in signals.items():
-                                for indicator, data in indicators.items():
-                                    if data['signal'] != 'HOLD':
-                                        logger.info(f"🚨 SIGNAL {data['signal']} pour {symbol} ({indicator})")
+                        if enable_strategies:
+                            if self._stop_flag.is_set():
+                                break
+                            logger.info("Étape {}/{}: Calcul des stratégies...".format(step_num, total_steps))
+                            signals = self.calculate_strategies_distributed(indicator_type='RSI')
+                            if self._stop_flag.is_set():
+                                break
+                            logger.info("Étape {}/{} terminée (stratégies)".format(step_num, total_steps))
+                            
+                            # Afficher les signaux
+                            if not self._stop_flag.is_set():
+                                for symbol, indicators in signals.items():
+                                    for indicator, data in indicators.items():
+                                        if data['signal'] != 'HOLD':
+                                            logger.info(f"🚨 SIGNAL {data['signal']} pour {symbol} ({indicator})")
                     except Exception as e:
                         if not self._stop_flag.is_set():
-                            logger.error(f"Erreur lors du cycle de synchronisation: {e}", exc_info=True)
+                            logger.error(f"Erreur lors du cycle: {e}", exc_info=True)
                     
-                    if not self._stop_flag.is_set():
+                    if not self._stop_flag.is_set() and active_steps:
                         last_sync = current_time
-                        logger.info("=== Fin cycle de synchronisation ===")
+                        logger.info("=== Fin cycle ===")
                 
                 # Attendre un peu avant de vérifier à nouveau (ou jusqu'à l'arrêt)
                 if self._stop_flag.wait(10):
@@ -974,7 +1025,7 @@ class DistributedCollector:
             self._stop_flag.set()
             
             # Attendre que le thread de collecte se termine (max 5 secondes)
-            if collect_thread.is_alive():
+            if collect_thread and collect_thread.is_alive():
                 logger.info("Attente de la fin du thread de collecte...")
                 collect_thread.join(timeout=5)
                 if collect_thread.is_alive():

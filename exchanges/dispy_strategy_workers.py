@@ -3,7 +3,32 @@ Workers Dispy pour le calcul de stratégies de trading
 Calculs d'indicateurs techniques et stratégies distribués
 """
 
+# IMPORTANT: Ajouter le répertoire racine du projet au PYTHONPATH AVANT tous les autres imports
+# pour que Dispy puisse importer ce module lors de la désérialisation
+import sys
+import os
+
+# Ajouter /opt/cryptocluster au PYTHONPATH en premier (pour les nœuds distants)
+if '/opt/cryptocluster' not in sys.path:
+    sys.path.insert(0, '/opt/cryptocluster')
+
+# Détecter le répertoire racine du projet (CryptoCluster)
+try:
+    _current_file = os.path.abspath(__file__)
+    _project_root = os.path.dirname(os.path.dirname(_current_file))
+    
+    # Ajouter le répertoire racine au PYTHONPATH s'il n'y est pas déjà
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+except:
+    # Si __file__ n'est pas disponible (par exemple lors de la sérialisation Dispy),
+    # utiliser /opt/cryptocluster comme fallback
+    _project_root = '/opt/cryptocluster'
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+
 import logging
+import time
 from influxdb import InfluxDBClient
 import pandas as pd
 import numpy as np
@@ -14,12 +39,11 @@ logger = logging.getLogger(__name__)
 
 def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
                                lookback, influx_host='localhost', influx_port=8086,
-                               influx_database='crypto'):
+                               influx_database='crypto', redis_host='localhost', redis_port=6379):
     """
     Calcule un indicateur technique depuis les données InfluxDB locales.
     
-    Cette fonction est exécutée sur un worker, et utilise les données InfluxDB
-    qui sont locales sur le même Pi que le worker.
+    Optimisé avec cache : ne recalcule que si la bougie a changé.
     
     Args:
         exchange_id: Identifiant de l'exchange
@@ -30,17 +54,23 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
         influx_host: Host InfluxDB local (généralement 'localhost')
         influx_port: Port InfluxDB
         influx_database: Nom de la base de données
+        redis_host: Host Redis pour le cache
+        redis_port: Port Redis
     
     Returns:
         Dictionnaire avec success, indicator, signal ('BUY', 'SELL', 'HOLD')
     """
     try:
+        # Vérifier le cache avant de calculer
+        from exchanges.workers.indicator_cache import IndicatorCache
+        cache = IndicatorCache(redis_host=redis_host, redis_port=redis_port)
+        
         # Connexion InfluxDB local
         influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
         
-        # Requête pour récupérer les bougies
+        # Requête pour récupérer les bougies (seulement les dernières)
         query = f'''
-        SELECT open, high, low, close, volume
+        SELECT open, high, low, close, volume, time
         FROM candles
         WHERE exchange = '{exchange_id}' AND symbol = '{symbol}' AND timeframe = '{timeframe}'
         ORDER BY time DESC
@@ -67,6 +97,28 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
                 'error': 'Aucune bougie trouvée'
             }
         
+        # Récupérer la dernière bougie pour vérifier si elle a changé
+        last_candle = points[0]  # La plus récente (ORDER BY time DESC)
+        
+        # Vérifier si la bougie a changé
+        if not cache.has_candle_changed(exchange_id, symbol, timeframe, last_candle):
+            # La bougie n'a pas changé, récupérer depuis le cache
+            cached = cache.get_cached_indicator(exchange_id, symbol, timeframe, indicator_type)
+            if cached:
+                logger.debug(f"Cache hit pour {exchange_id}/{symbol}/{indicator_type}")
+                return {
+                    'success': True,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'indicator_type': indicator_type,
+                    'timeframe': timeframe,
+                    'indicator': cached['indicator_value'],
+                    'signal': cached['signal'],
+                    'last_price': cached['price'],
+                    'cached': True
+                }
+        
+        # La bougie a changé ou pas de cache, recalculer
         df = pd.DataFrame(points)
         df['time'] = pd.to_datetime(df['time'])
         df = df.sort_values('time')
@@ -97,6 +149,40 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
                 'error': f'Indicateur inconnu: {indicator_type}'
             }
         
+        last_price = float(df['close'].iloc[-1])
+        timestamp_ms = int(time.time() * 1000)
+        
+        # Stocker l'indicateur dans RedisTimeSeries
+        try:
+            from exchanges.workers.indicator_storage_worker import store_indicator_worker
+            store_indicator_worker(
+                exchange_id=exchange_id,
+                symbol=symbol,
+                indicator_name=indicator_type,
+                indicator_value=indicator_value,
+                timestamp_ms=timestamp_ms
+            )
+        except Exception as e:
+            # Ne pas faire échouer le worker si le stockage échoue
+            logger.debug(f"Impossible de stocker l'indicateur dans RedisTimeSeries: {e}")
+        
+        # Mettre à jour le cache
+        try:
+            cache.set_cached_indicator(
+                exchange_id=exchange_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                indicator_name=indicator_type,
+                indicator_value=indicator_value,
+                signal=signal,
+                price=last_price,
+                timestamp_ms=timestamp_ms
+            )
+            # Mettre à jour le hash de la bougie
+            cache.update_candle_hash(exchange_id, symbol, timeframe, last_candle)
+        except Exception as e:
+            logger.debug(f"Erreur mise à jour cache: {e}")
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
@@ -105,7 +191,8 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
             'timeframe': timeframe,
             'indicator': indicator_value,
             'signal': signal,
-            'last_price': float(df['close'].iloc[-1])
+            'last_price': last_price,
+            'cached': False
         }
         
     except Exception as e:

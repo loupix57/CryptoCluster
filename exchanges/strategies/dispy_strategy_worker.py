@@ -4,6 +4,7 @@ Worker Dispy pour exécuter des stratégies avec la nouvelle architecture
 
 import logging
 import pandas as pd
+import time
 from influxdb import InfluxDBClient
 from .strategy_factory import StrategyFactory
 from .base_strategy import Signal
@@ -127,6 +128,24 @@ def execute_strategy_worker(
             'reason': signal.reason,
             'metadata': signal.metadata or {}
         }
+        
+        # Stocker le signal dans RedisTimeSeries si possible
+        # Note: On pourrait aussi stocker les indicateurs calculés ici
+        try:
+            from exchanges.workers.indicator_storage_worker import store_signal_worker
+            timestamp_ms = int(signal.timestamp.timestamp() * 1000) if hasattr(signal.timestamp, 'timestamp') else int(time.time() * 1000)
+            store_signal_worker(
+                exchange_id=exchange_id,
+                symbol=symbol,
+                strategy_name=strategy_name,
+                signal_type=signal.signal_type,
+                signal_strength=float(signal.strength),
+                price=float(signal.price),
+                timestamp_ms=timestamp_ms
+            )
+        except Exception as e:
+            # Ne pas faire échouer le worker si le stockage échoue
+            logger.debug(f"Impossible de stocker le signal dans RedisTimeSeries: {e}")
         
         return {
             'success': True,
