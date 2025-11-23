@@ -223,54 +223,74 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                 ccxt_config['options']['defaultType'] = 'test'
         return ccxt_config
     
-    logger.info(f"[collect_ticker_worker] Début: {exchange_id}/{symbol} -> Redis {redis_host}:{redis_port}")
+    # Logs réduits pour améliorer les performances (moins de I/O)
+    logger.debug(f"[collect_ticker_worker] Début: {exchange_id}/{symbol}")
     exchange = None
     try:
-        # Créer l'exchange CCXT
-        logger.debug(f"[collect_ticker_worker] Création exchange {exchange_id}")
+        # Créer l'exchange CCXT avec timeout optimisé
         exchange_class = getattr(ccxt, exchange_id.lower())
         exchange_config = _prepare_config_local(exchange_id, config)
+        # Timeout plus court pour éviter les blocages (10 secondes max)
+        exchange_config['timeout'] = min(exchange_config.get('timeout', 30000), 10000)
         exchange = exchange_class(exchange_config)
-        logger.debug(f"[collect_ticker_worker] Chargement markets...")
         exchange.load_markets()
-        logger.debug(f"[collect_ticker_worker] Markets chargés")
         
         # Récupérer le ticker
-        logger.debug(f"[collect_ticker_worker] Fetch ticker {symbol}...")
         ticker = exchange.fetch_ticker(symbol)
         timestamp_ms = int(time.time() * 1000)
-        logger.debug(f"[collect_ticker_worker] Ticker récupéré: price={ticker.get('last')}")
         
-        # Connexion à RedisTimeSeries (sur Pi 1)
-        logger.debug(f"[collect_ticker_worker] Connexion Redis {redis_host}:{redis_port}...")
-        r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True, socket_connect_timeout=5, socket_timeout=5)
-        logger.debug(f"[collect_ticker_worker] Redis connecté")
+        # Connexion à RedisTimeSeries avec timeouts optimisés
+        r = redis.Redis(
+            host=redis_host, 
+            port=redis_port, 
+            decode_responses=True,
+            socket_connect_timeout=3,  # 3 secondes pour se connecter (plus rapide)
+            socket_timeout=5  # 5 secondes pour les opérations
+        )
         
         # Créer les séries si elles n'existent pas (TS.CREATE)
+        # Optimisation: créer les deux séries en une seule commande si possible
         series_price = f"tick:{exchange_id}:{symbol}:price"
         series_volume = f"tick:{exchange_id}:{symbol}:volume"
         
         retention_ms = 3 * 24 * 60 * 60 * 1000  # 3 jours en millisecondes
         
-        logger.debug(f"[collect_ticker_worker] Création série {series_price}...")
+        # Créer les séries (ignorer si elles existent déjà)
+        # On ne log pas en debug pour réduire le bruit dans les logs
         try:
             r.execute_command('TS.CREATE', series_price, 'RETENTION', retention_ms)
         except redis.ResponseError as e:
-            if "key already exists" not in str(e):
+            if "key already exists" not in str(e).lower():
                 logger.warning(f"Erreur création série {series_price}: {e}")
         
-        logger.debug(f"[collect_ticker_worker] Création série {series_volume}...")
         try:
             r.execute_command('TS.CREATE', series_volume, 'RETENTION', retention_ms)
         except redis.ResponseError as e:
-            if "key already exists" not in str(e):
+            if "key already exists" not in str(e).lower():
                 logger.warning(f"Erreur création série {series_volume}: {e}")
         
-        # Stocker dans RedisTimeSeries (TS.ADD)
-        logger.debug(f"[collect_ticker_worker] Ajout données Redis...")
-        r.execute_command('TS.ADD', series_price, timestamp_ms, ticker['last'])
-        r.execute_command('TS.ADD', series_volume, timestamp_ms, ticker.get('baseVolume', 0))
-        logger.info(f"[collect_ticker_worker] Succès: {exchange_id}/{symbol} - price={ticker['last']}")
+        # Stocker dans RedisTimeSeries (TS.MADD pour batch - plus rapide)
+        # TS.MADD permet d'ajouter plusieurs points en une seule commande (réduit la latence réseau)
+        try:
+            # Utiliser TS.MADD pour ajouter price et volume en une seule commande
+            # Format: TS.MADD key1 timestamp1 value1 key2 timestamp2 value2 ...
+            r.execute_command(
+                'TS.MADD',
+                series_price, timestamp_ms, ticker['last'],
+                series_volume, timestamp_ms, ticker.get('baseVolume', 0)
+            )
+            # Log seulement en debug pour réduire le bruit (collecte continue = beaucoup de logs)
+            logger.debug(f"[collect_ticker_worker] ✓ {exchange_id}/{symbol}: {ticker['last']}")
+        except Exception as redis_error:
+            # Fallback sur TS.ADD si TS.MADD échoue (compatibilité avec anciennes versions Redis)
+            logger.warning(f"[collect_ticker_worker] TS.MADD échoué, fallback sur TS.ADD: {redis_error}")
+            try:
+                r.execute_command('TS.ADD', series_price, timestamp_ms, ticker['last'])
+                r.execute_command('TS.ADD', series_volume, timestamp_ms, ticker.get('baseVolume', 0))
+                logger.debug(f"[collect_ticker_worker] ✓ {exchange_id}/{symbol}: {ticker['last']} (TS.ADD)")
+            except Exception as e:
+                logger.error(f"[collect_ticker_worker] Erreur écriture Redis: {e}")
+                raise
         
         return {
             'success': True,
@@ -294,12 +314,19 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
             'error': str(e)
         }
     finally:
+        # Fermer les connexions proprement pour libérer les ressources
         if exchange and hasattr(exchange, 'close'):
             try:
                 exchange.close()
                 logger.debug(f"[collect_ticker_worker] Exchange fermé")
             except Exception as e:
                 logger.warning(f"[collect_ticker_worker] Erreur fermeture exchange: {e}")
+        # Fermer la connexion Redis si elle existe
+        if 'r' in locals():
+            try:
+                r.close()
+            except:
+                pass
 
 
 def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localhost', redis_port=6379, **kwargs):
@@ -375,8 +402,14 @@ def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localh
         # Récupérer les trades
         trades = exchange.fetch_trades(symbol, limit=limit)
         
-        # Connexion RedisTimeSeries
-        r = redis.Redis(host=redis_host, port=redis_port, decode_responses=True)
+        # Connexion RedisTimeSeries avec timeouts pour éviter les blocages
+        r = redis.Redis(
+            host=redis_host, 
+            port=redis_port, 
+            decode_responses=True,
+            socket_connect_timeout=3,  # 3 secondes pour se connecter
+            socket_timeout=5  # 5 secondes pour les opérations
+        )
         
         # Séries pour prix et volume des trades
         series_price = f"trade:{exchange_id}:{symbol}:price"
@@ -850,14 +883,8 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
             'exchange_id': exchange_id,
             'symbol': symbol,
             'timeframe': timeframe,
-            'candles_created': 1,
-            'candle': {
-                'open': open_price,
-                'high': high_price,
-                'low': low_price,
-                'close': close_price,
-                'volume': total_volume
-            }
+            'candles_created': candles_created,
+            'historical': historical
         }
         
     except Exception as e:
@@ -876,7 +903,8 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
 def calculate_candles_worker(exchange_id, symbol, timeframe, 
                              redis_host='localhost', redis_port=6379,
                              influx_host='localhost', influx_port=8086,
-                             influx_database='crypto', **kwargs):
+                             influx_database='crypto', 
+                             historical=False, **kwargs):
     """
     Calcule les bougies OHLCV depuis RedisTimeSeries et les stocke dans InfluxDB local.
     
@@ -888,6 +916,8 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
         symbol: Symbole de trading
         timeframe: Timeframe ('1s', '1m', '5m', '1h', '1d')
         redis_host: IP du Pi 1 (RedisTimeSeries)
+        historical: Si True, calcule toutes les bougies historiques depuis le début.
+                    Si False (défaut), calcule seulement la dernière bougie.
         redis_port: Port Redis
         influx_host: Host InfluxDB local
         influx_port: Port InfluxDB
@@ -978,91 +1008,200 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
             timeout=5  # 5 secondes timeout
         )
         
-        # Fenêtre de temps (dernière période)
-        end_time_ms = int(time.time() * 1000)
-        start_time_ms = end_time_ms - (timeframe_seconds * 1000)
-        
         # Récupérer les ticks depuis RedisTimeSeries (TS.RANGE)
         # Utiliser un pipeline Redis pour exécuter les 2 requêtes en parallèle (plus rapide)
         series_price = f"tick:{exchange_id}:{symbol}:price"
         series_volume = f"tick:{exchange_id}:{symbol}:volume"
         
-        # Pipeline pour exécuter les 2 requêtes en une seule fois (réduit la latence réseau)
-        pipe = r.pipeline()
-        pipe.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
-        pipe.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
-        results = pipe.execute()
-        
-        # TS.RANGE retourne une liste de tuples [(timestamp, value), ...]
-        price_data = results[0] if results[0] else []
-        volume_data = results[1] if len(results) > 1 and results[1] else []
-        
-        if not price_data:
-            # Fermer les connexions avant de retourner
-            try:
-                r.close()
-            except:
-                pass
-            try:
-                influx.close()
-            except:
-                pass
-            return {
-                'success': True,
-                'exchange_id': exchange_id,
-                'symbol': symbol,
-                'candles_created': 0,
-                'message': 'Aucune donnée disponible'
+        if historical:
+            # Mode historique : récupérer TOUS les ticks depuis le début
+            logger.info(f"[calculate_candles_worker] Mode historique: récupération de tous les ticks pour {exchange_id}/{symbol}/{timeframe}")
+            pipe = r.pipeline()
+            pipe.execute_command('TS.RANGE', series_price, '-', '+')
+            pipe.execute_command('TS.RANGE', series_volume, '-', '+')
+            results = pipe.execute()
+            
+            price_data = results[0] if results[0] else []
+            volume_data = results[1] if len(results) > 1 and results[1] else []
+            
+            if not price_data:
+                try:
+                    r.close()
+                except:
+                    pass
+                try:
+                    influx.close()
+                except:
+                    pass
+                logger.warning(f"Aucune donnée RedisTimeSeries pour {exchange_id}/{symbol}")
+                return {
+                    'success': True,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'candles_created': 0,
+                    'message': 'Aucune donnée disponible'
+                }
+            
+            # Grouper les ticks par période et calculer les bougies
+            logger.info(f"[calculate_candles_worker] {len(price_data)} ticks récupérés, calcul de toutes les bougies {timeframe}...")
+            
+            # Créer un dictionnaire pour grouper par période
+            candles_dict = {}
+            
+            for i, (ts, price) in enumerate(price_data):
+                # Arrondir le timestamp au début de la période
+                candle_ts = (int(ts) // (timeframe_seconds * 1000)) * (timeframe_seconds * 1000)
+                
+                if candle_ts not in candles_dict:
+                    candles_dict[candle_ts] = {
+                        'prices': [],
+                        'volumes': []
+                    }
+                
+                candles_dict[candle_ts]['prices'].append(float(price))
+                
+                # Trouver le volume correspondant (même timestamp ou le plus proche)
+                if volume_data:
+                    # Chercher le volume avec le même timestamp ou le plus proche
+                    vol_value = 0.0
+                    for vol_ts, vol in volume_data:
+                        if int(vol_ts) == int(ts):
+                            vol_value = float(vol)
+                            break
+                        elif int(vol_ts) > int(ts):
+                            break
+                    candles_dict[candle_ts]['volumes'].append(vol_value)
+            
+            # Calculer OHLCV pour chaque période
+            candle_points = []
+            for candle_ts in sorted(candles_dict.keys()):
+                period_data = candles_dict[candle_ts]
+                prices = period_data['prices']
+                volumes = period_data['volumes']
+                
+                if not prices:
+                    continue
+                
+                open_price = prices[0]
+                close_price = prices[-1]
+                high_price = max(prices)
+                low_price = min(prices)
+                total_volume = sum(volumes) if volumes else 0.0
+                
+                candle_point = {
+                    "measurement": "candles",
+                    "tags": {
+                        "exchange": exchange_id,
+                        "symbol": symbol,
+                        "timeframe": timeframe
+                    },
+                    "fields": {
+                        "open": open_price,
+                        "high": high_price,
+                        "low": low_price,
+                        "close": close_price,
+                        "volume": total_volume
+                    },
+                    "time": candle_ts * 1000000  # Nanosecondes
+                }
+                candle_points.append(candle_point)
+            
+            # Écrire toutes les bougies en batch (plus efficace)
+            if candle_points:
+                # Écrire par batch de 1000 pour éviter de surcharger InfluxDB
+                batch_size = 1000
+                for i in range(0, len(candle_points), batch_size):
+                    batch = candle_points[i:i + batch_size]
+                    influx.write_points(batch)
+                
+                logger.info(f"[calculate_candles_worker] {len(candle_points)} bougies {timeframe} créées pour {exchange_id}/{symbol}")
+                
+                candles_created = len(candle_points)
+            else:
+                candles_created = 0
+        else:
+            # Mode normal : seulement la dernière période
+            end_time_ms = int(time.time() * 1000)
+            start_time_ms = end_time_ms - (timeframe_seconds * 1000)
+            
+            # Pipeline pour exécuter les 2 requêtes en une seule fois (réduit la latence réseau)
+            pipe = r.pipeline()
+            pipe.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
+            pipe.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
+            results = pipe.execute()
+            
+            # TS.RANGE retourne une liste de tuples [(timestamp, value), ...]
+            price_data = results[0] if results[0] else []
+            volume_data = results[1] if len(results) > 1 and results[1] else []
+            
+            if not price_data:
+                # Fermer les connexions avant de retourner
+                try:
+                    r.close()
+                except:
+                    pass
+                try:
+                    influx.close()
+                except:
+                    pass
+                logger.warning(f"Aucune donnée RedisTimeSeries pour {exchange_id}/{symbol} (série: tick:{exchange_id}:{symbol}:price)")
+                return {
+                    'success': True,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'candles_created': 0,
+                    'message': 'Aucune donnée disponible'
+                }
+            
+            # Calculer OHLCV
+            prices = [float(price) for _, price in price_data]
+            volumes = [float(vol) for _, vol in volume_data] if volume_data else []
+            
+            if not prices:
+                # Fermer les connexions avant de retourner
+                try:
+                    r.close()
+                except:
+                    pass
+                try:
+                    influx.close()
+                except:
+                    pass
+                return {
+                    'success': True,
+                    'candles_created': 0
+                }
+            
+            open_price = prices[0]
+            close_price = prices[-1]
+            high_price = max(prices)
+            low_price = min(prices)
+            total_volume = sum(volumes) if volumes else 0.0
+            
+            # Arrondir le timestamp au début de la période
+            candle_timestamp = (start_time_ms // (timeframe_seconds * 1000)) * (timeframe_seconds * 1000)
+            
+            # Créer le point InfluxDB
+            candle_point = {
+                "measurement": "candles",
+                "tags": {
+                    "exchange": exchange_id,
+                    "symbol": symbol,
+                    "timeframe": timeframe
+                },
+                "fields": {
+                    "open": open_price,
+                    "high": high_price,
+                    "low": low_price,
+                    "close": close_price,
+                    "volume": total_volume
+                },
+                "time": candle_timestamp * 1000000  # Nanosecondes
             }
-        
-        # Calculer OHLCV
-        prices = [float(price) for _, price in price_data]
-        volumes = [float(vol) for _, vol in volume_data] if volume_data else []
-        
-        if not prices:
-            # Fermer les connexions avant de retourner
-            try:
-                r.close()
-            except:
-                pass
-            try:
-                influx.close()
-            except:
-                pass
-            return {
-                'success': True,
-                'candles_created': 0
-            }
-        
-        open_price = prices[0]
-        close_price = prices[-1]
-        high_price = max(prices)
-        low_price = min(prices)
-        total_volume = sum(volumes) if volumes else 0.0
-        
-        # Arrondir le timestamp au début de la période
-        candle_timestamp = (start_time_ms // (timeframe_seconds * 1000)) * (timeframe_seconds * 1000)
-        
-        # Créer le point InfluxDB
-        candle_point = {
-            "measurement": "candles",
-            "tags": {
-                "exchange": exchange_id,
-                "symbol": symbol,
-                "timeframe": timeframe
-            },
-            "fields": {
-                "open": open_price,
-                "high": high_price,
-                "low": low_price,
-                "close": close_price,
-                "volume": total_volume
-            },
-            "time": candle_timestamp * 1000000  # Nanosecondes
-        }
-        
-        # Écrire dans InfluxDB local
-        influx.write_points([candle_point])
+            
+            # Écrire dans InfluxDB local
+            influx.write_points([candle_point])
+            candles_created = 1
         
         # Fermer les connexions proprement pour libérer les ressources
         try:
@@ -1079,14 +1218,8 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
             'exchange_id': exchange_id,
             'symbol': symbol,
             'timeframe': timeframe,
-            'candles_created': 1,
-            'candle': {
-                'open': open_price,
-                'high': high_price,
-                'low': low_price,
-                'close': close_price,
-                'volume': total_volume
-            }
+            'candles_created': candles_created,
+            'historical': historical
         }
         
     except Exception as e:

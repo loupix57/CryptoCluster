@@ -19,6 +19,11 @@ influxdb~=5.3
 numpy~=1.26
 pandas~=2.1
 
+# Dépendances optionnelles de pandas (recommandées pour performances)
+# Évite les warnings et améliore les performances
+numexpr>=2.8.4
+bottleneck>=1.3.6
+
 # Utilitaires
 PyYAML~=6.0
 python-dotenv~=1.0

@@ -49,15 +49,17 @@ def fetch_ticker_worker(exchange_id, symbol, config=None):
         _cleanup_exchange(exchange)
 
 
-def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, config=None):
+def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, since=None, config=None):
     """
-    Worker pour récupérer des données OHLCV (bougies).
+    Worker pour récupérer des données OHLCV (bougies) historiques.
     
     Args:
         exchange_id: Identifiant de l'exchange
         symbol: Symbole à récupérer
         timeframe: Période des bougies (ex: '1m', '5m', '1h', '1d')
         limit: Nombre de bougies à récupérer
+        since: Timestamp de début en millisecondes (optionnel, pour récupérer un historique)
+               Si None, récupère les bougies les plus récentes
         config: Configuration optionnelle
     
     Returns:
@@ -71,7 +73,11 @@ def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, config=No
         exchange = exchange_class(exchange_config)
         exchange.load_markets()
         
-        ohlcv = exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
+        # Si since est fourni, récupère les bougies depuis cette date
+        if since is not None:
+            ohlcv = exchange.fetch_ohlcv(symbol, timeframe, since=since, limit=limit)
+        else:
+            ohlcv = exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
         
         return {
             'success': True,

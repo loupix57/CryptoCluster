@@ -90,9 +90,9 @@ def fetch_ticker_worker(exchange_id, symbol, config=None):
                 pass
 
 
-def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, config=None):
+def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, since=None, config=None):
     """
-    Worker pour récupérer des données OHLCV (bougies).
+    Worker pour récupérer des données OHLCV (bougies) historiques.
     
     OHLCV = Open (ouverture), High (haut), Low (bas), Close (fermeture), Volume
     
@@ -101,6 +101,8 @@ def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, config=No
         symbol: Symbole à récupérer (ex: 'BTC/USDT')
         timeframe: Période des bougies (ex: '1m', '5m', '1h', '1d')
         limit: Nombre de bougies à récupérer
+        since: Timestamp de début en millisecondes (optionnel, pour récupérer un historique)
+               Si None, récupère les bougies les plus récentes
         config: Configuration optionnelle
     
     Returns:
@@ -119,7 +121,11 @@ def fetch_ohlcv_worker(exchange_id, symbol, timeframe='1m', limit=100, config=No
         
         # Récupérer les bougies OHLCV
         # Chaque bougie = [timestamp, open, high, low, close, volume]
-        ohlcv = exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
+        # Si since est fourni, récupère les bougies depuis cette date
+        if since is not None:
+            ohlcv = exchange.fetch_ohlcv(symbol, timeframe, since=since, limit=limit)
+        else:
+            ohlcv = exchange.fetch_ohlcv(symbol, timeframe, limit=limit)
         
         return {
             'success': True,

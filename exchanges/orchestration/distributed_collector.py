@@ -38,7 +38,7 @@ class DistributedCollector:
     
     def __init__(self, cluster_nodes=None, redis_host=None, redis_port=None,
                  influx_host=None, influx_port=None, influx_database=None,
-                 job_timeout_seconds=180, wait_timeout_seconds=200, only_candles=False):
+                 job_timeout_seconds=180, wait_timeout_seconds=200, mode='full_pipeline'):
         """
         Initialise l'orchestrateur.
         
@@ -49,7 +49,7 @@ class DistributedCollector:
             influx_host (str, optional): IP du nœud avec InfluxDB (par défaut depuis config)
             influx_port (int, optional): Port InfluxDB (par défaut depuis config)
             influx_database (str, optional): Base de données InfluxDB (par défaut depuis config)
-            only_candles (bool, optional): Si True, utilise calculate_candles_worker comme fonction principale
+            mode (str, optional): Mode d'exécution ('full_pipeline', 'only_candles', 'only_tickers', 'only_strategies')
         """
         # Utiliser les valeurs par défaut depuis la config si non fournies
         # Si cluster_nodes n'est pas fourni, charger depuis inventory/nodes.py
@@ -66,29 +66,47 @@ class DistributedCollector:
         # Timeouts configurables (pour éviter les abandons trop agressifs)
         self.job_timeout_seconds = job_timeout_seconds
         self.wait_timeout_seconds = wait_timeout_seconds
+        self.mode = mode
         
         # Client Dispy avec les workers de stockage
         # IMPORTANT: Dispy ne peut pas appeler directement les fonctions dans depends
         # sans passer dep, mais dep est passé comme argument à la fonction principale
         # Solution: mettre la fonction la plus utilisée en premier comme fonction principale
-        # En mode --only-candles, on met calculate_candles_worker en premier
-        if only_candles:
-            # Mode bougies uniquement : calculate_candles_worker est la fonction principale
-            storage_workers = [
-                calculate_candles_worker,  # Fonction principale (utilisée pour --only-candles)
-                collect_ticker_worker,
-                collect_trades_worker,
-                sync_redis_to_influx_worker
-            ]
-        else:
-            # Mode normal : collect_ticker_worker est la fonction principale
-            storage_workers = [
-                collect_ticker_worker,  # Fonction principale (utilisée pour --only-tickers)
-                calculate_candles_worker,
-                collect_trades_worker,
-                sync_redis_to_influx_worker
-            ]
-        self.client = DispyExchangeClient(cluster_nodes=self.cluster_nodes, workers=storage_workers)
+        # La fonction principale dépend du mode
+        if self.mode == 'only_candles':
+            main_worker = calculate_candles_worker
+            other_workers = [collect_ticker_worker, collect_trades_worker, sync_redis_to_influx_worker]
+        elif self.mode == 'only_tickers':
+            main_worker = collect_ticker_worker
+            other_workers = [calculate_candles_worker, collect_trades_worker, sync_redis_to_influx_worker]
+        elif self.mode == 'only_strategies':
+            main_worker = calculate_indicator_worker
+            other_workers = [collect_ticker_worker, calculate_candles_worker, collect_trades_worker, sync_redis_to_influx_worker]
+        else:  # full_pipeline ou autres modes
+            main_worker = collect_ticker_worker  # Par défaut, la collecte est la principale
+            other_workers = [calculate_candles_worker, collect_trades_worker, sync_redis_to_influx_worker]
+        
+        # Ajouter les workers de stratégie si nécessaire
+        strategy_workers = [calculate_indicator_worker, backtest_strategy_worker]
+        all_workers = [main_worker] + other_workers + strategy_workers
+        
+        # Utiliser un scheduler distant si disponible (sur le master du réseau 192.168.1.x)
+        # Cela permet aux workers sur 192.168.1.x de se connecter au scheduler
+        # Sinon, utiliser un scheduler local (mais les workers ne pourront pas s'y connecter)
+        from inventory.nodes import get_master
+        try:
+            master = get_master()
+            use_remote = True  # Utiliser le scheduler distant sur le master
+            logger.info(f"Utilisation du scheduler distant sur {master}")
+        except:
+            use_remote = False
+            logger.warning("Scheduler distant non disponible, utilisation du scheduler local (les workers peuvent ne pas se connecter)")
+        
+        self.client = DispyExchangeClient(
+            cluster_nodes=self.cluster_nodes,
+            workers=all_workers,
+            use_remote_scheduler=use_remote
+        )
         
         # Détecteur d'arbitrage pour trouver les paires disponibles
         self.arbitrage_detector = None
@@ -101,8 +119,8 @@ class DistributedCollector:
         Détecte les paires disponibles sur l'exchange et trouve les cycles d'arbitrage.
         
         Args:
-            skip_arbitrage (bool): Si True, ne cherche pas les cycles d'arbitrage (utile pour les bougies uniquement)
-                                  En mode skip_arbitrage=True, utilise directement PRIORITY_SYMBOLS sans charger ccxt
+            skip_arbitrage (bool): Si True, ne cherche pas les cycles d'arbitrage (utile pour les bougies/stratégies uniquement)
+                                  En mode skip_arbitrage=True, détecte depuis RedisTimeSeries (bougies) ou InfluxDB (stratégies)
         
         Cette méthode :
         1. Se connecte à l'exchange (binance) - sauf si skip_arbitrage=True
@@ -114,6 +132,63 @@ class DistributedCollector:
         exchange_id = 'binance'  # Pour le moment, 1 seul exchange
         
         if skip_arbitrage:
+            # Mode bougies ou stratégies uniquement : détecter les paires depuis RedisTimeSeries ou InfluxDB
+            if self.mode == 'only_strategies':
+                # Mode stratégies uniquement : détecter depuis InfluxDB (les stratégies utilisent les bougies)
+                logger.info("Détection des paires disponibles (mode stratégies uniquement)...")
+                logger.info("Détection des paires depuis InfluxDB (bougies disponibles)...")
+                
+                try:
+                    from influxdb import InfluxDBClient
+                    influx = InfluxDBClient(
+                        host=self.influx_host,
+                        port=self.influx_port,
+                        database=self.influx_database,
+                        timeout=5
+                    )
+                    
+                    # Requête pour lister les symboles disponibles
+                    query = f"SHOW TAG VALUES FROM candles WITH KEY = symbol WHERE exchange = '{exchange_id}'"
+                    result = influx.query(query)
+                    
+                    if not result:
+                        logger.warning("⚠️ Aucune bougie trouvée dans InfluxDB")
+                        logger.warning("Utilisation du fallback avec PRIORITY_SYMBOLS")
+                        available_pairs = PRIORITY_SYMBOLS
+                    else:
+                        available_pairs = []
+                        for series in result:
+                            for point in series:
+                                if 'value' in point:
+                                    symbol = point['value']
+                                    available_pairs.append(symbol)
+                        
+                        if not available_pairs:
+                            logger.warning("⚠️ Aucune paire trouvée dans InfluxDB")
+                            logger.warning("Utilisation du fallback avec PRIORITY_SYMBOLS")
+                            available_pairs = PRIORITY_SYMBOLS
+                        else:
+                            logger.info(f"✅ {len(available_pairs)} paires avec bougies trouvées dans InfluxDB")
+                            logger.info(f"Exemples: {', '.join(available_pairs[:5])}")
+                    
+                    influx.close()
+                    
+                except Exception as e:
+                    logger.warning(f"⚠️ Erreur lors de la détection depuis InfluxDB: {e}")
+                    logger.warning("Utilisation du fallback avec PRIORITY_SYMBOLS")
+                    available_pairs = PRIORITY_SYMBOLS
+                
+                logger.info("Recherche d'arbitrage ignorée (mode stratégies uniquement)")
+                
+                # Répartir les paires disponibles sur les workers
+                self.exchange_assignments = self._distribute_pairs(available_pairs, exchange_id)
+                
+                # Afficher la répartition
+                total_pairs = sum(len(a['symbols']) for a in self.exchange_assignments.values())
+                logger.info(f"Répartition : {total_pairs} paires sur {len(self.exchange_assignments)} workers")
+                return
+            
+            # Mode bougies uniquement : détecter les paires depuis RedisTimeSeries
             # Mode bougies uniquement : détecter les paires depuis RedisTimeSeries
             logger.info("Détection des paires disponibles (sans recherche d'arbitrage)...")
             logger.info("Détection des paires depuis RedisTimeSeries (tickers collectés)...")
@@ -131,7 +206,7 @@ class DistributedCollector:
                     logger.warning("⚠️ Aucune clé tick:*:price trouvée dans RedisTimeSeries")
                     logger.warning("Utilisation du fallback avec PRIORITY_SYMBOLS")
                     available_pairs = PRIORITY_SYMBOLS
-                else:
+        else:
                     # Extraire les paires depuis les clés
                     # Format: tick:{exchange_id}:{symbol}:price
                     available_pairs = []
@@ -182,7 +257,7 @@ class DistributedCollector:
             return
         
         # Mode normal : charger ArbitrageDetector pour vérifier les paires disponibles
-        logger.info("Détection des paires disponibles et des cycles d'arbitrage...")
+            logger.info("Détection des paires disponibles et des cycles d'arbitrage...")
         
         # Import conditionnel pour éviter de charger ccxt si on n'en a pas besoin
         try:
@@ -219,20 +294,20 @@ class DistributedCollector:
         logger.info(f"Paires disponibles trouvées : {len(available_pairs)}/{len(desired_pairs)}")
         
         # Trouver les cycles d'arbitrage
-        cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
-        cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
-        
-        logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
-        
-        if cycles_eur:
-            logger.info("Exemples de cycles EUR :")
-            for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
-                logger.info(f"  {' → '.join(cycle)}")
-        
-        if cycles_usdt:
-            logger.info("Exemples de cycles USDT :")
-            for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
-                logger.info(f"  {' → '.join(cycle)}")
+            cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
+            cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
+            
+            logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
+            
+            if cycles_eur:
+                logger.info("Exemples de cycles EUR :")
+                for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
+                    logger.info(f"  {' → '.join(cycle)}")
+            
+            if cycles_usdt:
+                logger.info("Exemples de cycles USDT :")
+                for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
+                    logger.info(f"  {' → '.join(cycle)}")
         
         # Répartir les paires disponibles sur les workers
         self.exchange_assignments = self._distribute_pairs(available_pairs, exchange_id)
@@ -921,12 +996,198 @@ class DistributedCollector:
         
         return results
     
-    def calculate_candles_distributed(self, timeframe='1m'):
+    def calculate_multiple_timeframes_distributed(self, timeframes=['1m', '5m', '15m', '1h'], historical=False):
+        """
+        Calcule plusieurs timeframes en parallèle de manière optimisée.
+        
+        Cette méthode soumet tous les jobs pour tous les timeframes en une seule passe,
+        puis attend les résultats en parallèle. Plus efficace que d'appeler calculate_candles_distributed
+        plusieurs fois car elle évite de parcourir les paires plusieurs fois.
+        
+        Args:
+            timeframes (list): Liste des timeframes à calculer (ex: ['1m', '5m', '15m', '1h'])
+            historical (bool): Si True, calcule toutes les bougies historiques depuis le début.
+                              Si False (défaut), calcule seulement la dernière bougie.
+        
+        Returns:
+            dict: Dictionnaire {timeframe: [résultats]} pour chaque timeframe
+        """
+        # Vérifier le flag d'arrêt avant de commencer
+        if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+            logger.info("Arrêt demandé, annulation du calcul de bougies")
+            return {}
+        
+        mode_str = "historique" if historical else "dernière période"
+        logger.info(f"Calcul de bougies multiples distribué ({mode_str}): {', '.join(timeframes)}")
+        
+        # Attendre que les workers se connectent (max 30 secondes)
+        logger.info("Attente de la connexion des workers...")
+        import time
+        max_wait = 30
+        wait_interval = 2
+        waited = 0
+        while waited < max_wait:
+            cluster_status = self.client.get_cluster_status()
+            num_nodes = cluster_status.get('num_nodes', 0)
+            if num_nodes > 0:
+                logger.info(f"✅ {num_nodes} worker(s) connecté(s)")
+                break
+            logger.info(f"⏳ Aucun worker connecté, attente... ({waited}/{max_wait}s)")
+            time.sleep(wait_interval)
+            waited += wait_interval
+        
+        # Vérifier une dernière fois
+        cluster_status = self.client.get_cluster_status()
+        num_nodes = cluster_status.get('num_nodes', 0)
+        if num_nodes == 0:
+            logger.error("❌ Aucun worker connecté après 30 secondes !")
+            logger.error("Vérifie que les workers Dispy sont démarrés sur les nœuds.")
+            logger.error("Les workers doivent pointer vers le scheduler sur 192.168.43.11:9700")
+            return {}
+        
+        # Afficher la répartition des paires par nœud
+        logger.info("Répartition des jobs par nœud:")
+        for node_ip, assignment in self.exchange_assignments.items():
+            total_symbols = len(assignment['symbols'])
+            logger.info(f"  - {node_ip}: {total_symbols} paires ({', '.join(assignment['symbols'][:5])}{'...' if total_symbols > 5 else ''})")
+        
+        # Soumettre tous les jobs pour tous les timeframes en une seule passe
+        jobs = []
+        job_count_by_node = {}
+        total_jobs = 0
+        
+        for node_ip, assignment in self.exchange_assignments.items():
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                break
+            job_count_by_node[node_ip] = 0
+            for exchange_id in assignment['exchanges']:
+                if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                    break
+                for symbol in assignment['symbols']:
+                    if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                        break
+                    # Pour chaque timeframe, créer un job
+                    for timeframe in timeframes:
+                        if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                            break
+                        job = self.client._submit_job(
+                            calculate_candles_worker,
+                            exchange_id,
+                            symbol,
+                            timeframe,
+                            self.redis_host,
+                            self.redis_port,
+                            self.influx_host,
+                            self.influx_port,
+                            self.influx_database,
+                            historical,  # Passer le paramètre historical
+                            timeout=300 if historical else 30  # Timeout plus long pour le mode historique
+                        )
+                        if job:
+                            jobs.append((job, exchange_id, symbol, timeframe, node_ip))
+                            job_count_by_node[node_ip] = job_count_by_node.get(node_ip, 0) + 1
+                            total_jobs += 1
+                        else:
+                            logger.warning(f"[CANDLES] Échec soumission job: {exchange_id}/{symbol}/{timeframe} sur {node_ip}")
+        
+        # Afficher le résumé des jobs soumis
+        logger.info(f"✅ {total_jobs} jobs soumis au cluster ({len(timeframes)} timeframes × {total_jobs // len(timeframes)} paires):")
+        for node_ip, count in job_count_by_node.items():
+            logger.info(f"  - {node_ip}: {count} job(s)")
+        
+        # Attendre les résultats avec threading pour éviter les blocages
+        results_by_timeframe = {tf: [] for tf in timeframes}
+        logger.info(f"En attente de {total_jobs} jobs de calcul de bougies...")
+        import threading
+        
+        # Utiliser threading pour éviter les blocages
+        def wait_candle_job(job, exchange_id, symbol, tf, node_ip, result_dict, index, total):
+            """Attendre un job de calcul de bougie dans un thread séparé"""
+            try:
+                actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
+                job_id = getattr(job, 'id', f"job_{index}") if hasattr(job, 'id') else f"job_{index}"
+                
+                logger.debug(f"[CANDLES] Début {index+1}/{total}: {exchange_id}/{symbol}/{tf} sur {actual_node}")
+                start_time = time.time()
+                
+                try:
+                    if hasattr(job, '__call__'):
+                        result = job()
+                    else:
+                        result = None
+                except Exception as job_error:
+                    logger.error(f"[CANDLES] Exception job {exchange_id}/{symbol}/{tf}: {job_error}")
+                    result = None
+                
+                elapsed = time.time() - start_time
+                
+                if result is None:
+                    logger.warning(f"[CANDLES] ✗ {exchange_id}/{symbol}/{tf}: timeout ou erreur ({elapsed:.2f}s)")
+                    with threading.Lock():
+                        result_dict[tf].append({
+                            'success': False,
+                            'exchange_id': exchange_id,
+                            'symbol': symbol,
+                            'timeframe': tf,
+                            'error': 'Timeout ou erreur'
+                        })
+                elif result.get('success'):
+                    logger.debug(f"[CANDLES] ✓ {exchange_id}/{symbol}/{tf}: {result.get('candles_created', 0)} bougie(s) ({elapsed:.2f}s)")
+                    with threading.Lock():
+                        result_dict[tf].append(result)
+                else:
+                    error = result.get('error', 'Unknown error')
+                    logger.warning(f"[CANDLES] ✗ {exchange_id}/{symbol}/{tf}: {error}")
+                    with threading.Lock():
+                        result_dict[tf].append(result)
+                        
+            except Exception as e:
+                logger.error(f"[CANDLES] Erreur thread {exchange_id}/{symbol}/{tf}: {e}", exc_info=True)
+                with threading.Lock():
+                    result_dict[tf].append({
+                        'success': False,
+                        'exchange_id': exchange_id,
+                        'symbol': symbol,
+                        'timeframe': tf,
+                        'error': str(e)
+                    })
+        
+        # Lancer tous les threads en parallèle
+        threads = []
+        for i, (job, exchange_id, symbol, timeframe, node_ip) in enumerate(jobs):
+            if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
+                break
+            thread = threading.Thread(
+                target=wait_candle_job,
+                args=(job, exchange_id, symbol, timeframe, node_ip, results_by_timeframe, i, total_jobs),
+                daemon=True
+            )
+            thread.start()
+            threads.append(thread)
+        
+        # Attendre que tous les threads se terminent
+        for thread in threads:
+            thread.join()
+        
+        # Afficher les statistiques par timeframe
+        logger.info("Résultats par timeframe:")
+        for tf in timeframes:
+            tf_results = results_by_timeframe[tf]
+            success_count = sum(1 for r in tf_results if r.get('success'))
+            total_count = len(tf_results)
+            candles_count = sum(r.get('candles_created', 0) for r in tf_results if r.get('success'))
+            logger.info(f"  {tf}: {success_count}/{total_count} succès, {candles_count} bougie(s) créée(s)")
+        
+        return results_by_timeframe
+    
+    def calculate_candles_distributed(self, timeframe='1m', historical=False):
         """
         Calcule les bougies sur tous les workers en parallèle.
         
         Args:
             timeframe (str): Timeframe des bougies ('1s', '1m', '5m', '1h', etc.)
+            historical (bool): Si True, calcule toutes les bougies historiques depuis le début.
+                              Si False (défaut), calcule seulement la dernière bougie.
         
         Returns:
             list: Liste des résultats de calcul de bougies
@@ -936,7 +1197,8 @@ class DistributedCollector:
             logger.info("Arrêt demandé, annulation du calcul de bougies")
             return []
         
-        logger.info(f"Calcul de bougies {timeframe} distribué")
+        mode_str = "historique" if historical else "dernière période"
+        logger.info(f"Calcul de bougies {timeframe} distribué ({mode_str})")
         
         # Afficher la répartition des paires par nœud
         logger.info("Répartition des jobs par nœud:")
@@ -967,10 +1229,11 @@ class DistributedCollector:
                         self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
-                        timeout=30  # 30 secondes devrait être largement suffisant pour une bougie
+                        historical,  # Passer le paramètre historical
+                        timeout=300 if historical else 60  # Timeout plus long pour le mode historique
                     )
                     if job:
-                        jobs.append((job, exchange_id, symbol, timeframe, node_ip))
+                    jobs.append((job, exchange_id, symbol, timeframe, node_ip))
                         job_count_by_node[node_ip] = job_count_by_node.get(node_ip, 0) + 1
                         # Afficher le job soumis avec le nœud assigné
                         actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
@@ -1042,7 +1305,12 @@ class DistributedCollector:
                     logger.error(error_msg)
                     result_list[index] = {'success': False, 'error': 'Job returned None'}
                 elif result.get('success'):
-                    logger.info(f"[CANDLES] ✓ {exchange_id}/{symbol}/{tf} créée (node: {actual_node}, {elapsed:.2f}s)")
+                    candles_count = result.get('candles_created', 0)
+                    if candles_count > 0:
+                        logger.info(f"[CANDLES] ✓ {exchange_id}/{symbol}/{tf} créée (node: {actual_node}, {elapsed:.2f}s)")
+                    else:
+                        message = result.get('message', 'Aucune donnée')
+                        logger.warning(f"[CANDLES] ⚠ {exchange_id}/{symbol}/{tf}: {message} (node: {actual_node}, {elapsed:.2f}s)")
                     result_list[index] = result
                 else:
                     error = result.get('error', 'Unknown error')
@@ -1078,8 +1346,9 @@ class DistributedCollector:
             threads.append(thread)
         
         # Attendre que tous les threads se terminent ou timeout
-        # Timeout réduit pour les bougies (30s par job, donc max 35s d'attente par thread)
-        job_timeout = 30  # Timeout par job (cohérent avec timeout=30 dans _submit_job)
+        # Timeout pour les bougies (60s par job, donc max 65s d'attente par thread)
+        # L'écriture InfluxDB peut prendre 2-4 secondes selon les workers
+        job_timeout = 60  # Timeout par job (cohérent avec timeout=60 dans _submit_job)
         logger.info(f"Attente des résultats des jobs (timeout: {job_timeout + 5} secondes par job)...")
         for i, thread in enumerate(threads):
             # Vérifier si on doit s'arrêter avant d'attendre chaque thread
@@ -1088,10 +1357,10 @@ class DistributedCollector:
                 break
             # Attendre avec le timeout du job + marge
             thread.join(timeout=job_timeout + 5)  # +5 secondes de marge
-            if thread.is_alive():
+                    if thread.is_alive():
                 if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
-                    # Si on a demandé l'arrêt, ne pas attendre les threads restants
-                    break
+                # Si on a demandé l'arrêt, ne pas attendre les threads restants
+                break
                 else:
                     logger.warning(f"Job {i+1}/{len(threads)} n'a pas terminé dans les {job_timeout + 5} secondes, abandon...")
         
@@ -1102,8 +1371,27 @@ class DistributedCollector:
             else:
                 results.append({'success': False, 'error': 'Timeout'})
         
-        candles_created = len([r for r in results if r.get('success')])
-        logger.info(f"Calcul terminé: {candles_created}/{len(results)} bougies créées")
+        # Compter les bougies réellement créées (success ET candles_created > 0)
+        candles_created = sum([r.get('candles_created', 0) for r in results if r.get('success')])
+        success_count = len([r for r in results if r.get('success')])
+        failed_count = len([r for r in results if not r.get('success')])
+        no_data_count = len([r for r in results if r.get('success') and r.get('candles_created', 0) == 0])
+        
+        logger.info(f"Calcul terminé: {candles_created} bougies créées sur {len(results)} jobs")
+        logger.info(f"  - Succès: {success_count}")
+        logger.info(f"  - Échecs: {failed_count}")
+        if no_data_count > 0:
+            logger.warning(f"  - Pas de données: {no_data_count} jobs (vérifie RedisTimeSeries)")
+        
+        # Afficher les détails des échecs
+        if failed_count > 0:
+            logger.warning("Détails des échecs:")
+            for i, r in enumerate(results):
+                if not r.get('success'):
+                    exchange_id = r.get('exchange_id', 'unknown')
+                    symbol = r.get('symbol', 'unknown')
+                    error = r.get('error', 'unknown')
+                    logger.warning(f"  - {exchange_id}/{symbol}: {error}")
         
         return results
     
@@ -1127,11 +1415,19 @@ class DistributedCollector:
         
         logger.info(f"Calcul de stratégies {indicator_type} distribué")
         
+        # Afficher la répartition des paires par nœud
+        logger.info("Répartition des jobs par nœud:")
+        for node_ip, assignment in self.exchange_assignments.items():
+            total_symbols = len(assignment['symbols'])
+            logger.info(f"  - {node_ip}: {total_symbols} paires ({', '.join(assignment['symbols'][:5])}{'...' if total_symbols > 5 else ''})")
+        
         jobs = []
+        job_count_by_node = {}
         
         for node_ip, assignment in self.exchange_assignments.items():
             if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
                 break
+            job_count_by_node[node_ip] = 0
             for exchange_id in assignment['exchanges']:
                 if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
                     break
@@ -1152,7 +1448,19 @@ class DistributedCollector:
                         self.redis_port,
                         timeout=180
                     )
+                    if job:
                     jobs.append((job, exchange_id, symbol, indicator_type, node_ip))
+                        job_count_by_node[node_ip] = job_count_by_node.get(node_ip, 0) + 1
+                        # Afficher le job soumis avec le nœud assigné
+                        actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
+                        logger.debug(f"[STRATEGY] Job soumis: {exchange_id}/{symbol}/{indicator_type} → {actual_node}")
+                    else:
+                        logger.warning(f"[STRATEGY] Échec soumission job: {exchange_id}/{symbol}/{indicator_type} sur {node_ip}")
+        
+        # Afficher le résumé des jobs soumis
+        logger.info(f"✅ {len(jobs)} jobs soumis au cluster:")
+        for node_ip, count in job_count_by_node.items():
+            logger.info(f"  - {node_ip}: {count} job(s)")
         
         # Collecter les résultats avec threading pour éviter les blocages
         signals = {}
@@ -1160,10 +1468,14 @@ class DistributedCollector:
         import threading
         
         # Utiliser threading pour éviter les blocages
-        def wait_strategy_job(job, exchange_id, symbol, indicator, node_ip, signals_dict, signals_lock):
+        def wait_strategy_job(job, exchange_id, symbol, indicator, node_ip, signals_dict, signals_lock, index, total_jobs):
             """Attendre un job de calcul de stratégie dans un thread séparé"""
             try:
-                logger.debug(f"[STRATEGY] Début: {exchange_id}/{symbol}/{indicator} sur {node_ip}")
+                # Récupérer le nœud réel du job (peut différer de node_ip si Dispy a réassigné)
+                actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
+                job_id = getattr(job, 'id', f"job_{index}") if hasattr(job, 'id') else f"job_{index}"
+                
+                logger.info(f"[STRATEGY] Début {index+1}/{total_jobs}: {exchange_id}/{symbol}/{indicator} sur {actual_node} (job_id: {job_id})")
                 start_time = time.time()
                 
                 # Vérifier le statut du job avant d'attendre
@@ -1203,7 +1515,7 @@ class DistributedCollector:
                     if hasattr(job, 'node'):
                         error_details.append(f"node={job.node}")
                     
-                    error_msg = f"✗ {exchange_id}/{symbol}/{indicator}: job retourné None (timeout ou erreur sur {node_ip})"
+                    error_msg = f"✗ {exchange_id}/{symbol}/{indicator}: job retourné None (timeout ou erreur sur {actual_node})"
                     if error_details:
                         error_msg += f" - {'; '.join(error_details)}"
                     logger.error(error_msg)
@@ -1217,24 +1529,26 @@ class DistributedCollector:
                             'signal': signal,
                             'value': result.get('indicator'),
                             'price': result.get('last_price'),
-                            'node': node_ip
+                            'node': actual_node
                         }
-                    logger.debug(f"[STRATEGY] ✓ {exchange_id}/{symbol}: {signal} ({indicator}, {elapsed:.2f}s)")
+                    logger.info(f"[STRATEGY] ✓ {exchange_id}/{symbol}: {signal} ({indicator}, node: {actual_node}, {elapsed:.2f}s)")
                 else:
                     error = result.get('error', 'Unknown error')
-                    logger.warning(f"[STRATEGY] ✗ {exchange_id}/{symbol}/{indicator}: {error}")
+                    logger.warning(f"[STRATEGY] ✗ {exchange_id}/{symbol}/{indicator}: {error} (node: {actual_node})")
             except KeyboardInterrupt:
                 # Ne pas propager KeyboardInterrupt dans les threads
                 elapsed = time.time() - start_time if 'start_time' in locals() else 0
-                logger.warning(f"[STRATEGY] Interrompu: {exchange_id}/{symbol}/{indicator} sur {node_ip} après {elapsed:.2f}s")
+                actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
+                logger.warning(f"[STRATEGY] Interrompu {index+1}/{total_jobs}: {exchange_id}/{symbol}/{indicator} sur {actual_node} après {elapsed:.2f}s")
             except Exception as e:
                 elapsed = time.time() - start_time if 'start_time' in locals() else 0
-                logger.error(f"[STRATEGY] ERREUR: {exchange_id}/{symbol}/{indicator} sur {node_ip} après {elapsed:.2f}s: {e}", exc_info=True)
+                actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
+                logger.error(f"[STRATEGY] ERREUR {index+1}/{total_jobs}: {exchange_id}/{symbol}/{indicator} sur {actual_node} après {elapsed:.2f}s: {e}", exc_info=True)
         
         # Créer les threads pour attendre les jobs
         signals_lock = threading.Lock()
         threads = []
-        for job, exchange_id, symbol, indicator, node_ip in jobs:
+        for i, (job, exchange_id, symbol, indicator, node_ip) in enumerate(jobs):
             # Vérifier si on doit s'arrêter
             if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
                 logger.info("Arrêt demandé, annulation des jobs restants...")
@@ -1242,7 +1556,7 @@ class DistributedCollector:
             
             thread = threading.Thread(
                 target=wait_strategy_job,
-                args=(job, exchange_id, symbol, indicator, node_ip, signals, signals_lock),
+                args=(job, exchange_id, symbol, indicator, node_ip, signals, signals_lock, i, len(jobs)),
                 daemon=True
             )
             thread.start()

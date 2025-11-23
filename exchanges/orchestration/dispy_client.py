@@ -187,27 +187,72 @@ class DispyExchangeClient:
             # Les workers doivent avoir DISPY_SCHEDULER_IP=master_ip configuré
             logger.info(f"Utilisation du scheduler distant sur {master} ({master_ip}:9700)")
             
-            if self.workers:
-                # SharedJobCluster avec workers prédéfinis
-                logger.info(f"Création du SharedJobCluster avec {len(self.workers)} workers prédéfinis")
-                self.cluster = dispy.SharedJobCluster(
-                    main_worker,  # Fonction principale (une seule)
-                    nodes=nodes_to_use,
-                    scheduler_host=master_ip,  # IP du scheduler distant
-                    depends=other_workers if other_workers else [],  # Autres fonctions via depends
-                    reentrant=True,  # Permet d'exécuter plusieurs jobs en parallèle
-                    loglevel=logging.INFO
-                )
+            # Créer le cluster dans un thread avec timeout pour éviter le blocage
+            import threading
+            import time
+            cluster_created = threading.Event()
+            cluster_error = [None]
+            
+            def create_cluster():
+                try:
+                    if self.workers:
+                        # SharedJobCluster avec workers prédéfinis
+                        logger.info(f"Création du SharedJobCluster avec {len(self.workers)} workers prédéfinis")
+                        self.cluster = dispy.SharedJobCluster(
+                            main_worker,  # Fonction principale (une seule)
+                            nodes=nodes_to_use,
+                            scheduler_host=master_ip,  # IP du scheduler distant
+                            depends=other_workers if other_workers else [],  # Autres fonctions via depends
+                            reentrant=True,  # Permet d'exécuter plusieurs jobs en parallèle
+                            loglevel=logging.INFO
+                        )
+                    else:
+                        # SharedJobCluster vide (workers ajoutés dynamiquement)
+                        logger.info("Création du SharedJobCluster vide (workers ajoutés dynamiquement)")
+                        self.cluster = dispy.SharedJobCluster(
+                            main_worker,  # Fonction dummy
+                            nodes=nodes_to_use,
+                            scheduler_host=master_ip,
+                            reentrant=True,
+                            loglevel=logging.INFO
+                        )
+                    cluster_created.set()
+                except Exception as e:
+                    cluster_error[0] = e
+                    cluster_created.set()
+            
+            # Lancer la création dans un thread
+            thread = threading.Thread(target=create_cluster, daemon=True)
+            thread.start()
+            
+            # Attendre avec timeout (60 secondes - SharedJobCluster peut prendre du temps)
+            # Si un autre client (ex: --only-tickers) est déjà connecté, ça peut prendre plus de temps
+            logger.info("⚠️  Si un autre client Dispy est déjà connecté (ex: --only-tickers), la création peut prendre plus de temps")
+            if cluster_created.wait(timeout=60):
+                if cluster_error[0]:
+                    logger.error(f"Erreur lors de la création du SharedJobCluster: {cluster_error[0]}")
+                    raise cluster_error[0]
+                logger.info("✅ SharedJobCluster créé avec succès")
             else:
-                # SharedJobCluster vide (workers ajoutés dynamiquement)
-                logger.info("Création du SharedJobCluster vide (workers ajoutés dynamiquement)")
-                self.cluster = dispy.SharedJobCluster(
-                    main_worker,  # Fonction dummy
-                    nodes=nodes_to_use,
-                    scheduler_host=master_ip,
-                    reentrant=True,
-                    loglevel=logging.INFO
-                )
+                # Timeout - vérifier si le cluster a été créé quand même (peut être asynchrone)
+                if hasattr(self, 'cluster') and self.cluster is not None:
+                    logger.info("✅ SharedJobCluster créé (vérification après timeout)")
+                else:
+                    # Le cluster n'est pas encore créé, continuer quand même
+                    # SharedJobCluster peut se créer de manière asynchrone
+                    logger.warning("⏱️  Timeout lors de la création du SharedJobCluster (60s)")
+                    logger.warning("💡 Si un autre client Dispy est actif (ex: --only-tickers), les workers peuvent être occupés")
+                    logger.warning("💡 Le cluster peut se créer de manière asynchrone, continuation...")
+                    # Attendre encore un peu pour voir si ça se termine
+                    time.sleep(10)
+                    if hasattr(self, 'cluster') and self.cluster is not None:
+                        logger.info("✅ SharedJobCluster créé après attente supplémentaire")
+                    else:
+                        logger.warning("⚠️  Le SharedJobCluster n'est toujours pas créé, mais on continue")
+                        logger.warning("💡 Les jobs pourront être soumis une fois que les workers se connecteront")
+                        logger.warning("💡 Si un autre client est actif, arrête-le d'abord ou attends qu'il libère les workers")
+                        # Ne pas lever d'exception, continuer quand même
+                        # Le cluster sera None, mais on pourra vérifier plus tard
         else:
             # Utiliser un scheduler local (sur cette machine)
             # Le scheduler sera démarré automatiquement par JobCluster
