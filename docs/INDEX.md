@@ -9,8 +9,11 @@ Navigation rapide vers tous les documents du projet.
 ## 📐 Architecture
 
 - **[architecture_ccxt.md](architecture_ccxt.md)** - Intégration CCXT et support multi-exchanges
+- **[architecture_api.md](architecture_api.md)** - Architecture de l'API FastAPI
+- **[architecture_web.md](architecture_web.md)** - Architecture de l'interface web Next.js
 - **[architecture_dispy_stockage_distribue.md](architecture_dispy_stockage_distribue.md)** - Architecture distribuée avec Dispy
 - **[architecture_redis_influx_multi_pi.md](architecture_redis_influx_multi_pi.md)** - Architecture multi-Pi avec Redis et InfluxDB
+- **[ARCHITECTURE_COMPLETE.md](ARCHITECTURE_COMPLETE.md)** - Vue d'ensemble de l'architecture complète
 - **[crypto_metadata.md](crypto_metadata.md)** - Module de collecte de métadonnées crypto
 
 ## 📊 Stratégies de Trading

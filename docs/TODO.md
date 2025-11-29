@@ -6,7 +6,7 @@ Liste simple des prochaines grosses étapes du projet.
 - Pub/Sub: Redis Streams pour la persistance légère + Redis Pub/Sub pour le fan-out.
 - API Python: FastAPI (REST + docs auto).
 - Sockets: WebSocket natif avec FastAPI pour pousser bougies/indicateurs en temps réel.
-- Front web: Next.js (ou SvelteKit en alternative), charting avec Lightweight Charts.
+- Front web: Next.js avec ECharts pour les graphiques (migration depuis Lightweight Charts effectuée).
 - Node: viser Node 18 LTS (ou 20), éviter les versions obsolètes type Node 6.
 - Évolution possible: NATS JetStream si besoin de durabilité/scale plus stricts.
 
@@ -36,10 +36,13 @@ Quand rester sur Redis Streams:
 - Ajouter un mode relecture/replay pour tester les flux.
 
 ## Interface web
-- Démarrer une app web minimaliste pour visualiser bougies et indicateurs en temps réel.
-- Consommer le flux pub/sub en live et historiser via API.
-- Afficher un graphe bougie + overlays d'indicateurs.
-- Pages: tableau de bord, marché, état du cluster.
-- Auth simple, configuration de marchés/timeframes côté UI.
+- ✅ Démarrer une app web minimaliste pour visualiser bougies et indicateurs en temps réel (fait)
+- ✅ Afficher un graphe bougie + overlays d'indicateurs avec ECharts (fait)
+- ✅ Pages: tableau de bord avec exemples, graphique plein écran, multi-charts (fait)
+- ✅ Composant modulaire réutilisable FullScreenChart (fait)
+- 🔄 Consommer le flux pub/sub en live et historiser via API (en cours)
+- 🔄 Intégration WebSocket pour mises à jour en temps réel (à faire)
+- 🔄 Auth simple, configuration de marchés/timeframes côté UI (à faire)
+- 🔄 Page état du cluster (à faire)
 
 

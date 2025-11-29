@@ -190,8 +190,11 @@ Ce script affiche :
 ### Architecture
 
 - `docs/architecture_ccxt.md` - Intégration CCXT
+- `docs/architecture_api.md` - Architecture de l'API FastAPI
+- `docs/architecture_web.md` - Architecture de l'interface web Next.js avec ECharts
 - `docs/architecture_dispy_stockage_distribue.md` - Architecture distribuée avec Dispy
 - `docs/architecture_redis_influx_multi_pi.md` - Architecture multi-Pi avec Redis et InfluxDB
+- `docs/ARCHITECTURE_COMPLETE.md` - Vue d'ensemble de l'architecture complète
 
 ### Stratégies de Trading
 

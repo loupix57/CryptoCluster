@@ -4,125 +4,195 @@ Documentation de l'architecture de l'interface web Next.js pour CryptoCluster.
 
 ## Vue d'ensemble
 
-Interface web moderne de trading construite avec Next.js 14, React 18, et TradingView Lightweight Charts. Permet de visualiser les données de trading en temps réel, gérer les stratégies et consulter les signaux.
+Interface web moderne de trading construite avec Next.js 16, React 19, et ECharts. Permet de visualiser les données de trading en temps réel, gérer les stratégies et consulter les signaux avec des graphiques professionnels style TradingView.
 
 ## Structure
 
 ```
 web/
-├── app/                    # Pages Next.js (App Router)
-│   ├── layout.tsx         # Layout principal avec navigation
-│   ├── page.tsx           # Dashboard (page d'accueil)
-│   ├── chart/             # Page graphique de trading
-│   ├── strategies/        # Page gestion des stratégies
-│   ├── providers.tsx      # Providers React Query
-│   └── globals.css        # Styles globaux
+├── app/                          # Pages Next.js (App Router)
+│   ├── layout.tsx               # Layout principal
+│   ├── page.tsx                 # Dashboard avec exemples de graphiques
+│   ├── chart/                   # Page graphique plein écran
+│   │   └── page.tsx             # Graphique en pleine page
+│   ├── multi-charts/              # Dashboard multi-graphiques
+│   │   └── page.tsx             # Page avec plusieurs graphiques
+│   └── globals.css              # Styles globaux
 │
-├── components/             # Composants React réutilisables
-│   ├── Chart/            # Composants graphiques
-│   │   ├── TradingChart.tsx      # Graphique principal
-│   │   └── ChartControls.tsx     # Contrôles du graphique
-│   ├── Signals/          # Composants signaux
-│   │   └── SignalsList.tsx
-│   ├── Strategies/       # Composants stratégies
-│   │   ├── StrategiesList.tsx
-│   │   └── StrategiesOverview.tsx
-│   └── Dashboard/        # Composants dashboard
-│       └── PriceTicker.tsx
+├── components/                   # Composants React réutilisables
+│   ├── FullScreenChart/         # Composant graphique modulaire
+│   │   ├── FullScreenChart.tsx  # Composant principal
+│   │   ├── useChartData.ts      # Hook pour les données
+│   │   ├── useChartConfig.ts    # Hook pour la config ECharts
+│   │   ├── types.ts             # Types TypeScript
+│   │   └── index.ts             # Barrel export
+│   ├── ExampleChart.tsx         # Composant wrapper pour exemples
+│   └── ...                      # Autres composants
 │
-└── lib/                    # Utilitaires et services
-    ├── api/               # Service API
-    │   └── api.ts         # Fonctions pour appeler l'API REST
-    └── hooks/             # Hooks React personnalisés
-        ├── useWebSocket.ts    # Hook WebSocket générique
-        └── useTicker.ts        # Hook spécialisé pour les tickers
+└── lib/                          # Utilitaires et services
+    ├── mockData.ts              # Génération de données mockées
+    └── ...                      # Autres utilitaires
 ```
 
 ## Technologies
 
-- **Next.js 14**: Framework React avec App Router
-- **React 18**: Bibliothèque UI
+- **Next.js 16**: Framework React avec App Router
+- **React 19**: Bibliothèque UI
 - **TypeScript**: Typage statique
-- **TradingView Lightweight Charts**: Graphiques de trading professionnels
-- **React Query**: Gestion des données API (cache, refetch, etc.)
-- **Zustand**: State management (prévu pour plus tard)
+- **ECharts**: Bibliothèque de graphiques open-source (remplace TradingView Lightweight Charts)
+- **echarts-for-react**: Wrapper React pour ECharts
 - **Tailwind CSS**: Styles utilitaires
-- **Axios**: Client HTTP pour les requêtes API
+- **Node.js / npm**: Gestion des dépendances
 
 ## Pages
 
 ### Dashboard (`/`)
-Vue d'ensemble du système:
-- Prix en temps réel (tickers)
-- Vue d'ensemble des stratégies
-- Signaux récents
+Page d'accueil avec exemples de graphiques ECharts:
+- Exemples de graphiques candlestick avec différents indicateurs
+- Démonstrations des fonctionnalités (volume, moyennes mobiles, RSI, MACD, etc.)
+- Style TradingView avec colonne de prix à droite et infos OHLC
 
-### Graphiques (`/chart`)
-Graphique de trading interactif:
-- Bougies OHLCV
-- Contrôles pour changer exchange/symbole/timeframe
-- Intégration TradingView Lightweight Charts
+### Graphique Plein Écran (`/chart`)
+Graphique de trading en pleine page:
+- Graphique candlestick avec moyenne mobile (MA 20)
+- Histogramme de volume en dessous
+- Informations OHLC et statistiques 24h en haut à gauche
+- Prix actuel et timestamp en haut à droite
+- Zoom et pan interactifs
+- Tooltip détaillé avec toutes les informations
 
-### Stratégies (`/strategies`)
-Gestion des stratégies:
-- Liste de toutes les stratégies
-- Activation/désactivation
-- Configuration des paramètres
+### Multi-Charts (`/multi-charts`)
+Dashboard avec plusieurs graphiques simultanés:
+- Grille responsive avec 6 graphiques différents
+- Comparaison de différents actifs (BTC, ETH, BNB, SOL)
+- Graphiques de différentes tailles selon l'importance
+- Chaque graphique est indépendant avec ses propres données
 
 ## Composants principaux
 
-### TradingChart
-Graphique de bougies avec TradingView Lightweight Charts:
-- Charge les données depuis l'API
-- Affiche les bougies OHLCV
-- Supporte différents timeframes
-- Thème sombre adapté au trading
+### FullScreenChart
+Composant graphique modulaire et réutilisable avec architecture propre:
 
-### PriceTicker
-Affiche le prix en temps réel:
-- Utilise WebSocket pour les mises à jour
-- Affiche le prix actuel
-- Indicateur de connexion
+**Architecture:**
+- **Séparation des responsabilités**: Données, configuration et présentation séparées
+- **Hooks personnalisés**: `useChartData` pour les données, `useChartConfig` pour la config ECharts
+- **Pattern Builder**: Fonctions de construction modulaires pour chaque partie de la config
+- **Type Safety**: Types TypeScript centralisés dans `types.ts`
 
-### SignalsList
-Liste des signaux de trading:
-- Affiche BUY/SELL avec couleurs
-- Force du signal (barre de progression)
-- Raison et stratégie
+**Fonctionnalités:**
+- Mode plein écran (`fullScreen={true}`) ou conteneur (`fullScreen={false}`)
+- Personnalisation: prix de départ, symbole, hauteur
+- Graphique candlestick avec moyenne mobile
+- Histogramme de volume coloré selon la direction
+- Annotations graphiques: infos OHLC, statistiques 24h, prix actuel
+- Tooltip détaillé avec formatage professionnel
+- Zoom et pan intégrés (dataZoom)
+- Style TradingView-like avec thème sombre
 
-## Services API
+**Props:**
+```typescript
+interface ChartProps {
+  fullScreen?: boolean      // Mode plein écran (défaut: true)
+  height?: string | number  // Hauteur si fullScreen=false
+  className?: string        // Classes CSS supplémentaires
+  startPrice?: number       // Prix de départ pour génération données
+  symbol?: string          // Symbole à afficher (ex: "BTC/USDT")
+}
+```
 
-Le service API (`lib/api/api.ts`) expose toutes les fonctions pour communiquer avec l'API FastAPI:
-- `getCandles()` - Récupère les bougies
-- `getSignals()` - Récupère les signaux
-- `getStrategies()` - Récupère les stratégies
-- etc.
+**Structure interne:**
+```
+FullScreenChart/
+├── FullScreenChart.tsx    # Composant principal (Container/Presentational)
+├── useChartData.ts        # Hook: génération et calcul des données
+├── useChartConfig.ts      # Hook: construction config ECharts
+├── types.ts              # Types TypeScript
+└── index.ts              # Barrel export
+```
+
+### ExampleChart
+Composant wrapper pour afficher des exemples de graphiques avec titre et description.
+
+### Fonctions utilitaires (lib/mockData.ts)
+Génération de données mockées pour les exemples:
+- `generateCandles()`: Génère des bougies OHLC
+- `convertToEChartsFormat()`: Convertit au format ECharts
+- `buildSimpleMovingAverage()`: Calcule les moyennes mobiles
+- `calculateRSI()`, `calculateMACD()`, `calculateBollingerBands()`: Indicateurs techniques
+- `generateVolumes()`: Génère des volumes
+- `generateMetadata()`: Génère les métadonnées (symbol, exchange, timeframe)
 
 ## Hooks personnalisés
 
-### useWebSocket
-Hook générique pour gérer les connexions WebSocket:
-- Reconnexion automatique
-- Gestion des erreurs
-- Callbacks pour les événements
+### useChartData
+Hook pour gérer toutes les données du graphique:
+- Génère les bougies mockées
+- Calcule les indicateurs (moyennes mobiles, volumes)
+- Calcule les statistiques (change, changePercent, high24h, low24h, volume24h)
+- Génère les métadonnées (symbol, exchange, timeframe)
+- Retourne `chartData` et `chartInfo` typés
 
-### useTicker
-Hook spécialisé pour les tickers:
-- Se connecte au canal WebSocket ticker
-- Retourne les données formatées
-- Gère la connexion/déconnexion
+**Paramètres optionnels:**
+- `startPrice`: Prix de départ pour la génération (défaut: 42000)
+- `customSymbol`: Symbole personnalisé à afficher
 
-## WebSocket
+### useChartConfig
+Hook pour générer la configuration ECharts complète:
+- Prend `chartData` et `chartInfo` en paramètres
+- Construit la configuration ECharts avec des fonctions modulaires:
+  - `buildGraphicElements()`: Annotations et textes
+  - `buildXAxis()`: Configuration des axes X
+  - `buildYAxis()`: Configuration des axes Y
+  - `buildDataZoom()`: Configuration du zoom
+  - `buildSeries()`: Séries de données (candlestick, ligne, barres)
+  - `buildTooltip()`: Configuration du tooltip
+- Retourne un `EChartsOption` complet et typé
 
-L'interface se connecte aux WebSockets de l'API pour recevoir:
-- **Tickers**: Mises à jour de prix en temps réel
-  - URL: `ws://localhost:8000/api/ws/ticker/{exchange}/{symbol}`
-- **Signaux**: Signaux de trading en temps réel
-  - URL: `ws://localhost:8000/api/ws/signals`
+## Design Patterns utilisés
+
+### Custom Hooks Pattern
+Séparation de la logique métier dans des hooks réutilisables:
+- `useChartData`: Logique de données
+- `useChartConfig`: Logique de configuration
+
+### Builder Pattern
+Construction modulaire de la configuration ECharts via des fonctions dédiées.
+
+### Separation of Concerns
+- **Données**: `useChartData`
+- **Configuration**: `useChartConfig`
+- **Présentation**: `FullScreenChart`
+
+### Type Safety
+Types TypeScript centralisés pour garantir la cohérence.
+
+### Barrel Export
+Export centralisé via `index.ts` pour des imports propres.
+
+## Configuration ECharts
+
+Le composant utilise ECharts avec une configuration optimisée pour le trading:
+
+**Caractéristiques:**
+- Thème sombre professionnel (couleurs TradingView-like)
+- Grids multiples pour prix et volume
+- Axes Y à droite pour le prix
+- DataZoom pour zoom et pan interactifs
+- Tooltip personnalisé avec formatage détaillé
+- Graphic elements pour annotations (OHLC, prix, stats 24h)
+- Split areas pour meilleure lisibilité
+
+**Séries supportées:**
+- Candlestick: Bougies OHLC avec couleurs vert/rouge
+- Line: Moyennes mobiles et indicateurs
+- Bar: Histogramme de volume coloré
 
 ## Configuration
 
-Variables d'environnement (optionnel):
+### Package.json
+- **overrides**: Force la dernière version de `baseline-browser-mapping` pour éviter les avertissements
+
+### Variables d'environnement (optionnel, pour intégration future API):
 - `NEXT_PUBLIC_API_URL`: URL de l'API (défaut: http://localhost:8000)
 - `NEXT_PUBLIC_WS_URL`: URL WebSocket (défaut: ws://localhost:8000)
 
@@ -136,12 +206,47 @@ npm run dev
 
 L'interface sera accessible sur http://localhost:3000
 
+## Utilisation
+
+### Composant FullScreenChart
+
+**Mode plein écran:**
+```tsx
+import { FullScreenChart } from '@/components/FullScreenChart'
+
+export default function ChartPage() {
+  return <FullScreenChart />
+}
+```
+
+**Mode conteneur (dans une grille):**
+```tsx
+<FullScreenChart 
+  fullScreen={false} 
+  height="500px" 
+  startPrice={42000}
+  symbol="BTC/USDT"
+/>
+```
+
+### Personnalisation
+
+Chaque instance du composant peut avoir ses propres données:
+- Prix de départ différent via `startPrice`
+- Symbole personnalisé via `symbol`
+- Hauteur personnalisée via `height`
+- Classes CSS supplémentaires via `className`
+
 ## Prochaines étapes
 
-1. Ajouter les indicateurs techniques sur le graphique (RSI, MACD, etc.)
-2. Ajouter les marqueurs de signaux sur le graphique
-3. Implémenter l'activation/désactivation des stratégies
-4. Ajouter la gestion des positions et trades
-5. Ajouter des graphiques de performance
-6. Améliorer le design avec plus d'animations
+1. ✅ Graphiques candlestick avec ECharts (fait)
+2. ✅ Composant modulaire réutilisable (fait)
+3. ✅ Page multi-charts (fait)
+4. ✅ Indicateurs techniques (RSI, MACD, Bollinger) - exemples sur page d'accueil
+5. 🔄 Intégration avec l'API backend pour données réelles
+6. 🔄 WebSocket pour mises à jour en temps réel
+7. 🔄 Marqueurs de signaux sur les graphiques
+8. 🔄 Gestion des stratégies via l'interface
+9. 🔄 Graphiques de performance et PnL
+10. 🔄 Support de plusieurs timeframes dynamiques
 

@@ -6,15 +6,29 @@ Ce dossier contient les conversations historiques avec Cursor AI qui ont aidé �
 
 Ces fichiers documentent les discussions et solutions trouvées lors du développement :
 
+### Architecture et Bases de Données
 - **cursor_bases_de_donn_es_pour_donn_es_fi.md** : Bases de données pour données financières
 - **cursor_database_cursor_bases_for_data.md** : Architecture des bases de données
 - **cursor_d_velopper_une_architecture_pour.md** : Développement de l'architecture
+
+### Frontend et Interface Web
+- **cursor_d_veloppement_du_style_de_mise_e.md** : Développement du composant FullScreenChart et interface web
+  - Création du composant graphique modulaire avec ECharts
+  - Architecture avec hooks personnalisés (useChartData, useChartConfig)
+  - Page multi-charts avec plusieurs graphiques simultanés
+  - Design patterns (Custom Hooks, Builder Pattern, Separation of Concerns)
+  - Migration de TradingView Lightweight Charts vers ECharts
+
+### Infrastructure et Déploiement
 - **cursor_configure_dispy_worker_service.md** : Configuration du service Dispy worker
+- **cursor_fix_dispy_timeout_and_deployment.md** : Correction du timeout Dispy et amélioration du déploiement
+- **cursor_troubleshooting_dispy_worker_ser.md** : Dépannage du service Dispy worker
+
+### Outils et Utilitaires
 - **cursor_how_to_view_redis_key_values.md** : Visualisation des clés Redis
 - **cursor_powershell_command_reference.md** : Référence des commandes PowerShell
 - **cursor_powershell_script_section_discus.md** : Discussions sur les scripts PowerShell
-- **cursor_troubleshooting_dispy_worker_ser.md** : Dépannage du service Dispy worker
-- **cursor_fix_dispy_timeout_and_deployment.md** : Correction du timeout Dispy et amélioration du déploiement
+- **cursor_affirmation_in_french.md** : Règles de communication en français
 
 ## Note
 
