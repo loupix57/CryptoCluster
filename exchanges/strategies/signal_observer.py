@@ -3,7 +3,6 @@ Système de signaux avec Observer Pattern
 """
 
 from abc import ABC, abstractmethod
-from typing import List, Dict, Callable
 from .base_strategy import Signal
 import logging
 
@@ -37,10 +36,10 @@ class SignalNotifier:
     
     def __init__(self):
         """Initialise le notificateur."""
-        self._observers: List[SignalObserver] = []
-        self._signal_history: List[Signal] = []
+        self._observers = []
+        self._signal_history = []
     
-    def attach(self, observer: SignalObserver):
+    def attach(self, observer):
         """
         Attache un observateur.
         
@@ -51,7 +50,7 @@ class SignalNotifier:
             self._observers.append(observer)
             logger.info(f"Observateur attaché: {type(observer).__name__}")
     
-    def detach(self, observer: SignalObserver):
+    def detach(self, observer):
         """
         Détache un observateur.
         
@@ -62,7 +61,7 @@ class SignalNotifier:
             self._observers.remove(observer)
             logger.info(f"Observateur détaché: {type(observer).__name__}")
     
-    def notify(self, signal: Signal):
+    def notify(self, signal):
         """
         Notifie tous les observateurs d'un nouveau signal.
         
@@ -77,7 +76,7 @@ class SignalNotifier:
             except Exception as e:
                 logger.error(f"Erreur lors de la notification à {type(observer).__name__}: {e}")
     
-    def get_signal_history(self, limit: int = None) -> List[Signal]:
+    def get_signal_history(self, limit=None):
         """
         Récupère l'historique des signaux.
         
@@ -87,6 +86,7 @@ class SignalNotifier:
         Returns:
             Liste des signaux
         """
+        # limit: int optionnel
         if limit is None:
             return self._signal_history.copy()
         return self._signal_history[-limit:]
@@ -101,7 +101,7 @@ class TradingSignalObserver(SignalObserver):
     Observateur qui exécute automatiquement les trades basés sur les signaux.
     """
     
-    def __init__(self, execute_trade_callback: Callable):
+    def __init__(self, execute_trade_callback):
         """
         Initialise l'observateur.
         
@@ -111,7 +111,7 @@ class TradingSignalObserver(SignalObserver):
         self.execute_trade_callback = execute_trade_callback
         self.executed_signals = []
     
-    def on_signal(self, signal: Signal):
+    def on_signal(self, signal):
         """Exécute un trade basé sur le signal."""
         if signal.signal_type in ['BUY', 'SELL']:
             try:
@@ -128,7 +128,7 @@ class TradingSignalObserver(SignalObserver):
 class LoggingSignalObserver(SignalObserver):
     """Observateur qui log tous les signaux."""
     
-    def on_signal(self, signal: Signal):
+    def on_signal(self, signal):
         """Log le signal."""
         logger.info(
             f"SIGNAL {signal.signal_type} pour {signal.symbol} "
@@ -143,7 +143,7 @@ class FilteringSignalObserver(SignalObserver):
     Ne notifie que les signaux qui passent les filtres.
     """
     
-    def __init__(self, min_strength: float = 0.5, signal_types: List[str] = None):
+    def __init__(self, min_strength=0.5, signal_types=None):
         """
         Initialise l'observateur avec des filtres.
         
@@ -155,7 +155,7 @@ class FilteringSignalObserver(SignalObserver):
         self.signal_types = signal_types or ['BUY', 'SELL']
         self.filtered_signals = []
     
-    def on_signal(self, signal: Signal):
+    def on_signal(self, signal):
         """Filtre et traite le signal."""
         if signal.signal_type not in self.signal_types:
             return
@@ -186,7 +186,7 @@ class StatisticsSignalObserver(SignalObserver):
             }
         }
     
-    def on_signal(self, signal: Signal):
+    def on_signal(self, signal):
         """Met à jour les statistiques."""
         self.stats['total_signals'] += 1
         
@@ -215,7 +215,7 @@ class StatisticsSignalObserver(SignalObserver):
         else:
             self.stats['strength_distribution']['low'] += 1
     
-    def get_statistics(self) -> Dict:
+    def get_statistics(self):
         """Récupère les statistiques."""
         return self.stats.copy()
     

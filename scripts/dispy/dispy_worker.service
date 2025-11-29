@@ -16,9 +16,10 @@ Environment=DISPY_LOCAL_IP=192.168.1.180
 # Activer le mode foreground pour voir les logs dispynode dans journalctl
 Environment=DISPY_FOREGROUND=1
 # Environment=DISPY_DEBUG=1
-# IP du scheduler (client avec JobCluster local)
-# IMPORTANT: Les workers doivent pointer vers l'IP du client où tourne le scheduler local
-# Environment=DISPY_SCHEDULER_IP=192.168.1.238
+# IP du scheduler (scheduler distant sur le master)
+# IMPORTANT: Les workers doivent pointer vers l'IP du scheduler distant (node9.lan)
+# Pour SharedJobCluster, les workers doivent avoir cette variable configurée
+Environment=DISPY_SCHEDULER_IP=192.168.1.199
 
 # Créer le répertoire de travail /tmp/dispy/node
 # (dispynode utilise /tmp/dispy/node par défaut)

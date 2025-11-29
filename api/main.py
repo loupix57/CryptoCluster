@@ -7,7 +7,7 @@ Compatible Python 3.9 pour Raspberry Pi 2B+.
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from api.routers import candles, strategies, signals, websocket, health
+from api.routers import candles, strategies, signals, websocket, health, metadata, indicators
 from api.config import settings
 
 # Créer l'application FastAPI
@@ -37,6 +37,8 @@ app.include_router(candles.router, prefix="/api", tags=["candles"])
 app.include_router(strategies.router, prefix="/api", tags=["strategies"])
 app.include_router(signals.router, prefix="/api", tags=["signals"])
 app.include_router(websocket.router, prefix="/api", tags=["websocket"])
+app.include_router(metadata.router, tags=["metadata"])
+app.include_router(indicators.router, tags=["indicators"])
 
 
 @app.get("/")

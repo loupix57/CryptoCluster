@@ -17,8 +17,6 @@ from datetime import datetime
 # PYTHONPATH projet (2 niveaux au-dessus)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from typing import Tuple
-
 try:
     import redis  # type: ignore
 except Exception:
@@ -35,13 +33,14 @@ from config.storage_config import (
 )
 
 # helpers
-def section(title: str) -> None:
+def section(title):
     print("\n" + "=" * 60)
     print(title)
     print("=" * 60)
 
 
-def check_redis() -> Tuple[bool, str]:
+def check_redis():
+    # Retourne (bool, message)
     if not redis:
         return False, "Module python 'redis' manquant (pip install redis)"
     try:
@@ -63,7 +62,8 @@ def check_redis() -> Tuple[bool, str]:
         return False, f"Connexion Redis échouée: {e}"
 
 
-def check_influx() -> Tuple[bool, str]:
+def check_influx():
+    # Retourne (bool, message)
     if not InfluxDBClient:
         return False, "Module python 'influxdb' manquant (pip install influxdb)"
     try:
@@ -81,7 +81,8 @@ def check_influx() -> Tuple[bool, str]:
         return False, f"Connexion InfluxDB échouée: {e}"
 
 
-def check_worker(hostname: str) -> Tuple[bool, str]:
+def check_worker(hostname):
+    # hostname: chaîne, retourne (bool, message)
     try:
         ip = socket.gethostbyname(hostname)
     except Exception as e:
@@ -103,7 +104,7 @@ def check_worker(hostname: str) -> Tuple[bool, str]:
         return False, f"SSH: {e}"
 
 
-def main() -> int:
+def main():
     print("CryptoCluster - Health Checks")
     print(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
 

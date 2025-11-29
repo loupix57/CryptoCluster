@@ -4,8 +4,8 @@ Worker Dispy pour exécuter des stratégies avec la nouvelle architecture
 
 import logging
 import pandas as pd
+import time
 from influxdb import InfluxDBClient
-from typing import Dict, Optional
 from .strategy_factory import StrategyFactory
 from .base_strategy import Signal
 
@@ -13,16 +13,16 @@ logger = logging.getLogger(__name__)
 
 
 def execute_strategy_worker(
-    exchange_id: str,
-    symbol: str,
-    strategy_name: str,
-    timeframe: str = '1m',
-    lookback: int = 100,
-    influx_host: str = 'localhost',
-    influx_port: int = 8086,
-    influx_database: str = 'crypto',
-    strategy_params: Dict = None
-) -> Dict:
+    exchange_id,
+    symbol,
+    strategy_name,
+    timeframe='1m',
+    lookback=100,
+    influx_host='localhost',
+    influx_port=8086,
+    influx_database='crypto',
+    strategy_params=None
+):
     """
     Worker pour exécuter une stratégie avec la nouvelle architecture.
     
@@ -129,6 +129,24 @@ def execute_strategy_worker(
             'metadata': signal.metadata or {}
         }
         
+        # Stocker le signal dans RedisTimeSeries si possible
+        # Note: On pourrait aussi stocker les indicateurs calculés ici
+        try:
+            from exchanges.workers.indicator_storage_worker import store_signal_worker
+            timestamp_ms = int(signal.timestamp.timestamp() * 1000) if hasattr(signal.timestamp, 'timestamp') else int(time.time() * 1000)
+            store_signal_worker(
+                exchange_id=exchange_id,
+                symbol=symbol,
+                strategy_name=strategy_name,
+                signal_type=signal.signal_type,
+                signal_strength=float(signal.strength),
+                price=float(signal.price),
+                timestamp_ms=timestamp_ms
+            )
+        except Exception as e:
+            # Ne pas faire échouer le worker si le stockage échoue
+            logger.debug(f"Impossible de stocker le signal dans RedisTimeSeries: {e}")
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
@@ -151,18 +169,18 @@ def execute_strategy_worker(
 
 
 def backtest_strategy_worker(
-    exchange_id: str,
-    symbol: str,
-    strategy_name: str,
-    start_date: str,
-    end_date: str,
-    timeframe: str = '1h',
-    initial_capital: float = 10000.0,
-    influx_host: str = 'localhost',
-    influx_port: int = 8086,
-    influx_database: str = 'crypto',
-    strategy_params: Dict = None
-) -> Dict:
+    exchange_id,
+    symbol,
+    strategy_name,
+    start_date,
+    end_date,
+    timeframe='1h',
+    initial_capital=10000.0,
+    influx_host='localhost',
+    influx_port=8086,
+    influx_database='crypto',
+    strategy_params=None
+):
     """
     Worker pour exécuter un backtest de stratégie.
     

@@ -6,7 +6,6 @@ import logging
 import joblib
 import pickle
 from pathlib import Path
-from typing import Optional, Dict, Any
 from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, classification_report
@@ -28,11 +27,11 @@ class ModelTrainer:
         self.models_dir = Path('models')
         self.models_dir.mkdir(exist_ok=True)
     
-    def train_price_predictor(self, X: pd.DataFrame, y: pd.Series,
-                            n_estimators: int = 30,
-                            max_depth: int = 5,
-                            test_size: float = 0.2,
-                            model_name: str = 'price_predictor_light') -> Optional[Dict[str, Any]]:
+    def train_price_predictor(self, X, y,
+                            n_estimators=30,
+                            max_depth=5,
+                            test_size=0.2,
+                            model_name='price_predictor_light'):
         """
         Entraîne un modèle de prédiction de prix.
         
@@ -47,6 +46,7 @@ class ModelTrainer:
         Returns:
             Dictionnaire avec les résultats de l'entraînement
         """
+        # X: DataFrame, y: Series, retourne dict ou None en cas d'erreur
         try:
             # Nettoyer les données
             valid_idx = ~(X.isna().any(axis=1) | y.isna())
@@ -121,11 +121,11 @@ class ModelTrainer:
                 'error': str(e)
             }
     
-    def train_pattern_classifier(self, X: pd.DataFrame, y: pd.Series,
-                                n_estimators: int = 30,
-                                max_depth: int = 5,
-                                test_size: float = 0.2,
-                                model_name: str = 'pattern_classifier_light') -> Optional[Dict[str, Any]]:
+    def train_pattern_classifier(self, X, y,
+                                n_estimators=30,
+                                max_depth=5,
+                                test_size=0.2,
+                                model_name='pattern_classifier_light'):
         """
         Entraîne un modèle de classification de patterns.
         
@@ -140,6 +140,7 @@ class ModelTrainer:
         Returns:
             Dictionnaire avec les résultats de l'entraînement
         """
+        # X: DataFrame, y: Series, retourne dict ou None
         try:
             # Nettoyer les données
             valid_idx = ~(X.isna().any(axis=1) | y.isna())

@@ -4,7 +4,6 @@ Chargeur de données pour l'entraînement et l'inference
 
 import logging
 import pandas as pd
-from typing import List, Dict, Any, Optional
 from influxdb import InfluxDBClient
 
 logger = logging.getLogger(__name__)
@@ -16,9 +15,9 @@ class DataLoader:
     """
     
     @staticmethod
-    def load_from_influxdb(exchange_id: str, symbol: str, timeframe: str = '1m',
-                           limit: int = 1000, influx_host: str = 'localhost',
-                           influx_port: int = 8086, influx_database: str = 'crypto') -> Optional[pd.DataFrame]:
+    def load_from_influxdb(exchange_id, symbol, timeframe='1m',
+                           limit=1000, influx_host='localhost',
+                           influx_port=8086, influx_database='crypto'):
         """
         Charge des données depuis InfluxDB.
         
@@ -34,6 +33,7 @@ class DataLoader:
         Returns:
             DataFrame pandas avec les données ou None si échec
         """
+        # exchange_id/symbol: chaînes, timeframe: chaîne, limit: int, retourne DataFrame ou None
         try:
             influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
             
@@ -74,7 +74,7 @@ class DataLoader:
             return None
     
     @staticmethod
-    def load_from_csv(file_path: str) -> Optional[pd.DataFrame]:
+    def load_from_csv(file_path):
         """
         Charge des données depuis un fichier CSV.
         
@@ -84,6 +84,7 @@ class DataLoader:
         Returns:
             DataFrame pandas avec les données ou None si échec
         """
+        # file_path: chemin vers le CSV, retourne DataFrame ou None
         try:
             df = pd.read_csv(file_path)
             logger.info(f"Chargé {len(df)} lignes depuis {file_path}")

@@ -1,18 +1,24 @@
 """
 Configuration pour RedisTimeSeries et InfluxDB
+
+Charge la configuration depuis nodes.yaml pour utiliser le storage_node.
 """
 
 import os
+from inventory.nodes import get_storage_node
+
+# Récupérer le nœud de stockage depuis nodes.yaml
+STORAGE_NODE = get_storage_node()
 
 # Configuration RedisTimeSeries
-# Sur quel nœud est RedisTimeSeries (orchestrateur)
-REDIS_HOST = os.getenv('REDIS_HOST', 'node8.lan')
+# Sur quel nœud est RedisTimeSeries (depuis nodes.yaml)
+REDIS_HOST = os.getenv('REDIS_HOST', STORAGE_NODE)
 REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
 REDIS_DB = int(os.getenv('REDIS_DB', 0))
 
 # Configuration InfluxDB
-# Nœud de stockage avec InfluxDB
-INFLUX_HOST = os.getenv('INFLUX_HOST', 'node8.lan')
+# Nœud de stockage avec InfluxDB (depuis nodes.yaml)
+INFLUX_HOST = os.getenv('INFLUX_HOST', STORAGE_NODE)
 INFLUX_PORT = int(os.getenv('INFLUX_PORT', 8086))
 INFLUX_DATABASE = os.getenv('INFLUX_DATABASE', 'crypto')
 INFLUX_USER = os.getenv('INFLUX_USER', '')

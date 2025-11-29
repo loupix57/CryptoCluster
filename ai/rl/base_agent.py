@@ -5,7 +5,6 @@ Pattern Strategy pour interchanger différents agents
 
 from abc import ABC, abstractmethod
 import logging
-from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ class RLAgent(ABC):
     Utilise le pattern Strategy pour permettre d'interchanger différents agents.
     """
     
-    def __init__(self, agent_name: str):
+    def __init__(self, agent_name):
         """
         Initialise un agent RL.
         
@@ -29,17 +28,18 @@ class RLAgent(ABC):
         self.is_initialized = False
     
     @abstractmethod
-    def initialize(self) -> bool:
+    def initialize(self):
         """
         Initialise l'agent (charge les modèles, etc.).
         
         Returns:
             True si l'initialisation réussit, False sinon
         """
+        # Doit retourner un booléen
         pass
     
     @abstractmethod
-    def select_action(self, state: Any) -> Any:
+    def select_action(self, state):
         """
         Sélectionne une action selon l'état actuel.
         
@@ -49,10 +49,11 @@ class RLAgent(ABC):
         Returns:
             Action à effectuer
         """
+        # state peut être un vecteur, un dict, etc.
         pass
     
     @abstractmethod
-    def update(self, state: Any, action: Any, reward: float, next_state: Any, done: bool):
+    def update(self, state, action, reward, next_state, done):
         """
         Met à jour l'agent avec une nouvelle expérience.
         
@@ -63,5 +64,6 @@ class RLAgent(ABC):
             next_state: État suivant
             done: True si l'épisode est terminé
         """
+        # reward: float, done: bool
         pass
 

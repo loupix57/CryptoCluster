@@ -22,7 +22,7 @@ async def get_signals(
     exchange=Query(None, description="Filtrer par exchange (optionnel)"),
     symbol=Query(None, description="Filtrer par symbole (optionnel)"),
     signal_type=Query(None, description="Filtrer par type: BUY, SELL, HOLD (optionnel)"),
-    limit=Query(100, ge=1, le=1000, description="Nombre maximum de signaux à retourner")
+    limit=Query(100, description="Nombre maximum de signaux à retourner")
 ):
     """
     Récupère les signaux de trading.
@@ -43,6 +43,11 @@ async def get_signals(
         Actuellement utilise un cache en mémoire. À remplacer par Redis ou base de données.
     """
     try:
+        # Convertir limit en int et valider
+        limit_int = int(limit) if limit else 100
+        if limit_int < 1 or limit_int > 1000:
+            limit_int = 100  # Valeur par défaut si invalide
+        
         # Filtrer les signaux
         filtered = _signals_cache.copy()
         
@@ -55,7 +60,7 @@ async def get_signals(
         
         # Trier par timestamp décroissant et limiter
         filtered.sort(key=lambda x: x.timestamp, reverse=True)
-        return filtered[:limit]
+        return filtered[:limit_int]
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erreur: {str(e)}")

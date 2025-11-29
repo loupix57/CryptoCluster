@@ -1,7 +1,7 @@
 # Dépendances pour les Workers Dispy avec AI (Raspberry Pi 3B+)
 # Inclut toutes les dépendances de base + AI
 
-# D'abord installer les dépendances de base
+# D'abord installer les dépendances de base (inclut typing_extensions)
 -r requirements-workers.txt
 
 # Machine Learning (pour inference ML)

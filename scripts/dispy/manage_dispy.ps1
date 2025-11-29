@@ -3,10 +3,11 @@
 #   scripts\dispy\manage_dispy.ps1 -Action Deploy
 #   scripts\dispy\manage_dispy.ps1 -Action Restart
 #   scripts\dispy\manage_dispy.ps1 -Action UpdatePythonPath
+#   scripts\dispy\manage_dispy.ps1 -Action FixPermissions
 #   scripts\dispy\manage_dispy.ps1 -Action All
 
 param(
-    [ValidateSet("Deploy","Restart","UpdatePythonPath","All")]
+    [ValidateSet("Deploy","Restart","UpdatePythonPath","FixPermissions","All")]
     [string]$Action = "All"
 )
 
@@ -50,13 +51,47 @@ function Do-UpdatePythonPath {
     & scripts\dispy\update_pythonpath_service.ps1
 }
 
+function Do-FixPermissions {
+    Write-Host "\n[FixPermissions] Correction des permissions sur les nœuds..." -ForegroundColor Yellow
+    # Lire les nœuds depuis inventory/nodes.yaml si dispo, sinon liste par défaut
+    $workers = @()
+    $inWorkers = $false
+    if (Test-Path "inventory\nodes.yaml") {
+        foreach ($line in (Get-Content "inventory\nodes.yaml")) {
+            if ($line -match "workers:") { $inWorkers = $true; continue }
+            if ($inWorkers) {
+                if ($line -match "^\s*-\s*(node\d+\.lan)") { $workers += $matches[1] }
+                if ($line -match "^\w+:") { $inWorkers = $false }
+            }
+        }
+    }
+    if ($workers.Count -eq 0) {
+        $workers = @('node6.lan', 'node7.lan', 'node9.lan', 'node11.lan', 'node12.lan', 'node13.lan', 'node14.lan')
+    }
+    
+    Write-Host "Correction des permissions sur $($workers.Count) noeuds..." -ForegroundColor Cyan
+    
+    foreach ($node in $workers) {
+        Write-Host "  -> Correction permissions sur $node..." -ForegroundColor Gray
+        $result = ssh pi@${node} "sudo chmod -R o+rX /opt/cryptocluster" 2>&1
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "    OK: Permissions corrigees" -ForegroundColor Green
+        } else {
+            Write-Host "    ERREUR: $result" -ForegroundColor Red
+        }
+    }
+    Write-Host "OK" -ForegroundColor Green
+}
+
 switch ($Action) {
     "Deploy" { Do-Deploy }
     "Restart" { Do-Restart }
     "UpdatePythonPath" { Do-UpdatePythonPath }
+    "FixPermissions" { Do-FixPermissions }
     "All" {
         Do-Deploy
         Do-UpdatePythonPath
+        Do-FixPermissions
         Do-Restart
     }
 }

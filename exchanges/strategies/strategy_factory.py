@@ -2,7 +2,6 @@
 Factory pour créer des stratégies (Factory Pattern)
 """
 
-from typing import Dict, Type, Optional
 from .base_strategy import BaseStrategy
 from .candlestick_strategies import (
     EngulfingStrategy,
@@ -16,10 +15,15 @@ logger = logging.getLogger(__name__)
 
 
 # Import des stratégies existantes (à adapter)
+# Note: Les workers de stratégies sont maintenant dans exchanges.workers.strategy_workers
 try:
-    from exchanges.dispy_strategy_workers import _execute_strategy
+    from exchanges.workers.strategy_workers import backtest_strategy_worker as _execute_strategy
 except ImportError:
-    pass
+    # Fallback vers l'ancien module si le nouveau n'existe pas
+    try:
+        from exchanges.dispy_strategy_workers import _execute_strategy
+    except ImportError:
+        pass
 
 
 class StrategyFactory:
@@ -30,7 +34,7 @@ class StrategyFactory:
     """
     
     # Registre des stratégies disponibles
-    _strategies: Dict[str, Type[BaseStrategy]] = {
+    _strategies = {
         # Stratégies basées sur chandelles
         'engulfing': EngulfingStrategy,
         'hammer_shooting_star': HammerShootingStarStrategy,
@@ -39,7 +43,7 @@ class StrategyFactory:
     }
     
     @classmethod
-    def register_strategy(cls, name: str, strategy_class: Type[BaseStrategy]):
+    def register_strategy(cls, name, strategy_class):
         """
         Enregistre une nouvelle stratégie dans la factory.
         
@@ -51,7 +55,7 @@ class StrategyFactory:
         logger.info(f"Stratégie '{name}' enregistrée")
     
     @classmethod
-    def create(cls, strategy_name: str, params: Dict = None) -> Optional[BaseStrategy]:
+    def create(cls, strategy_name, params=None):
         """
         Crée une instance de stratégie.
         
@@ -62,6 +66,7 @@ class StrategyFactory:
         Returns:
             Instance de la stratégie ou None si non trouvée
         """
+        # strategy_name: chaîne, params: dict optionnel
         strategy_class = cls._strategies.get(strategy_name.lower())
         
         if strategy_class is None:
@@ -75,7 +80,7 @@ class StrategyFactory:
             return None
     
     @classmethod
-    def list_strategies(cls) -> list:
+    def list_strategies(cls):
         """
         Liste toutes les stratégies disponibles.
         
@@ -85,7 +90,7 @@ class StrategyFactory:
         return list(cls._strategies.keys())
     
     @classmethod
-    def is_strategy_available(cls, strategy_name: str) -> bool:
+    def is_strategy_available(cls, strategy_name):
         """
         Vérifie si une stratégie est disponible.
         
@@ -99,7 +104,7 @@ class StrategyFactory:
 
 
 # Fonction helper pour compatibilité avec l'ancien code
-def create_strategy(strategy_name: str, params: Dict = None) -> Optional[BaseStrategy]:
+def create_strategy(strategy_name, params=None):
     """
     Fonction helper pour créer une stratégie.
     

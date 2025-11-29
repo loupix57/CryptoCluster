@@ -14,6 +14,7 @@ Ces fichiers documentent les discussions et solutions trouvées lors du dévelop
 - **cursor_powershell_command_reference.md** : Référence des commandes PowerShell
 - **cursor_powershell_script_section_discus.md** : Discussions sur les scripts PowerShell
 - **cursor_troubleshooting_dispy_worker_ser.md** : Dépannage du service Dispy worker
+- **cursor_fix_dispy_timeout_and_deployment.md** : Correction du timeout Dispy et amélioration du déploiement
 
 ## Note
 

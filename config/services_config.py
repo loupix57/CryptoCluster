@@ -1,7 +1,6 @@
 """Configuration centralisée pour les services DispyCluster."""
 
 import os
-from typing import Dict, List
 
 # Configuration du cluster
 CLUSTER_NODES = [
@@ -160,8 +159,9 @@ GATEWAY_CONFIG = {
 }
 
 # Fonction pour obtenir la configuration d'un service
-def get_service_config(service_name: str) -> Dict:
+def get_service_config(service_name):
     """Obtenir la configuration d'un service spécifique."""
+    # service_name: chaîne identifiant le service dont on veut la configuration
     configs = {
         "cluster_controller": {
             "cluster_nodes": CLUSTER_NODES,
@@ -190,8 +190,9 @@ def get_service_config(service_name: str) -> Dict:
     return configs.get(service_name, {})
 
 # Fonction pour valider la configuration
-def validate_config() -> List[str]:
+def validate_config():
     """Valider la configuration et retourner les erreurs."""
+    # Retourne une liste de chaînes quand des erreurs sont détectées
     errors = []
     
     # Vérifier que tous les ports sont différents
@@ -213,18 +214,21 @@ def validate_config() -> List[str]:
     return errors
 
 # Fonction pour obtenir l'URL d'un service
-def get_service_url(service_name: str) -> str:
+def get_service_url(service_name):
     """Obtenir l'URL d'un service."""
+    # service_name: chaîne, résultat: URL complète sous forme de chaîne
     return SERVICE_URLS.get(service_name, f"http://localhost:{SERVICE_PORTS.get(service_name, 8080)}")
 
 # Fonction pour obtenir le port d'un service
-def get_service_port(service_name: str) -> int:
+def get_service_port(service_name):
     """Obtenir le port d'un service."""
+    # service_name: chaîne, résultat: entier représentant le port
     return SERVICE_PORTS.get(service_name, 8080)
 
 # Configuration par environnement
-def get_environment_config() -> Dict:
+def get_environment_config():
     """Obtenir la configuration basée sur l'environnement."""
+    # Retourne un dictionnaire avec les options selon la variable DISPYCLUSTER_ENV
     env = os.getenv("DISPYCLUSTER_ENV", "development")
     
     if env == "production":

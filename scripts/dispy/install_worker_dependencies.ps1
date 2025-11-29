@@ -111,7 +111,7 @@ foreach ($node in $workers) {
         
         # 3. Verifier l'installation
         Write-Host "Verification de l'installation..." -ForegroundColor Yellow
-        $pythonCheck = "import ccxt, redis, dispy, numpy, pandas; print('OK')"
+        $pythonCheck = "import ccxt, redis, dispy, numpy, pandas, typing_extensions; print('OK')"
         $checkCommand = "ssh pi@${node} python3 -c `"$pythonCheck`""
         $checkResult = Invoke-Expression $checkCommand 2>&1
         

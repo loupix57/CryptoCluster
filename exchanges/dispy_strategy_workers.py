@@ -3,23 +3,56 @@ Workers Dispy pour le calcul de stratégies de trading
 Calculs d'indicateurs techniques et stratégies distribués
 """
 
-import logging
-from influxdb import InfluxDBClient
-import pandas as pd
-import numpy as np
-from datetime import datetime, timedelta
+# IMPORTANT: Ajouter le répertoire racine du projet au PYTHONPATH AVANT tous les autres imports
+# pour que Dispy puisse importer ce module lors de la désérialisation
+import sys
+import os
 
-logger = logging.getLogger(__name__)
+# Ajouter /opt/cryptocluster au PYTHONPATH en premier (pour les nœuds distants)
+if '/opt/cryptocluster' not in sys.path:
+    sys.path.insert(0, '/opt/cryptocluster')
+
+# Détecter le répertoire racine du projet (CryptoCluster)
+try:
+    _current_file = os.path.abspath(__file__)
+    _project_root = os.path.dirname(os.path.dirname(_current_file))
+    
+    # Ajouter le répertoire racine au PYTHONPATH s'il n'y est pas déjà
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+except:
+    # Si __file__ n'est pas disponible (par exemple lors de la sérialisation Dispy),
+    # utiliser /opt/cryptocluster comme fallback
+    _project_root = '/opt/cryptocluster'
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+
+import logging
+import time
+# Les imports spécifiques au projet seront faits dans les fonctions
+# pour éviter que Dispy essaie de les résoudre lors de la sérialisation
+
+# Configurer le logger pour journalctl (syslog)
+logger = logging.getLogger('dispy_worker.strategy')
+logger.setLevel(logging.DEBUG)
+
+# Éviter les handlers dupliqués si le logger existe déjà
+if not logger.handlers:
+    # Ajouter un handler stdout pour que les logs soient visibles
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setLevel(logging.INFO)
+    console_formatter = logging.Formatter('%(asctime)s - [dispy_worker.strategy] - %(levelname)s - %(message)s')
+    console_handler.setFormatter(console_formatter)
+    logger.addHandler(console_handler)
 
 
 def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
                                lookback, influx_host='localhost', influx_port=8086,
-                               influx_database='crypto'):
+                               influx_database='crypto', redis_host='localhost', redis_port=6379):
     """
     Calcule un indicateur technique depuis les données InfluxDB locales.
     
-    Cette fonction est exécutée sur un worker, et utilise les données InfluxDB
-    qui sont locales sur le même Pi que le worker.
+    Optimisé avec cache : ne recalcule que si la bougie a changé.
     
     Args:
         exchange_id: Identifiant de l'exchange
@@ -30,17 +63,44 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
         influx_host: Host InfluxDB local (généralement 'localhost')
         influx_port: Port InfluxDB
         influx_database: Nom de la base de données
+        redis_host: Host Redis pour le cache
+        redis_port: Port Redis
     
     Returns:
         Dictionnaire avec success, indicator, signal ('BUY', 'SELL', 'HOLD')
     """
+    # Imports nécessaires pour le logger (doivent être au début)
+    import logging
+    import sys
+    
+    # S'assurer que le logger est disponible (au cas où Dispy ne le transmet pas)
     try:
-        # Connexion InfluxDB local
-        influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database)
+        _logger = logger
+    except NameError:
+        _logger = logging.getLogger('dispy_worker.strategy')
+        if not _logger.handlers:
+            handler = logging.StreamHandler(sys.stdout)
+            handler.setFormatter(logging.Formatter('%(asctime)s - [dispy_worker.strategy] - %(levelname)s - %(message)s'))
+            _logger.addHandler(handler)
+            _logger.setLevel(logging.INFO)
+    
+    try:
+        # Imports à l'intérieur de la fonction pour éviter les problèmes de sérialisation Dispy
+        from influxdb import InfluxDBClient
+        import pandas as pd
+        import numpy as np
+        from datetime import datetime, timedelta
         
-        # Requête pour récupérer les bougies
+        # Vérifier le cache avant de calculer
+        from exchanges.workers.indicator_cache import IndicatorCache
+        cache = IndicatorCache(redis_host=redis_host, redis_port=redis_port)
+        
+        # Connexion InfluxDB local
+        influx = InfluxDBClient(host=influx_host, port=influx_port, database=influx_database, timeout=10)
+        
+        # Requête pour récupérer les bougies (seulement les dernières)
         query = f'''
-        SELECT open, high, low, close, volume
+        SELECT open, high, low, close, volume, time
         FROM candles
         WHERE exchange = '{exchange_id}' AND symbol = '{symbol}' AND timeframe = '{timeframe}'
         ORDER BY time DESC
@@ -67,6 +127,28 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
                 'error': 'Aucune bougie trouvée'
             }
         
+        # Récupérer la dernière bougie pour vérifier si elle a changé
+        last_candle = points[0]  # La plus récente (ORDER BY time DESC)
+        
+        # Vérifier si la bougie a changé
+        if not cache.has_candle_changed(exchange_id, symbol, timeframe, last_candle):
+            # La bougie n'a pas changé, récupérer depuis le cache
+            cached = cache.get_cached_indicator(exchange_id, symbol, timeframe, indicator_type)
+            if cached:
+                _logger.debug(f"Cache hit pour {exchange_id}/{symbol}/{indicator_type}")
+                return {
+                    'success': True,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'indicator_type': indicator_type,
+                    'timeframe': timeframe,
+                    'indicator': cached['indicator_value'],
+                    'signal': cached['signal'],
+                    'last_price': cached['price'],
+                    'cached': True
+                }
+        
+        # La bougie a changé ou pas de cache, recalculer
         df = pd.DataFrame(points)
         df['time'] = pd.to_datetime(df['time'])
         df = df.sort_values('time')
@@ -97,6 +179,46 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
                 'error': f'Indicateur inconnu: {indicator_type}'
             }
         
+        last_price = float(df['close'].iloc[-1])
+        timestamp_ms = int(time.time() * 1000)
+        
+        # Stocker l'indicateur dans RedisTimeSeries
+        try:
+            from exchanges.workers.indicator_storage_worker import store_indicator_worker
+            store_indicator_worker(
+                exchange_id=exchange_id,
+                symbol=symbol,
+                indicator_name=indicator_type,
+                indicator_value=indicator_value,
+                timestamp_ms=timestamp_ms
+            )
+        except Exception as e:
+            # Ne pas faire échouer le worker si le stockage échoue
+            _logger.debug(f"Impossible de stocker l'indicateur dans RedisTimeSeries: {e}")
+        
+        # Mettre à jour le cache
+        try:
+            cache.set_cached_indicator(
+                exchange_id=exchange_id,
+                symbol=symbol,
+                timeframe=timeframe,
+                indicator_name=indicator_type,
+                indicator_value=indicator_value,
+                signal=signal,
+                price=last_price,
+                timestamp_ms=timestamp_ms
+            )
+            # Mettre à jour le hash de la bougie
+            cache.update_candle_hash(exchange_id, symbol, timeframe, last_candle)
+        except Exception as e:
+            _logger.debug(f"Erreur mise à jour cache: {e}")
+        
+        # Fermer la connexion InfluxDB proprement
+        try:
+            influx.close()
+        except Exception as e:
+            _logger.debug(f"Erreur lors de la fermeture de la connexion InfluxDB: {e}")
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
@@ -105,11 +227,27 @@ def calculate_indicator_worker(exchange_id, symbol, indicator_type, timeframe,
             'timeframe': timeframe,
             'indicator': indicator_value,
             'signal': signal,
-            'last_price': float(df['close'].iloc[-1])
+            'last_price': last_price,
+            'cached': False
         }
         
     except Exception as e:
-        logger.error(f"Erreur calculate_indicator_worker {exchange_id}/{symbol}/{indicator_type}: {e}")
+        # Imports nécessaires pour le logger (au cas où l'erreur se produit avant les imports)
+        import logging
+        import sys
+        
+        # S'assurer que le logger est disponible même en cas d'erreur
+        try:
+            _logger = logger
+        except NameError:
+            _logger = logging.getLogger('dispy_worker.strategy')
+            if not _logger.handlers:
+                handler = logging.StreamHandler(sys.stdout)
+                handler.setFormatter(logging.Formatter('%(asctime)s - [dispy_worker.strategy] - %(levelname)s - %(message)s'))
+                _logger.addHandler(handler)
+                _logger.setLevel(logging.INFO)
+        
+        _logger.error(f"Erreur calculate_indicator_worker {exchange_id}/{symbol}/{indicator_type}: {e}", exc_info=True)
         return {
             'success': False,
             'exchange_id': exchange_id,

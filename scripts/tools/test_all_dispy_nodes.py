@@ -13,7 +13,6 @@ import os
 import time
 import logging
 import socket
-from typing import Dict, List, Tuple
 
 # Ajouter le répertoire racine au PYTHONPATH
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -42,7 +41,7 @@ logger = logging.getLogger(__name__)
 # WORKER DE TEST
 # ============================================================================
 
-def test_worker(node_id: str, test_data: dict) -> dict:
+def test_worker(node_id, test_data):
     """
     Worker de test qui retourne des infos sur le nœud qui l'exécute.
     
@@ -83,7 +82,7 @@ def test_worker(node_id: str, test_data: dict) -> dict:
 # FONCTIONS DE TEST
 # ============================================================================
 
-def test_nodes_distribution(cluster, cluster_nodes: List[str]) -> Dict[str, any]:
+def test_nodes_distribution(cluster, cluster_nodes):
     """
     Teste tous les nœuds en envoyant plusieurs jobs en parallèle
     et vérifie qu'ils sont bien distribués sur différents nœuds.
@@ -95,6 +94,7 @@ def test_nodes_distribution(cluster, cluster_nodes: List[str]) -> Dict[str, any]
     Returns:
         Dictionnaire avec les résultats pour chaque nœud
     """
+    # cluster: instance Dispy, cluster_nodes: liste de chaînes
     logger.info("Envoi de jobs en parallèle pour tester la distribution...")
     
     # Envoyer un job pour chaque nœud configuré
@@ -168,13 +168,14 @@ def test_nodes_distribution(cluster, cluster_nodes: List[str]) -> Dict[str, any]
     return results
 
 
-def test_all_nodes() -> Dict[str, any]:
+def test_all_nodes():
     """
     Teste tous les nœuds du cluster.
     
     Returns:
         Dictionnaire avec les résultats pour chaque nœud
     """
+    # Retourne un dict des résultats par nœud
     logger.info("=" * 60)
     logger.info("Test de tous les nœuds Dispy")
     logger.info("=" * 60)
@@ -250,13 +251,14 @@ def test_all_nodes() -> Dict[str, any]:
                 pass
 
 
-def print_summary(results: Dict[str, any]):
+def print_summary(results):
     """
     Affiche un résumé des résultats des tests.
     
     Args:
         results: Dictionnaire avec les résultats pour chaque nœud
     """
+    # results: dict {node_name: infos de test}
     logger.info("")
     logger.info("=" * 60)
     logger.info("RÉSUMÉ DES TESTS")

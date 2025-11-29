@@ -3,7 +3,6 @@ Détecteur d'anomalies utilisant Isolation Forest (léger pour Raspberry Pi)
 """
 
 import logging
-from typing import Any, Dict, List, Optional
 from .base_detector import AnomalyDetector
 
 logger = logging.getLogger(__name__)
@@ -17,7 +16,7 @@ class IsolationForestDetector(AnomalyDetector):
     les anomalies. Adapté pour Raspberry Pi 3B+ avec des modèles pré-entraînés.
     """
     
-    def __init__(self, detector_name: str = 'isolation_forest_detector'):
+    def __init__(self, detector_name='isolation_forest_detector'):
         """
         Initialise le détecteur Isolation Forest.
         
@@ -26,10 +25,10 @@ class IsolationForestDetector(AnomalyDetector):
         """
         super().__init__(detector_name)
         self.model = None
-        self.history: List[float] = []
+        self.history = []
         self.max_history_size = 1000
     
-    def initialize(self, model_path: Optional[str] = None) -> bool:
+    def initialize(self, model_path=None):
         """
         Initialise le détecteur Isolation Forest.
         
@@ -39,6 +38,7 @@ class IsolationForestDetector(AnomalyDetector):
         Returns:
             True si l'initialisation réussit, False sinon
         """
+        # model_path: chemin vers un modèle joblib optionnel
         try:
             from sklearn.ensemble import IsolationForest
             
@@ -67,13 +67,14 @@ class IsolationForestDetector(AnomalyDetector):
             self.is_initialized = False
             return False
     
-    def update_history(self, value: float):
+    def update_history(self, value):
         """
         Met à jour l'historique et réentraîne le modèle si nécessaire.
         
         Args:
             value: Nouvelle valeur à ajouter à l'historique
         """
+        # value: float
         self.history.append(value)
         
         # Limiter la taille de l'historique
@@ -89,7 +90,7 @@ class IsolationForestDetector(AnomalyDetector):
             except Exception as e:
                 logger.warning(f"Erreur lors de la réentraînement du modèle: {e}")
     
-    def detect(self, value: float, context: Dict[str, Any] = None) -> Dict[str, Any]:
+    def detect(self, value, context=None):
         """
         Détecte si une valeur est une anomalie.
         
@@ -100,6 +101,7 @@ class IsolationForestDetector(AnomalyDetector):
         Returns:
             Dictionnaire avec les résultats de la détection
         """
+        # value: float, context: dict optionnel
         if not self.is_initialized or self.model is None:
             raise RuntimeError("Le détecteur n'est pas initialisé")
         
@@ -145,7 +147,7 @@ class IsolationForestDetector(AnomalyDetector):
                 'error': str(e)
             }
     
-    def detect_batch(self, values: List[float], context: Dict[str, Any] = None) -> List[Dict[str, Any]]:
+    def detect_batch(self, values, context=None):
         """
         Détecte les anomalies dans une liste de valeurs.
         
@@ -156,6 +158,7 @@ class IsolationForestDetector(AnomalyDetector):
         Returns:
             Liste de dictionnaires avec les résultats
         """
+        # values: liste de floats
         if not self.is_initialized or self.model is None:
             raise RuntimeError("Le détecteur n'est pas initialisé")
         

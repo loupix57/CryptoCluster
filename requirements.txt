@@ -28,12 +28,25 @@ typing-extensions~=4.8
 # sudo apt install python3-numpy python3-pandas python3-scipy
 numpy~=1.26
 pandas~=2.1
+
+# Dépendances optionnelles de pandas (recommandées pour performances)
+# Évite les warnings et améliore les performances
+numexpr>=2.8.4
+bottleneck>=1.3.6
+
 scikit-learn~=1.3
 xgboost~=2.0
 joblib~=1.3
 
 # NLP (pour analyse de sentiment)
 vaderSentiment~=3.3
+
+# Validation de données (pour crypto_metadata)
+pydantic~=2.0
+
+# Base de données (SQLAlchemy)
+sqlalchemy~=2.0
+alembic~=1.13  # Migrations de base de données
 
 # Tests
 pytest~=7.4

@@ -5,7 +5,6 @@ Pattern Strategy pour interchanger différents analyseurs
 
 from abc import ABC, abstractmethod
 import logging
-from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +17,7 @@ class BaseAnalyzer(ABC):
     Utilise le pattern Strategy pour permettre d'interchanger différents analyseurs.
     """
     
-    def __init__(self, analyzer_name: str):
+    def __init__(self, analyzer_name):
         """
         Initialise un analyseur NLP.
         
@@ -29,17 +28,18 @@ class BaseAnalyzer(ABC):
         self.is_initialized = False
     
     @abstractmethod
-    def initialize(self) -> bool:
+    def initialize(self):
         """
         Initialise l'analyseur (charge les modèles, etc.).
         
         Returns:
             True si l'initialisation réussit, False sinon
         """
+        # Doit retourner un booléen
         pass
     
     @abstractmethod
-    def analyze(self, text: str) -> Dict[str, Any]:
+    def analyze(self, text):
         """
         Analyse un texte.
         
@@ -49,10 +49,11 @@ class BaseAnalyzer(ABC):
         Returns:
             Dictionnaire avec les résultats de l'analyse
         """
+        # text: chaîne entrée, résultat: dict
         pass
     
     @abstractmethod
-    def analyze_batch(self, texts: List[str]) -> List[Dict[str, Any]]:
+    def analyze_batch(self, texts):
         """
         Analyse plusieurs textes en batch.
         
@@ -62,5 +63,6 @@ class BaseAnalyzer(ABC):
         Returns:
             Liste de dictionnaires avec les résultats
         """
+        # texts: liste de chaînes, résultat: liste de dicts
         pass
 

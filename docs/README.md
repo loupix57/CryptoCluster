@@ -8,6 +8,7 @@ Collecte et stockage distribué de données crypto avec CCXT, RedisTimeSeries et
 - **Buffer temps réel** : RedisTimeSeries (1-3 jours en RAM)
 - **Stockage historique** : InfluxDB (7-15 jours sur disque)
 - **Distribution** : Dispy pour distribuer les tâches sur plusieurs Raspberry Pi
+- **Métadonnées** : Module crypto_metadata pour collecter les informations sur les cryptos
 
 ## Configuration actuelle
 

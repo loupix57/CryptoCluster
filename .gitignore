@@ -54,6 +54,7 @@ logs/
 .env.local
 *.pem
 *.key
+scripts/vpn/
 
 # Cache
 .cache/

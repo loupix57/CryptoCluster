@@ -16,9 +16,9 @@ def load_nodes_config():
     except FileNotFoundError:
         # Configuration par défaut si le fichier n'existe pas
         return {
-            'storage_node': 'node8.lan',
-            'workers': ['node8.lan'],
-            'master': 'node8.lan'
+            'storage_node': 'node6.lan',
+            'workers': ['node6.lan'],
+            'master': 'node6.lan'
         }
 
 
@@ -27,10 +27,10 @@ def get_storage_node():
     Retourne le nœud de stockage.
     
     Returns:
-        str: Nom d'hôte ou IP du nœud de stockage (ex: 'node8.lan')
+        str: Nom d'hôte ou IP du nœud de stockage (ex: 'node6.lan')
     """
     config = load_nodes_config()
-    return config.get('storage_node', 'node8.lan')
+    return config.get('storage_node', 'node6.lan')
 
 
 def get_workers():
@@ -38,10 +38,10 @@ def get_workers():
     Retourne la liste des nœuds workers.
     
     Returns:
-        list: Liste des noms d'hôtes ou IPs des workers (ex: ['node8.lan'])
+        list: Liste des noms d'hôtes ou IPs des workers (ex: ['node6.lan'])
     """
     config = load_nodes_config()
-    return config.get('workers', ['node8.lan'])
+    return config.get('workers', ['node6.lan'])
 
 
 def get_master():
@@ -49,8 +49,8 @@ def get_master():
     Retourne le nœud master.
     
     Returns:
-        str: Nom d'hôte ou IP du nœud master (ex: 'node8.lan')
+        str: Nom d'hôte ou IP du nœud master (ex: 'node6.lan')
     """
     config = load_nodes_config()
-    return config.get('master', 'node8.lan')
+    return config.get('master', 'node6.lan')
 

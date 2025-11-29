@@ -4,6 +4,15 @@ Script pour vérifier les workers Dispy sur les nœuds du cluster
 
 import subprocess
 import sys
+import os
+
+# Ajouter le répertoire racine du projet au PYTHONPATH
+# Ce script est dans scripts/checks/, donc la racine est 2 niveaux au-dessus
+script_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(os.path.dirname(script_dir))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
 from inventory.nodes import get_workers, get_master
 
 def check_dispy_on_node(node_name):

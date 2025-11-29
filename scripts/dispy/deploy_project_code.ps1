@@ -71,7 +71,9 @@ foreach ($node in $workers) {
     try {
         # 1. Creer le repertoire de destination
         Write-Host "Creation du repertoire $remoteProjectPath..." -ForegroundColor Yellow
-        $createDirCommand = "ssh pi@${node} `"sudo mkdir -p $remoteProjectPath && sudo chown -R pi:pi $remoteProjectPath`""
+        # IMPORTANT: Donner les permissions de lecture/execution aux autres utilisateurs (notamment dispy)
+        # pour que les workers Dispy puissent importer les modules
+        $createDirCommand = "ssh pi@${node} `"sudo mkdir -p $remoteProjectPath && sudo chown -R pi:pi $remoteProjectPath && sudo chmod -R o+rX $remoteProjectPath`""
         $result = Invoke-Expression $createDirCommand 2>&1
         
         if ($LASTEXITCODE -ne 0) {

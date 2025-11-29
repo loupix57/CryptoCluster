@@ -9,6 +9,9 @@ uvicorn[standard]==0.24.0
 pydantic==2.5.0
 python-multipart==0.0.6
 
+# Tests
+httpx==0.25.0  # Client HTTP pour les tests (utilisé par TestClient)
+
 # Note: pydantic-settings retiré car on utilise une classe simple
 # pour éviter les dépendances lourdes sur Raspberry Pi
 

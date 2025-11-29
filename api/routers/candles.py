@@ -18,7 +18,7 @@ async def get_candles(
     exchange=Query(..., description="Identifiant de l'exchange (ex: binance)"),
     symbol=Query(..., description="Symbole de trading (ex: BTC/USDT)"),
     timeframe=Query("1m", description="Timeframe (1m, 5m, 1h, 1d, etc.)"),
-    limit=Query(1000, ge=1, le=10000, description="Nombre de bougies à récupérer"),
+    limit=Query(1000, description="Nombre de bougies à récupérer"),
     start_time=Query(None, description="Timestamp de début (format ISO, optionnel)"),
     end_time=Query(None, description="Timestamp de fin (format ISO, optionnel)")
 ):
@@ -40,12 +40,20 @@ async def get_candles(
         CandlesResponse avec la liste des bougies
     """
     try:
+        # Convertir limit en int et valider
+        limit_int = int(limit) if limit else 1000
+        if limit_int < 1 or limit_int > 10000:
+            raise HTTPException(
+                status_code=400,
+                detail="limit doit être entre 1 et 10000"
+            )
+        
         influx_service = get_influx_service()
         candles_data = influx_service.get_candles(
             exchange_id=exchange,
             symbol=symbol,
             timeframe=timeframe,
-            limit=limit,
+            limit=limit_int,
             start_time=start_time,
             end_time=end_time
         )

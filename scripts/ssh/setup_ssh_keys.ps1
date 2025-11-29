@@ -25,9 +25,53 @@ if (-not (Test-Path $sshKeyPath)) {
     Write-Host "`n✅ Clé SSH existante trouvée: $sshKeyPath" -ForegroundColor Green
 }
 
-# Charger les nœuds
-$workers = @('node6.lan', 'node7.lan', 'node8.lan', 'node9.lan', 
-             'node10.lan', 'node11.lan', 'node12.lan', 'node13.lan', 'node14.lan')
+# Charger les nœuds depuis nodes.yaml
+$workers = @()
+$storageNode = $null
+$master = $null
+$inWorkers = $false
+
+if (Test-Path "inventory\nodes.yaml") {
+    foreach ($line in (Get-Content "inventory\nodes.yaml")) {
+        # Lire storage_node
+        if ($line -match "storage_node:\s*(node\d+\.lan)") {
+            $storageNode = $matches[1]
+        }
+        # Lire master
+        if ($line -match "master:\s*(node\d+\.lan)") {
+            $master = $matches[1]
+        }
+        # Lire workers
+        if ($line -match "workers:") {
+            $inWorkers = $true
+            continue
+        }
+        if ($inWorkers) {
+            if ($line -match "^\s*-\s*(node\d+\.lan)") {
+                $workers += $matches[1]
+            }
+            if ($line -match "^\w+:") {
+                $inWorkers = $false
+            }
+        }
+    }
+    
+    # Ajouter storage_node et master s'ils ne sont pas déjà dans workers
+    $allNodes = $workers.Clone()
+    if ($storageNode -and $allNodes -notcontains $storageNode) {
+        $allNodes += $storageNode
+    }
+    if ($master -and $allNodes -notcontains $master) {
+        $allNodes += $master
+    }
+    $workers = $allNodes
+}
+
+# Si pas de workers trouvés, utiliser la liste par défaut
+if ($workers.Count -eq 0) {
+    $workers = @('node6.lan', 'node7.lan', 'node8.lan', 'node9.lan', 
+                 'node10.lan', 'node11.lan', 'node12.lan', 'node13.lan', 'node14.lan')
+}
 
 Write-Host "`n📋 Nœuds à configurer: $($workers.Count)" -ForegroundColor Yellow
 Write-Host ($workers -join ', ') -ForegroundColor Gray
@@ -57,20 +101,22 @@ foreach ($node in $workers) {
         Write-Host "📤 Copie de la clé publique..." -ForegroundColor Yellow
         
         # Créer le répertoire .ssh et le fichier authorized_keys
+        # Utiliser des guillemets simples pour $USER pour éviter l'interprétation par PowerShell
+        $chownUser = '$USER:$USER'
+        
         $setupCommands = @(
-            "mkdir -p ~/.ssh",
-            "chmod 700 ~/.ssh",
-            "chown -R `$USER:`$USER ~/.ssh 2>/dev/null || true",
+            'mkdir -p ~/.ssh',
+            'chmod 700 ~/.ssh',
+            "chown -R $chownUser ~/.ssh 2>/dev/null || true",
             "grep -q '$publicKey' ~/.ssh/authorized_keys 2>/dev/null || echo '$publicKey' >> ~/.ssh/authorized_keys",
-            "chmod 600 ~/.ssh/authorized_keys",
-            "chown `$USER:`$USER ~/.ssh/authorized_keys 2>/dev/null || true",
+            'chmod 600 ~/.ssh/authorized_keys',
+            "chown $chownUser ~/.ssh/authorized_keys 2>/dev/null || true",
             "echo 'Clé SSH configurée avec succès'"
         )
         
-        $setupScript = $setupCommands -join " && "
-        $sshCommand = "ssh pi@${node} `"$setupScript`""
-        
-        $result = Invoke-Expression $sshCommand 2>&1
+        $setupScript = $setupCommands -join ' && '
+        # Appeler ssh directement avec les arguments pour éviter l'interprétation par PowerShell
+        $result = & ssh "pi@${node}" $setupScript 2>&1
         
         if ($LASTEXITCODE -eq 0) {
             Write-Host "✅ Clé SSH configurée avec succès" -ForegroundColor Green

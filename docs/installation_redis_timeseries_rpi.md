@@ -102,9 +102,37 @@ logfile /var/log/redis/redis-server.log
 daemonize yes
 ```
 
-## Étape 5 : Créer le service systemd
+## Étape 5 : Configurer le service systemd
+
+Si Redis est installé via apt (Option B), le service `redis-server.service` existe déjà. Il faut le modifier pour utiliser le binaire compilé depuis sources.
+
+**Si tu as installé Redis via apt (Option B - recommandé) :**
 
 ```bash
+# Arrêter le service existant
+sudo systemctl stop redis-server
+
+# Créer un override pour le service redis-server
+# Cela va créer /etc/systemd/system/redis-server.service.d/override.conf
+sudo systemctl edit redis-server
+```
+
+Dans l'éditeur qui s'ouvre, ajouter ce contenu :
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/redis-server /etc/redis/redis.conf
+ExecStop=
+ExecStop=/usr/local/bin/redis-cli shutdown
+```
+
+Sauvegarder et fermer (Ctrl+X, puis Y, puis Entrée).
+
+**Si tu as installé Redis depuis sources (Option A) et que redis-server.service n'existe pas :**
+
+```bash
+# Créer le service manuellement
 sudo nano /etc/systemd/system/redis.service
 ```
 
@@ -126,7 +154,7 @@ Restart=always
 WantedBy=multi-user.target
 ```
 
-Créer l'utilisateur Redis si nécessaire :
+**Créer l'utilisateur Redis si nécessaire :**
 
 ```bash
 sudo adduser --system --group --no-create-home redis
@@ -178,14 +206,25 @@ sudo mkdir -p /etc/redis/modules
 sudo cp bin/linux-arm32v7-release/redistimeseries.so /etc/redis/modules/
 # ou
 sudo cp bin/linux-armv7l/redistimeseries.so /etc/redis/modules/
+
+# Donner les bonnes permissions au répertoire et à tous les modules
+sudo chown -R redis:redis /etc/redis/modules
+sudo chmod -R 755 /etc/redis/modules
 ```
 
 ### Méthode 2 : Télécharger un binaire précompilé (si disponible)
 
 ```bash
+# Créer le répertoire si nécessaire
+sudo mkdir -p /etc/redis/modules
+
 # Vérifier si un binaire ARM est disponible
 # Sinon, utiliser la méthode 1
 wget https://github.com/RedisTimeSeries/RedisTimeSeries/releases/download/v1.8.4/redistimeseries.Linux-armv7l.so -O /etc/redis/modules/redistimeseries.so
+
+# Donner les bonnes permissions au répertoire et à tous les modules
+sudo chown -R redis:redis /etc/redis/modules
+sudo chmod -R 755 /etc/redis/modules
 ```
 
 ## Étape 7 : Configurer Redis pour charger RedisTimeSeries
@@ -203,6 +242,27 @@ loadmodule /etc/redis/modules/redistimeseries.so
 ```
 
 ## Étape 8 : Démarrer Redis
+
+**Si tu as utilisé redis-server.service (Option B - recommandé) :**
+
+```bash
+# Recharger systemd pour prendre en compte l'override
+sudo systemctl daemon-reload
+
+# Activer redis-server au démarrage
+sudo systemctl enable redis-server
+
+# Démarrer Redis
+sudo systemctl start redis-server
+
+# Vérifier le statut
+sudo systemctl status redis-server
+
+# Vérifier que RedisTimeSeries est chargé
+redis-cli MODULE LIST
+```
+
+**Si tu as créé ton propre service redis.service (Option A) :**
 
 ```bash
 # Recharger systemd
@@ -247,7 +307,79 @@ TS.GET tick:BTC/USD:price
 exit
 ```
 
-## Étape 10 : Installation du client Python
+## Étape 10 : Configuration de l'accès externe et firewall
+
+### Configurer Redis pour accepter les connexions externes
+
+Par défaut, Redis écoute uniquement sur `127.0.0.1` (localhost). Pour permettre l'accès depuis d'autres machines (multi-Pi ou PC distant) :
+
+```bash
+# Éditer la configuration Redis
+sudo nano /etc/redis/redis.conf
+```
+
+Modifier la ligne `bind` :
+
+```
+# Pour écouter sur toutes les interfaces (réseau local) :
+bind 0.0.0.0
+
+# OU pour écouter sur une IP spécifique :
+# bind 192.168.1.10
+
+# OU pour écouter sur plusieurs interfaces :
+# bind 127.0.0.1 192.168.1.10
+```
+
+**Attention sécurité :** Si tu exposes Redis sur le réseau, configure un mot de passe (recommandé pour la production) :
+
+```
+# Dans redis.conf, trouver et décommenter :
+requirepass ton_mot_de_passe_securise
+```
+
+Redémarrer Redis :
+
+```bash
+sudo systemctl restart redis-server
+# ou sudo systemctl restart redis
+```
+
+### Configurer ufw (firewall) pour Redis
+
+```bash
+# Vérifier si ufw est installé et activé
+sudo ufw status
+
+# Si ufw n'est pas installé :
+sudo apt install ufw
+
+# Activer ufw si pas déjà fait
+sudo ufw enable
+
+# Autoriser le port Redis (6379) depuis le réseau local uniquement
+# Remplacer 192.168.1.0/24 par ton réseau local
+sudo ufw allow from 192.168.1.0/24 to any port 6379 proto tcp
+
+# OU autoriser depuis une IP spécifique uniquement (plus sécurisé)
+# sudo ufw allow from 192.168.1.10 to any port 6379 proto tcp
+
+# OU autoriser depuis toutes les IP (moins sécurisé, à éviter)
+# sudo ufw allow 6379/tcp
+
+# Vérifier les règles ajoutées
+sudo ufw status numbered
+
+# Tester depuis une autre machine (remplacer par l'IP du Pi)
+# redis-cli -h 192.168.1.10 -p 6379 ping
+```
+
+**Sécurité recommandée :**
+- Limiter l'accès au réseau local uniquement (`192.168.1.0/24`)
+- Configurer un mot de passe Redis si exposé sur le réseau
+- N'exposer Redis sur Internet que si vraiment nécessaire (et avec authentification forte)
+
+## Étape 11 : Installation du client Python
 
 Sur ton PC Windows (ou directement sur le RPi si tu codes dessus) :
 
@@ -262,7 +394,7 @@ conda activate dispycluster
 pip install redis redis-timeseries
 ```
 
-## Étape 11 : Configuration pour le stockage sur disque externe (optionnel)
+## Étape 12 : Configuration pour le stockage sur disque externe (optionnel)
 
 Si tu utilises un SSD USB de 250 Go pour les données Redis :
 
@@ -346,10 +478,16 @@ TS.CREATE tick:BTC/USD:candle:1m:volume RETENTION 2592000000 \
 sudo tail -f /var/log/redis/redis-server.log
 
 # Arrêter Redis
-sudo systemctl stop redis
+sudo systemctl stop redis-server
+# ou (si l'alias fonctionne) : sudo systemctl stop redis
 
 # Redémarrer Redis
-sudo systemctl restart redis
+sudo systemctl restart redis-server
+# ou : sudo systemctl restart redis
+
+# Vérifier le statut
+sudo systemctl status redis-server
+# ou : sudo systemctl status redis
 
 # Vérifier l'utilisation mémoire
 redis-cli INFO memory
@@ -363,11 +501,85 @@ redis-cli INFO stats
 
 ## Dépannage
 
+### Erreur : "Unit redis.service is masked"
+
+Cette erreur se produit parce que le service `redis-server.service` (installé via apt) a un alias `redis.service` dans sa section `[Install]`. Quand tu essaies de créer un nouveau service `redis.service`, il entre en conflit avec cet alias.
+
+**Solution recommandée : Utiliser redis-server.service avec un override**
+
+La meilleure solution est d'utiliser le service existant `redis-server.service` et de le modifier avec un override systemd :
+
+```bash
+# Vérifier quels services Redis existent
+systemctl list-unit-files | grep redis
+
+# Tu verras redis-server.service avec l'alias redis.service
+
+# Arrêter redis-server s'il tourne
+sudo systemctl stop redis-server
+
+# Démasquer le service s'il est masqué (peut arriver dans certains cas)
+sudo systemctl unmask redis-server
+
+# Créer un override pour redis-server
+# Cela crée /etc/systemd/system/redis-server.service.d/override.conf
+sudo systemctl edit redis-server
+```
+
+Dans l'éditeur qui s'ouvre, ajouter :
+
+```ini
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/redis-server /etc/redis/redis.conf
+ExecStop=
+ExecStop=/usr/local/bin/redis-cli shutdown
+```
+
+Les lignes `ExecStart=` et `ExecStop=` vides servent à "vider" les valeurs existantes avant d'en définir de nouvelles.
+
+Puis :
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable redis-server
+sudo systemctl start redis-server
+sudo systemctl status redis-server
+```
+
+**Note :** Tu peux maintenant utiliser `redis-server` ou `redis` (via l'alias) pour contrôler le service :
+- `sudo systemctl status redis-server` ou `sudo systemctl status redis`
+- `sudo systemctl restart redis-server` ou `sudo systemctl restart redis`
+
+**Alternative : Supprimer complètement l'installation apt**
+
+Si tu préfères utiliser uniquement ta compilation depuis sources :
+
+```bash
+# Arrêter redis-server
+sudo systemctl stop redis-server
+sudo systemctl disable redis-server
+
+# Supprimer redis installé via apt
+sudo apt remove redis redis-server redis-tools
+
+# Supprimer les fichiers de config apt (optionnel)
+sudo rm -rf /etc/redis/redis.conf.dpkg-old
+
+# Maintenant utiliser uniquement ton service redis personnalisé
+sudo systemctl enable redis
+sudo systemctl start redis
+sudo systemctl status redis
+```
+
 ### Redis ne démarre pas
 
 ```bash
 # Vérifier les logs
 sudo journalctl -u redis -n 50
+
+# Ou si tu utilises redis-server :
+sudo journalctl -u redis-server -n 50
 
 # Vérifier que le port n'est pas déjà utilisé
 sudo netstat -tulpn | grep 6379

@@ -21,8 +21,6 @@ import subprocess
 import socket
 import time
 import logging
-from typing import Dict, List, Tuple, Optional
-from dataclasses import dataclass
 
 # Ajouter le répertoire racine au PYTHONPATH
 project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -45,24 +43,26 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-@dataclass
 class NodeMetrics:
     """Métriques d'un nœud pour l'évaluation"""
-    hostname: str
-    ip: str
-    available: bool = False
-    cpu_load: float = 100.0  # 0-100, plus bas = mieux
-    memory_available_percent: float = 0.0  # 0-100, plus haut = mieux
-    memory_available_mb: float = 0.0
-    latency_ms: float = 999.0  # en millisecondes, plus bas = mieux
-    uptime_hours: float = 0.0  # en heures, plus haut = mieux
-    dispy_worker_active: bool = False
-    error: Optional[str] = None
-    score: float = 0.0  # Score final (plus haut = mieux)
+    def __init__(self, hostname, ip):
+        # hostname: chaîne, ip: chaîne
+        self.hostname = hostname
+        self.ip = ip
+        self.available = False
+        self.cpu_load = 100.0  # 0-100, plus bas = mieux
+        self.memory_available_percent = 0.0  # 0-100, plus haut = mieux
+        self.memory_available_mb = 0.0
+        self.latency_ms = 999.0  # millisecondes
+        self.uptime_hours = 0.0  # heures
+        self.dispy_worker_active = False
+        self.error = None
+        self.score = 0.0  # Score final
 
 
-def resolve_hostname(hostname: str) -> Optional[str]:
+def resolve_hostname(hostname):
     """Résout un hostname en IP"""
+    # hostname: chaîne, retourne une IP sous forme de chaîne ou None
     try:
         return socket.gethostbyname(hostname)
     except Exception as e:
@@ -70,8 +70,9 @@ def resolve_hostname(hostname: str) -> Optional[str]:
         return None
 
 
-def check_ssh_access(hostname: str, timeout: int = 5) -> bool:
+def check_ssh_access(hostname, timeout=5):
     """Vérifie si SSH est accessible sur le nœud"""
+    # hostname: chaîne, timeout: int secondes
     try:
         if sys.platform == 'win32':
             cmd = f'ssh -o ConnectTimeout={timeout} -o BatchMode=yes -o StrictHostKeyChecking=no pi@{hostname} "echo OK" 2>$null'
@@ -85,8 +86,9 @@ def check_ssh_access(hostname: str, timeout: int = 5) -> bool:
         return False
 
 
-def measure_latency(hostname: str, count: int = 1) -> float:
+def measure_latency(hostname, count=1):
     """Mesure la latence réseau moyenne en millisecondes"""
+    # hostname: chaîne, count: nombre de paquets ping
     try:
         # Méthode 1: Ping (rapide et fiable)
         if sys.platform == 'win32':
@@ -132,8 +134,9 @@ def measure_latency(hostname: str, count: int = 1) -> float:
         return 999.0
 
 
-def get_node_metrics(hostname: str) -> NodeMetrics:
+def get_node_metrics(hostname):
     """Collecte les métriques d'un nœud"""
+    # hostname: chaîne, retourne une instance NodeMetrics remplie
     logger.info(f"Évaluation de {hostname}...")
     
     metrics = NodeMetrics(hostname=hostname, ip="")
@@ -199,8 +202,9 @@ def get_node_metrics(hostname: str) -> NodeMetrics:
     return metrics
 
 
-def get_node_metrics_fallback(hostname: str, metrics: NodeMetrics) -> NodeMetrics:
+def get_node_metrics_fallback(hostname, metrics):
     """Méthode alternative pour collecter les métriques sans psutil"""
+    # hostname: chaîne, metrics: NodeMetrics déjà partiellement rempli
     try:
         # Utiliser des commandes système basiques (fonctionne sur Linux/Raspberry Pi)
         # CPU: utiliser top ou /proc/loadavg
@@ -253,7 +257,7 @@ def get_node_metrics_fallback(hostname: str, metrics: NodeMetrics) -> NodeMetric
     return metrics
 
 
-def calculate_score(metrics: NodeMetrics) -> float:
+def calculate_score(metrics):
     """
     Calcule un score pour le nœud (plus haut = mieux).
     
@@ -265,6 +269,7 @@ def calculate_score(metrics: NodeMetrics) -> float:
     - Uptime: 10 points (plus stable = mieux)
     - Dispy worker actif: 5 points (bonus)
     """
+    # metrics: NodeMetrics, résultat: float
     if not metrics.available:
         return 0.0
     
@@ -309,8 +314,9 @@ def calculate_score(metrics: NodeMetrics) -> float:
     return score
 
 
-def evaluate_all_nodes(workers: List[str]) -> List[NodeMetrics]:
+def evaluate_all_nodes(workers):
     """Évalue tous les nœuds et retourne les métriques"""
+    # workers: liste de chaînes (hostnames)
     logger.info("=" * 60)
     logger.info("Évaluation de tous les nœuds candidats")
     logger.info("=" * 60)
@@ -333,8 +339,9 @@ def evaluate_all_nodes(workers: List[str]) -> List[NodeMetrics]:
     return all_metrics
 
 
-def select_best_master(metrics_list: List[NodeMetrics]) -> Optional[NodeMetrics]:
+def select_best_master(metrics_list):
     """Sélectionne le meilleur master parmi les métriques"""
+    # metrics_list: liste de NodeMetrics
     # Filtrer les nœuds disponibles
     available_nodes = [m for m in metrics_list if m.available]
     
@@ -348,8 +355,9 @@ def select_best_master(metrics_list: List[NodeMetrics]) -> Optional[NodeMetrics]
     return available_nodes[0]
 
 
-def print_results(metrics_list: List[NodeMetrics], best: Optional[NodeMetrics], current_master: str):
+def print_results(metrics_list, best, current_master):
     """Affiche les résultats de l'évaluation"""
+    # metrics_list: liste de NodeMetrics, best: NodeMetrics ou None, current_master: chaîne
     logger.info("")
     logger.info("=" * 60)
     logger.info("RÉSULTATS DE L'ÉVALUATION")
