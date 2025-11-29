@@ -110,18 +110,88 @@ class RedisService:
         """
         S'abonne aux mises à jour d'un ticker via Redis Pub/Sub.
         
-        Cette méthode sera utilisée pour recevoir les mises à jour
-        en temps réel via Redis Pub/Sub au lieu de faire du polling.
+        Retourne un objet pubsub qui peut être utilisé pour écouter les messages.
         
         Args:
             exchange_id: Identifiant de l'exchange
             symbol: Symbole de trading
         
-        Note:
-            À implémenter avec Redis Pub/Sub ou Streams pour le temps réel
+        Returns:
+            redis.client.PubSub: Objet pubsub pour écouter les messages
+            
+        Exemple:
+            pubsub = redis_service.subscribe_to_ticker('binance', 'BTC/USDT')
+            for message in pubsub.listen():
+                if message['type'] == 'message':
+                    data = json.loads(message['data'])
+                    print(f"Nouveau ticker: {data['price']}")
         """
-        # TODO: Implémenter avec Redis Pub/Sub
-        pass
+        import json
+        channel = f"ticker:{exchange_id}:{symbol}"
+        pubsub = self.client.pubsub()
+        pubsub.subscribe(channel)
+        return pubsub
+    
+    def subscribe_to_candles(self, exchange_id, symbol, timeframe):
+        """
+        S'abonne aux mises à jour de bougies via Redis Pub/Sub.
+        
+        Retourne un objet pubsub qui peut être utilisé pour écouter les messages.
+        
+        Args:
+            exchange_id: Identifiant de l'exchange
+            symbol: Symbole de trading
+            timeframe: Timeframe de la bougie (ex: '1m', '5m', '1h')
+        
+        Returns:
+            redis.client.PubSub: Objet pubsub pour écouter les messages
+            
+        Exemple:
+            pubsub = redis_service.subscribe_to_candles('binance', 'BTC/USDT', '1m')
+            for message in pubsub.listen():
+                if message['type'] == 'message':
+                    data = json.loads(message['data'])
+                    print(f"Nouvelle bougie: {data['close']}")
+        """
+        import json
+        channel = f"candle:{exchange_id}:{symbol}:{timeframe}"
+        pubsub = self.client.pubsub()
+        pubsub.subscribe(channel)
+        return pubsub
+    
+    def subscribe_to_signals(self, exchange_id=None, symbol=None, strategy_name=None):
+        """
+        S'abonne aux signaux de trading via Redis Pub/Sub.
+        
+        Si aucun paramètre n'est fourni, s'abonne à tous les signaux (channel global).
+        Sinon, s'abonne à un signal spécifique.
+        
+        Args:
+            exchange_id: Identifiant de l'exchange (optionnel)
+            symbol: Symbole de trading (optionnel)
+            strategy_name: Nom de la stratégie (optionnel)
+        
+        Returns:
+            redis.client.PubSub: Objet pubsub pour écouter les messages
+            
+        Exemple:
+            # Tous les signaux
+            pubsub = redis_service.subscribe_to_signals()
+            
+            # Signaux d'une stratégie spécifique
+            pubsub = redis_service.subscribe_to_signals('binance', 'BTC/USDT', 'RSI_Strategy')
+        """
+        import json
+        if exchange_id and symbol and strategy_name:
+            # Channel spécifique pour une stratégie
+            channel = f"signal:{exchange_id}:{symbol}:{strategy_name}"
+        else:
+            # Channel global pour tous les signaux
+            channel = "signals"
+        
+        pubsub = self.client.pubsub()
+        pubsub.subscribe(channel)
+        return pubsub
     
     def close(self):
         """Ferme la connexion Redis"""

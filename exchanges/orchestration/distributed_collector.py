@@ -90,17 +90,13 @@ class DistributedCollector:
         strategy_workers = [calculate_indicator_worker, backtest_strategy_worker]
         all_workers = [main_worker] + other_workers + strategy_workers
         
-        # Utiliser un scheduler distant si disponible (sur le master du réseau 192.168.1.x)
-        # Cela permet aux workers sur 192.168.1.x de se connecter au scheduler
-        # Sinon, utiliser un scheduler local (mais les workers ne pourront pas s'y connecter)
-        from inventory.nodes import get_master
-        try:
-            master = get_master()
-            use_remote = True  # Utiliser le scheduler distant sur le master
-            logger.info(f"Utilisation du scheduler distant sur {master}")
-        except:
-            use_remote = False
-            logger.warning("Scheduler distant non disponible, utilisation du scheduler local (les workers peuvent ne pas se connecter)")
+        # Utiliser un scheduler LOCAL sur chaque PC
+        # Cela permet à plusieurs PCs de tourner en parallèle sans conflit
+        # Le scheduler local démarre automatiquement sur l'IP locale:9700
+        # Les workers doivent pointer vers l'IP locale de chaque PC (DISPY_SCHEDULER_IP)
+        use_remote = False  # Utiliser un scheduler local par défaut
+        logger.info("Utilisation du scheduler LOCAL (chaque PC a son propre scheduler)")
+        logger.info("Les workers doivent pointer vers l'IP locale de ce PC")
         
         self.client = DispyExchangeClient(
             cluster_nodes=self.cluster_nodes,
@@ -132,7 +128,23 @@ class DistributedCollector:
         exchange_id = 'binance'  # Pour le moment, 1 seul exchange
         
         if skip_arbitrage:
-            # Mode bougies ou stratégies uniquement : détecter les paires depuis RedisTimeSeries ou InfluxDB
+            # Mode bougies, stratégies ou tickers uniquement : détecter les paires depuis RedisTimeSeries ou InfluxDB
+            if self.mode == 'only_tickers':
+                # Mode tickers uniquement : utiliser directement PRIORITY_SYMBOLS
+                logger.info("Détection des paires disponibles (mode tickers uniquement)...")
+                logger.info("Utilisation des paires PRIORITY_SYMBOLS")
+                available_pairs = PRIORITY_SYMBOLS
+                
+                logger.info("Recherche d'arbitrage ignorée (mode tickers uniquement)")
+                
+                # Répartir les paires disponibles sur les workers
+                self.exchange_assignments = self._distribute_pairs(available_pairs, exchange_id)
+                
+                # Afficher la répartition
+                total_pairs = sum(len(a['symbols']) for a in self.exchange_assignments.values())
+                logger.info(f"Répartition : {total_pairs} paires sur {len(self.exchange_assignments)} workers")
+                return
+            
             if self.mode == 'only_strategies':
                 # Mode stratégies uniquement : détecter depuis InfluxDB (les stratégies utilisent les bougies)
                 logger.info("Détection des paires disponibles (mode stratégies uniquement)...")
@@ -206,7 +218,7 @@ class DistributedCollector:
                     logger.warning("⚠️ Aucune clé tick:*:price trouvée dans RedisTimeSeries")
                     logger.warning("Utilisation du fallback avec PRIORITY_SYMBOLS")
                     available_pairs = PRIORITY_SYMBOLS
-        else:
+                else:
                     # Extraire les paires depuis les clés
                     # Format: tick:{exchange_id}:{symbol}:price
                     available_pairs = []
@@ -294,20 +306,20 @@ class DistributedCollector:
         logger.info(f"Paires disponibles trouvées : {len(available_pairs)}/{len(desired_pairs)}")
         
         # Trouver les cycles d'arbitrage
-            cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
-            cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
-            
-            logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
-            
-            if cycles_eur:
-                logger.info("Exemples de cycles EUR :")
-                for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
-                    logger.info(f"  {' → '.join(cycle)}")
-            
-            if cycles_usdt:
-                logger.info("Exemples de cycles USDT :")
-                for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
-                    logger.info(f"  {' → '.join(cycle)}")
+        cycles_eur = self.arbitrage_detector.find_arbitrage_cycles(start_asset='EUR', min_cycle_length=3, max_cycle_length=4)
+        cycles_usdt = self.arbitrage_detector.find_arbitrage_cycles(start_asset='USDT', min_cycle_length=3, max_cycle_length=4)
+        
+        logger.info(f"Cycles d'arbitrage trouvés : {len(cycles_eur)} avec EUR, {len(cycles_usdt)} avec USDT")
+        
+        if cycles_eur:
+            logger.info("Exemples de cycles EUR :")
+            for cycle in cycles_eur[:5]:  # Afficher les 5 premiers
+                logger.info(f"  {' → '.join(cycle)}")
+        
+        if cycles_usdt:
+            logger.info("Exemples de cycles USDT :")
+            for cycle in cycles_usdt[:5]:  # Afficher les 5 premiers
+                logger.info(f"  {' → '.join(cycle)}")
         
         # Répartir les paires disponibles sur les workers
         self.exchange_assignments = self._distribute_pairs(available_pairs, exchange_id)
@@ -426,6 +438,36 @@ class DistributedCollector:
             skip_arbitrage (bool): Si True, ne cherche pas les cycles d'arbitrage (utile pour les bougies uniquement)
         """
         self.client.start()
+        
+        # Vérifier que le cluster a été créé
+        # Si le cluster n'est pas créé immédiatement, attendre un peu plus
+        if self.client.cluster is None:
+            logger.warning("⚠️  Le cluster Dispy n'est pas encore créé, attente supplémentaire...")
+            logger.warning("💡 Si un autre client Dispy est actif (ex: --only-tickers), il peut bloquer la connexion")
+            logger.warning("💡 Attente de 20 secondes supplémentaires...")
+            
+            import time
+            max_wait = 20
+            waited = 0
+            check_interval = 2
+            
+            while self.client.cluster is None and waited < max_wait:
+                time.sleep(check_interval)
+                waited += check_interval
+                logger.info(f"⏳ Attente... ({waited}/{max_wait}s)")
+            
+            if self.client.cluster is None:
+                logger.error("❌ Le cluster Dispy n'a pas pu être créé après l'attente supplémentaire")
+                logger.error("💡 Causes possibles:")
+                logger.error("   - Un autre client Dispy est actif et bloque la connexion")
+                logger.error("   - Le scheduler sur node9.lan n'est pas démarré")
+                logger.error("   - Les workers ne sont pas démarrés ou ne pointent pas vers node9.lan")
+                logger.error("   - Problème de réseau entre le client et le scheduler")
+                logger.error("💡 Solution: Arrête l'autre client Dispy d'abord, puis relance ce script")
+                raise RuntimeError("Le cluster Dispy n'a pas pu être créé")
+            else:
+                logger.info("✅ Cluster Dispy créé après attente supplémentaire")
+        
         logger.info(f"Orchestrateur démarré avec {len(self.cluster_nodes)} nœuds")
         
         # Afficher le statut du cluster (nœuds connectés)
@@ -1233,7 +1275,7 @@ class DistributedCollector:
                         timeout=300 if historical else 60  # Timeout plus long pour le mode historique
                     )
                     if job:
-                    jobs.append((job, exchange_id, symbol, timeframe, node_ip))
+                        jobs.append((job, exchange_id, symbol, timeframe, node_ip))
                         job_count_by_node[node_ip] = job_count_by_node.get(node_ip, 0) + 1
                         # Afficher le job soumis avec le nœud assigné
                         actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip
@@ -1357,10 +1399,10 @@ class DistributedCollector:
                 break
             # Attendre avec le timeout du job + marge
             thread.join(timeout=job_timeout + 5)  # +5 secondes de marge
-                    if thread.is_alive():
+            if thread.is_alive():
                 if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
-                # Si on a demandé l'arrêt, ne pas attendre les threads restants
-                break
+                    # Si on a demandé l'arrêt, ne pas attendre les threads restants
+                    break
                 else:
                     logger.warning(f"Job {i+1}/{len(threads)} n'a pas terminé dans les {job_timeout + 5} secondes, abandon...")
         
@@ -1449,7 +1491,7 @@ class DistributedCollector:
                         timeout=180
                     )
                     if job:
-                    jobs.append((job, exchange_id, symbol, indicator_type, node_ip))
+                        jobs.append((job, exchange_id, symbol, indicator_type, node_ip))
                         job_count_by_node[node_ip] = job_count_by_node.get(node_ip, 0) + 1
                         # Afficher le job soumis avec le nœud assigné
                         actual_node = getattr(job, 'node', node_ip) if hasattr(job, 'node') else node_ip

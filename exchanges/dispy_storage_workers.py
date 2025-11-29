@@ -269,6 +269,40 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
             if "key already exists" not in str(e).lower():
                 logger.warning(f"Erreur création série {series_volume}: {e}")
         
+        # Vérifier le dernier ticker enregistré pour éviter les doublons
+        # Si un ticker a été enregistré il y a moins de 500ms, on skip pour éviter les doublons
+        last_ticker_ts = None
+        try:
+            # TS.GET retourne [timestamp, value] ou None si la série est vide
+            last_ticker_result = r.execute_command('TS.GET', series_price)
+            if last_ticker_result:
+                last_ticker_ts = int(last_ticker_result[0])
+                # Si le dernier ticker a été enregistré il y a moins de 500ms, on skip
+                time_diff_ms = timestamp_ms - last_ticker_ts
+                if time_diff_ms < 500:
+                    logger.debug(f"[collect_ticker_worker] Skip doublon {exchange_id}/{symbol}: dernier ticker il y a {time_diff_ms}ms")
+                    return {
+                        'success': True,
+                        'exchange_id': exchange_id,
+                        'symbol': symbol,
+                        'timestamp': timestamp_ms,
+                        'skipped': True,
+                        'reason': f'Dernier ticker il y a {time_diff_ms}ms (< 500ms)',
+                        'data': {
+                            'price': ticker['last'],
+                            'volume': ticker.get('baseVolume', 0),
+                            'bid': ticker.get('bid'),
+                            'ask': ticker.get('ask')
+                        }
+                    }
+        except redis.ResponseError as e:
+            # Si la série n'existe pas encore ou est vide, TS.GET peut échouer
+            # C'est normal, on continue
+            pass
+        except Exception as e:
+            # Autre erreur, on log mais on continue quand même
+            logger.debug(f"[collect_ticker_worker] Erreur vérification dernier ticker: {e}")
+        
         # Stocker dans RedisTimeSeries (TS.MADD pour batch - plus rapide)
         # TS.MADD permet d'ajouter plusieurs points en une seule commande (réduit la latence réseau)
         try:
@@ -281,6 +315,27 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
             )
             # Log seulement en debug pour réduire le bruit (collecte continue = beaucoup de logs)
             logger.debug(f"[collect_ticker_worker] ✓ {exchange_id}/{symbol}: {ticker['last']}")
+            
+            # Publier sur Redis Pub/Sub pour les WebSockets et autres subscribers
+            # Format du channel: ticker:{exchange_id}:{symbol}
+            # Format du message: JSON avec les données du ticker
+            try:
+                import json
+                channel = f"ticker:{exchange_id}:{symbol}"
+                message = json.dumps({
+                    'type': 'ticker',
+                    'exchange': exchange_id,
+                    'symbol': symbol,
+                    'price': ticker['last'],
+                    'volume': ticker.get('baseVolume', 0),
+                    'bid': ticker.get('bid'),
+                    'ask': ticker.get('ask'),
+                    'timestamp': timestamp_ms
+                })
+                r.publish(channel, message)
+            except Exception as pub_error:
+                # Ne pas faire échouer la collecte si la publication échoue
+                logger.debug(f"[collect_ticker_worker] Erreur publication Pub/Sub: {pub_error}")
         except Exception as redis_error:
             # Fallback sur TS.ADD si TS.MADD échoue (compatibilité avec anciennes versions Redis)
             logger.warning(f"[collect_ticker_worker] TS.MADD échoué, fallback sur TS.ADD: {redis_error}")
@@ -1113,6 +1168,30 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
                 for i in range(0, len(candle_points), batch_size):
                     batch = candle_points[i:i + batch_size]
                     influx.write_points(batch)
+                    
+                    # Publier chaque bougie sur Redis Pub/Sub pour les WebSockets
+                    try:
+                        import json
+                        channel = f"candle:{exchange_id}:{symbol}:{timeframe}"
+                        for candle_point in batch:
+                            # Convertir le timestamp de nanosecondes à millisecondes
+                            candle_ts_ms = candle_point['time'] // 1000000
+                            message = json.dumps({
+                                'type': 'candle',
+                                'exchange': exchange_id,
+                                'symbol': symbol,
+                                'timeframe': timeframe,
+                                'timestamp': candle_ts_ms,
+                                'open': candle_point['fields']['open'],
+                                'high': candle_point['fields']['high'],
+                                'low': candle_point['fields']['low'],
+                                'close': candle_point['fields']['close'],
+                                'volume': candle_point['fields'].get('volume', 0.0)
+                            })
+                            r.publish(channel, message)
+                    except Exception as pub_error:
+                        # Ne pas faire échouer le calcul si la publication échoue
+                        logger.debug(f"[calculate_candles_worker] Erreur publication Pub/Sub: {pub_error}")
                 
                 logger.info(f"[calculate_candles_worker] {len(candle_points)} bougies {timeframe} créées pour {exchange_id}/{symbol}")
                 
@@ -1201,6 +1280,30 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
             
             # Écrire dans InfluxDB local
             influx.write_points([candle_point])
+            
+            # Publier sur Redis Pub/Sub pour les WebSockets
+            try:
+                import json
+                channel = f"candle:{exchange_id}:{symbol}:{timeframe}"
+                # Convertir le timestamp de nanosecondes à millisecondes
+                candle_ts_ms = candle_point['time'] // 1000000
+                message = json.dumps({
+                    'type': 'candle',
+                    'exchange': exchange_id,
+                    'symbol': symbol,
+                    'timeframe': timeframe,
+                    'timestamp': candle_ts_ms,
+                    'open': candle_point['fields']['open'],
+                    'high': candle_point['fields']['high'],
+                    'low': candle_point['fields']['low'],
+                    'close': candle_point['fields']['close'],
+                    'volume': candle_point['fields'].get('volume', 0.0)
+                })
+                r.publish(channel, message)
+            except Exception as pub_error:
+                # Ne pas faire échouer le calcul si la publication échoue
+                logger.debug(f"[calculate_candles_worker] Erreur publication Pub/Sub: {pub_error}")
+            
             candles_created = 1
         
         # Fermer les connexions proprement pour libérer les ressources

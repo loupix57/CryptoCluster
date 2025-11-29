@@ -195,9 +195,10 @@ class DispyExchangeClient:
             
             def create_cluster():
                 try:
+                    logger.info(f"[Thread] Début création SharedJobCluster (scheduler: {master_ip}:9700)")
                     if self.workers:
                         # SharedJobCluster avec workers prédéfinis
-                        logger.info(f"Création du SharedJobCluster avec {len(self.workers)} workers prédéfinis")
+                        logger.info(f"[Thread] Création du SharedJobCluster avec {len(self.workers)} workers prédéfinis")
                         self.cluster = dispy.SharedJobCluster(
                             main_worker,  # Fonction principale (une seule)
                             nodes=nodes_to_use,
@@ -206,9 +207,10 @@ class DispyExchangeClient:
                             reentrant=True,  # Permet d'exécuter plusieurs jobs en parallèle
                             loglevel=logging.INFO
                         )
+                        logger.info(f"[Thread] SharedJobCluster créé avec succès")
                     else:
                         # SharedJobCluster vide (workers ajoutés dynamiquement)
-                        logger.info("Création du SharedJobCluster vide (workers ajoutés dynamiquement)")
+                        logger.info("[Thread] Création du SharedJobCluster vide (workers ajoutés dynamiquement)")
                         self.cluster = dispy.SharedJobCluster(
                             main_worker,  # Fonction dummy
                             nodes=nodes_to_use,
@@ -216,43 +218,58 @@ class DispyExchangeClient:
                             reentrant=True,
                             loglevel=logging.INFO
                         )
+                        logger.info(f"[Thread] SharedJobCluster vide créé avec succès")
                     cluster_created.set()
                 except Exception as e:
+                    logger.error(f"[Thread] Erreur lors de la création du SharedJobCluster: {e}", exc_info=True)
                     cluster_error[0] = e
                     cluster_created.set()
             
             # Lancer la création dans un thread
             thread = threading.Thread(target=create_cluster, daemon=True)
             thread.start()
+            logger.info(f"Thread de création du cluster démarré (ID: {thread.ident})")
             
-            # Attendre avec timeout (60 secondes - SharedJobCluster peut prendre du temps)
+            # Attendre avec timeout (30 secondes - SharedJobCluster peut prendre du temps)
             # Si un autre client (ex: --only-tickers) est déjà connecté, ça peut prendre plus de temps
             logger.info("⚠️  Si un autre client Dispy est déjà connecté (ex: --only-tickers), la création peut prendre plus de temps")
-            if cluster_created.wait(timeout=60):
+            logger.info("⏳ Attente de la création du cluster (timeout: 30s)...")
+            
+            start_wait = time.time()
+            if cluster_created.wait(timeout=30):
+                elapsed = time.time() - start_wait
+                logger.info(f"✅ Cluster créé après {elapsed:.1f}s")
                 if cluster_error[0]:
                     logger.error(f"Erreur lors de la création du SharedJobCluster: {cluster_error[0]}")
                     raise cluster_error[0]
                 logger.info("✅ SharedJobCluster créé avec succès")
             else:
-                # Timeout - vérifier si le cluster a été créé quand même (peut être asynchrone)
+                elapsed = time.time() - start_wait
+                logger.warning(f"⏱️  Timeout après {elapsed:.1f}s - vérification de l'état du thread...")
+                
+                # Vérifier l'état du thread
+                if thread.is_alive():
+                    logger.warning(f"⚠️  Le thread de création est toujours actif (ID: {thread.ident})")
+                    logger.warning("💡 Le SharedJobCluster est probablement en train de se connecter au scheduler...")
+                    logger.warning("💡 Le thread continuera en arrière-plan, mais on ne peut pas attendre indéfiniment")
+                else:
+                    logger.warning("⚠️  Le thread de création s'est terminé mais le cluster n'a pas été créé")
+                    if cluster_error[0]:
+                        logger.error(f"❌ Erreur dans le thread: {cluster_error[0]}")
+                
+                # Vérifier si le cluster a été créé quand même (peut être asynchrone)
                 if hasattr(self, 'cluster') and self.cluster is not None:
                     logger.info("✅ SharedJobCluster créé (vérification après timeout)")
                 else:
-                    # Le cluster n'est pas encore créé, continuer quand même
-                    # SharedJobCluster peut se créer de manière asynchrone
-                    logger.warning("⏱️  Timeout lors de la création du SharedJobCluster (60s)")
-                    logger.warning("💡 Si un autre client Dispy est actif (ex: --only-tickers), les workers peuvent être occupés")
-                    logger.warning("💡 Le cluster peut se créer de manière asynchrone, continuation...")
-                    # Attendre encore un peu pour voir si ça se termine
-                    time.sleep(10)
-                    if hasattr(self, 'cluster') and self.cluster is not None:
-                        logger.info("✅ SharedJobCluster créé après attente supplémentaire")
-                    else:
-                        logger.warning("⚠️  Le SharedJobCluster n'est toujours pas créé, mais on continue")
-                        logger.warning("💡 Les jobs pourront être soumis une fois que les workers se connecteront")
-                        logger.warning("💡 Si un autre client est actif, arrête-le d'abord ou attends qu'il libère les workers")
-                        # Ne pas lever d'exception, continuer quand même
-                        # Le cluster sera None, mais on pourra vérifier plus tard
+                    # Le cluster n'est pas encore créé
+                    logger.error("❌ Le SharedJobCluster n'a pas pu être créé dans les 30 secondes")
+                    logger.error("💡 Causes possibles:")
+                    logger.error("   - Le scheduler sur node9.lan n'est pas démarré")
+                    logger.error("   - Les workers ne sont pas démarrés ou ne pointent pas vers node9.lan")
+                    logger.error("   - Un autre client Dispy est actif et bloque la connexion")
+                    logger.error("   - Problème de réseau entre le client et le scheduler")
+                    # Ne pas lever d'exception, mais le cluster sera None
+                    # Le code appelant devra vérifier
         else:
             # Utiliser un scheduler local (sur cette machine)
             # Le scheduler sera démarré automatiquement par JobCluster

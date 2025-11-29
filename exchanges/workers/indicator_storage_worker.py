@@ -191,6 +191,31 @@ def store_signal_worker(
         r.execute_command('TS.ADD', signal_key, timestamp_ms, signal_value)
         r.execute_command('TS.ADD', strength_key, timestamp_ms, float(signal_strength))
         
+        # Publier sur Redis Pub/Sub pour les WebSockets et autres subscribers
+        # Format du channel: signal:{exchange_id}:{symbol}:{strategy_name}
+        # Format du message: JSON avec les données du signal
+        try:
+            import json
+            channel = f"signal:{exchange_id}:{symbol}:{strategy_name}"
+            message = json.dumps({
+                'type': 'signal',
+                'exchange': exchange_id,
+                'symbol': symbol,
+                'strategy_name': strategy_name,
+                'signal_type': signal_type,
+                'strength': float(signal_strength),
+                'price': float(price),
+                'timestamp': timestamp_ms
+            })
+            r.publish(channel, message)
+            
+            # Publier aussi sur un channel global pour tous les signaux
+            global_channel = "signals"
+            r.publish(global_channel, message)
+        except Exception as pub_error:
+            # Ne pas faire échouer le stockage si la publication échoue
+            logger.debug(f"[store_signal_worker] Erreur publication Pub/Sub: {pub_error}")
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
