@@ -3,6 +3,10 @@
 import { CandlestickChart } from '@/components/CandlestickChart'
 import { IndicatorsPanel } from '@/components/IndicatorsPanel'
 import { StrategiesManager } from '@/components/StrategiesManager'
+import { PricePrediction } from '@/components/PricePrediction'
+import { AnomalyDetection } from '@/components/AnomalyDetection'
+import { SentimentAnalysis } from '@/components/SentimentAnalysis'
+import { RLAgent } from '@/components/RLAgent'
 import type { DashboardWidget } from './types'
 
 interface WidgetRendererProps {
@@ -45,47 +49,37 @@ export function WidgetRenderer({ widget, onConfigChange }: WidgetRendererProps) 
 
       case 'price-prediction':
         return (
-          <div className="flex h-full items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80">
-            <div className="text-center">
-              <p className="text-2xl mb-2">🔮</p>
-              <p className="text-sm text-slate-400">Prédiction de Prix</p>
-              <p className="text-xs text-slate-500 mt-1">À venir...</p>
-            </div>
-          </div>
+          <PricePrediction
+            height="100%"
+            symbol={widget.config?.symbol || 'BTC/USDT'}
+            exchange={widget.config?.exchange || 'binance'}
+            onSymbolChange={(sym) => onConfigChange?.(widget.id, { ...widget.config, symbol: sym })}
+            onExchangeChange={(ex) => onConfigChange?.(widget.id, { ...widget.config, exchange: ex })}
+          />
         )
 
       case 'anomaly-detection':
         return (
-          <div className="flex h-full items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80">
-            <div className="text-center">
-              <p className="text-2xl mb-2">⚠️</p>
-              <p className="text-sm text-slate-400">Détection d'Anomalies</p>
-              <p className="text-xs text-slate-500 mt-1">À venir...</p>
-            </div>
-          </div>
+          <AnomalyDetection
+            height="100%"
+            symbol={widget.config?.symbol || 'BTC/USDT'}
+            exchange={widget.config?.exchange || 'binance'}
+            onSymbolChange={(sym) => onConfigChange?.(widget.id, { ...widget.config, symbol: sym })}
+            onExchangeChange={(ex) => onConfigChange?.(widget.id, { ...widget.config, exchange: ex })}
+          />
         )
 
       case 'sentiment-analysis':
         return (
-          <div className="flex h-full items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80">
-            <div className="text-center">
-              <p className="text-2xl mb-2">💬</p>
-              <p className="text-sm text-slate-400">Analyse de Sentiment</p>
-              <p className="text-xs text-slate-500 mt-1">À venir...</p>
-            </div>
-          </div>
+          <SentimentAnalysis
+            height="100%"
+            symbol={widget.config?.symbol || 'BTC/USDT'}
+            onSymbolChange={(sym) => onConfigChange?.(widget.id, { ...widget.config, symbol: sym })}
+          />
         )
 
       case 'rl-agent':
-        return (
-          <div className="flex h-full items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80">
-            <div className="text-center">
-              <p className="text-2xl mb-2">🤖</p>
-              <p className="text-sm text-slate-400">Agent RL</p>
-              <p className="text-xs text-slate-500 mt-1">À venir...</p>
-            </div>
-          </div>
-        )
+        return <RLAgent height="100%" />
 
       case 'model-manager':
         return (
