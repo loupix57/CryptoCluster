@@ -22,6 +22,7 @@ export function IndicatorsPanel({
   symbol = 'BTC/USDT',
   height = '600px',
   className = '',
+  showControls = true,
   onExchangeChange: externalOnExchangeChange,
   onSymbolChange: externalOnSymbolChange,
 }: IndicatorsPanelProps) {
@@ -62,26 +63,28 @@ export function IndicatorsPanel({
   return (
     <div className={`relative w-full space-y-6 rounded-lg border border-slate-800 bg-slate-950 p-6 ${className}`} style={{ height }}>
       {/* Contrôles interactifs intégrés */}
-      <IndicatorsControls
-        selectedIndicators={selectedIndicators}
-        onToggleIndicator={handleToggleIndicator}
-        onSelectAll={() => setSelectedIndicators(AVAILABLE_INDICATORS)}
-        onDeselectAll={() => setSelectedIndicators([])}
-        onSelectRecommended={() => setSelectedIndicators(RECOMMENDED_INDICATORS)}
-        exchange={exchange}
-        symbol={symbol}
-        onExchangeChange={handleExchangeChange}
-        onSymbolChange={handleSymbolChange}
-        comparisonMode={comparisonMode}
-        onToggleComparisonMode={() => setComparisonMode(!comparisonMode)}
-        alerts={alerts}
-        onAddAlert={addAlert}
-        onRemoveAlert={removeAlert}
-        onToggleAlert={toggleAlert}
-      />
+      {showControls && (
+        <IndicatorsControls
+          selectedIndicators={selectedIndicators}
+          onToggleIndicator={handleToggleIndicator}
+          onSelectAll={() => setSelectedIndicators(AVAILABLE_INDICATORS)}
+          onDeselectAll={() => setSelectedIndicators([])}
+          onSelectRecommended={() => setSelectedIndicators(RECOMMENDED_INDICATORS)}
+          exchange={exchange}
+          symbol={symbol}
+          onExchangeChange={handleExchangeChange}
+          onSymbolChange={handleSymbolChange}
+          comparisonMode={comparisonMode}
+          onToggleComparisonMode={() => setComparisonMode(!comparisonMode)}
+          alerts={alerts}
+          onAddAlert={addAlert}
+          onRemoveAlert={removeAlert}
+          onToggleAlert={toggleAlert}
+        />
+      )}
 
       {/* En-tête */}
-      <div className="space-y-2 pt-16">
+      <div className={`space-y-2 ${showControls ? 'pt-16' : 'pt-4'}`}>
         <div>
           <h2 className="text-2xl font-bold text-white">Indicateurs Techniques</h2>
           <p className="text-sm text-slate-400">

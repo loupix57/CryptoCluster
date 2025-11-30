@@ -41,6 +41,7 @@ export interface IndicatorsPanelProps {
   symbol?: string
   height?: string | number
   className?: string
+  showControls?: boolean
   onExchangeChange?: (exchange: string) => void
   onSymbolChange?: (symbol: string) => void
 }

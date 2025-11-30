@@ -30,6 +30,7 @@ export function WidgetRenderer({ widget, onConfigChange }: WidgetRendererProps) 
             timeframe={widget.config?.timeframe || '1m'}
             showInfo={widget.config?.showInfo !== false}
             showTooltip={widget.config?.showTooltip !== false}
+            showControls={widget.config?.showControls ?? true}
           />
         )
 
@@ -39,6 +40,7 @@ export function WidgetRenderer({ widget, onConfigChange }: WidgetRendererProps) 
             height="100%"
             exchange={widget.config?.exchange || 'binance'}
             symbol={widget.config?.symbol || 'BTC/USDT'}
+            showControls={widget.config?.showControls ?? true}
             onExchangeChange={(ex) => onConfigChange?.(widget.id, { ...widget.config, exchange: ex })}
             onSymbolChange={(sym) => onConfigChange?.(widget.id, { ...widget.config, symbol: sym })}
           />

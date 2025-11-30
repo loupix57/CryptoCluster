@@ -47,6 +47,7 @@ export function CandlestickChart({
   timeframe: initialTimeframe,
   showInfo: initialShowInfo = true,
   showTooltip = true,
+  showControls = true,
   onSymbolChange: externalOnSymbolChange,
   onExchangeChange: externalOnExchangeChange,
   onTimeframeChange: externalOnTimeframeChange,
@@ -183,22 +184,24 @@ export function CandlestickChart({
       />
 
       {/* Contrôles interactifs intégrés */}
-      <ChartControls
-        symbol={symbol}
-        exchange={exchange}
-        timeframe={timeframe}
-        onSymbolChange={handleSymbolChange}
-        onExchangeChange={handleExchangeChange}
-        onTimeframeChange={handleTimeframeChange}
-        onToggleInfo={handleToggleInfo}
-        onResetZoom={handleResetZoom}
-        onToggleFullscreen={handleToggleFullscreen}
-        showInfo={showInfo}
-        isFullscreen={isFullscreen}
-      />
+      {showControls && (
+        <ChartControls
+          symbol={symbol}
+          exchange={exchange}
+          timeframe={timeframe}
+          onSymbolChange={handleSymbolChange}
+          onExchangeChange={handleExchangeChange}
+          onTimeframeChange={handleTimeframeChange}
+          onToggleInfo={handleToggleInfo}
+          onResetZoom={handleResetZoom}
+          onToggleFullscreen={handleToggleFullscreen}
+          showInfo={showInfo}
+          isFullscreen={isFullscreen}
+        />
+      )}
 
       {/* Menu contextuel */}
-      {contextMenu && (
+      {showControls && contextMenu && (
         <ContextMenu
           x={contextMenu.x}
           y={contextMenu.y}

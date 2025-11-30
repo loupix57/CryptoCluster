@@ -42,6 +42,7 @@ export interface CandlestickChartProps {
   timeframe?: string
   showInfo?: boolean
   showTooltip?: boolean
+  showControls?: boolean
   onSymbolChange?: (symbol: string) => void
   onExchangeChange?: (exchange: string) => void
   onTimeframeChange?: (timeframe: string) => void
