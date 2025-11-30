@@ -19,6 +19,19 @@ Ces fichiers documentent les discussions et solutions trouvées lors du dévelop
   - Design patterns (Custom Hooks, Builder Pattern, Separation of Concerns)
   - Migration de TradingView Lightweight Charts vers ECharts
 
+- **Dashboard Modulaire avec Drag & Drop** (v0.8)
+  - Création d'un système de dashboard modulaire permettant de combiner plusieurs composants
+  - Système de grille responsive (12 colonnes) avec snap-to-grid
+  - Drag & drop des widgets avec feedback visuel
+  - Redimensionnement des widgets par poignée
+  - Sauvegarde automatique du layout dans localStorage
+  - Chargement automatique au démarrage avec spinner
+  - Widgets disponibles : CandlestickChart, IndicatorsPanel, StrategiesManager
+  - Menus interactifs intégrés (ajout de widgets, gestion des layouts)
+  - Architecture modulaire avec séparation des responsabilités
+  - Page d'accueil (`/`) : Dashboard modulaire
+  - Page exemples (`/exemples`) : Exemples de graphiques ECharts
+
 ### Infrastructure et Déploiement
 - **cursor_configure_dispy_worker_service.md** : Configuration du service Dispy worker
 - **cursor_fix_dispy_timeout_and_deployment.md** : Correction du timeout Dispy et amélioration du déploiement

@@ -46,8 +46,19 @@ web/
 
 ## Pages
 
-### Dashboard (`/`)
-Page d'accueil avec exemples de graphiques ECharts:
+### Dashboard Modulaire (`/`)
+Page d'accueil avec système de dashboard modulaire:
+- Combinaison de plusieurs composants sur une page fullscreen
+- Système de grille responsive (12 colonnes) avec snap-to-grid
+- Drag & drop des widgets avec feedback visuel
+- Redimensionnement des widgets par poignée
+- Sauvegarde automatique du layout dans localStorage
+- Chargement automatique au démarrage avec spinner
+- Widgets disponibles : CandlestickChart, IndicatorsPanel, StrategiesManager
+- Menus interactifs pour ajouter des widgets et gérer les layouts
+
+### Exemples (`/exemples`)
+Page avec exemples de graphiques ECharts:
 - Exemples de graphiques candlestick avec différents indicateurs
 - Démonstrations des fonctionnalités (volume, moyennes mobiles, RSI, MACD, etc.)
 - Style TradingView avec colonne de prix à droite et infos OHLC
@@ -69,6 +80,43 @@ Dashboard avec plusieurs graphiques simultanés:
 - Chaque graphique est indépendant avec ses propres données
 
 ## Composants principaux
+
+### Dashboard
+Composant de dashboard modulaire permettant de combiner plusieurs widgets sur une page fullscreen.
+
+**Architecture:**
+- **Système de grille**: Grille CSS responsive avec 12 colonnes
+- **Drag & Drop**: Déplacement des widgets avec snap-to-grid
+- **Redimensionnement**: Redimensionnement par poignée avec contraintes min/max
+- **Sauvegarde automatique**: Layout sauvegardé automatiquement dans localStorage
+- **Chargement automatique**: Restauration du layout au démarrage
+- **Spinner de chargement**: Affichage pendant le chargement initial
+
+**Fonctionnalités:**
+- Ajout/suppression de widgets via menu interactif
+- Minimisation/agrandissement des widgets
+- Configuration individuelle par widget
+- Gestion des collisions lors du déplacement
+- Guide de grille visible pendant le drag
+- Compteur de widgets en temps réel
+
+**Widgets supportés:**
+- `candlestick-chart`: Graphique de chandelles avec contrôles
+- `indicators-panel`: Panneau d'indicateurs techniques
+- `strategies-manager`: Gestionnaire de stratégies
+- Placeholders pour futurs widgets (price-prediction, anomaly-detection, etc.)
+
+**Structure:**
+```
+Dashboard/
+├── Dashboard.tsx              # Composant principal
+├── WidgetCard.tsx             # Carte d'affichage d'un widget
+├── WidgetRenderer.tsx         # Rendu des différents widgets
+├── DashboardControls.tsx      # Contrôles interactifs
+├── widgetConfigs.ts          # Configuration des widgets
+├── types.ts                  # Types TypeScript
+└── index.ts                  # Barrel export
+```
 
 ### FullScreenChart
 Composant graphique modulaire et réutilisable avec architecture propre:
@@ -243,10 +291,13 @@ Chaque instance du composant peut avoir ses propres données:
 2. ✅ Composant modulaire réutilisable (fait)
 3. ✅ Page multi-charts (fait)
 4. ✅ Indicateurs techniques (RSI, MACD, Bollinger) - exemples sur page d'accueil
-5. 🔄 Intégration avec l'API backend pour données réelles
-6. 🔄 WebSocket pour mises à jour en temps réel
-7. 🔄 Marqueurs de signaux sur les graphiques
-8. 🔄 Gestion des stratégies via l'interface
-9. 🔄 Graphiques de performance et PnL
-10. 🔄 Support de plusieurs timeframes dynamiques
+5. ✅ Dashboard modulaire avec drag & drop (fait)
+6. ✅ Sauvegarde automatique et chargement du layout (fait)
+7. 🔄 Intégration avec l'API backend pour données réelles
+8. 🔄 WebSocket pour mises à jour en temps réel
+9. 🔄 Marqueurs de signaux sur les graphiques
+10. 🔄 Gestion des stratégies via l'interface
+11. 🔄 Graphiques de performance et PnL
+12. 🔄 Support de plusieurs timeframes dynamiques
+13. 🔄 Widgets AI (price prediction, anomaly detection, sentiment analysis)
 
