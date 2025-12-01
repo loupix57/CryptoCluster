@@ -9,6 +9,7 @@ export type DashboardWidgetType =
   | 'sentiment-analysis'
   | 'rl-agent'
   | 'model-manager'
+  | 'bid-ask-panel'
   | 'custom'
 
 export interface DashboardWidget {

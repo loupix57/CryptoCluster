@@ -7,6 +7,7 @@ import { PricePrediction } from '@/components/PricePrediction'
 import { AnomalyDetection } from '@/components/AnomalyDetection'
 import { SentimentAnalysis } from '@/components/SentimentAnalysis'
 import { RLAgent } from '@/components/RLAgent'
+import { BidAskPanel } from '@/components/BidAskPanel'
 import type { DashboardWidget } from './types'
 
 interface WidgetRendererProps {
@@ -82,6 +83,16 @@ export function WidgetRenderer({ widget, onConfigChange }: WidgetRendererProps) 
 
       case 'rl-agent':
         return <RLAgent height="100%" />
+
+      case 'bid-ask-panel':
+        return (
+          <BidAskPanel
+            height="100%"
+            symbols={widget.config?.symbols || ['BTC/USDT', 'ETH/USDT', 'BNB/USDT']}
+            exchanges={widget.config?.exchanges || ['binance']}
+            refreshInterval={widget.config?.refreshInterval || 5000}
+          />
+        )
 
       case 'model-manager':
         return (
