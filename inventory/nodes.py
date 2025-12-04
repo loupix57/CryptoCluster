@@ -71,3 +71,21 @@ def get_influx_node():
         return config['influx_node']
     # Sinon, utiliser storage_node par défaut
     return config.get('storage_node', 'node6.lan')
+
+
+def get_influx_histo_node():
+    """
+    Retourne le nœud InfluxDB pour l'historique des chandelles.
+    
+    Si influx_histo_node est défini dans nodes.yaml, l'utilise.
+    Sinon, utilise storage_node par défaut.
+    
+    Returns:
+        str: Nom d'hôte ou IP du nœud InfluxDB pour l'historique (ex: 'node6.lan')
+    """
+    config = load_nodes_config()
+    # Si influx_histo_node est défini, l'utiliser
+    if 'influx_histo_node' in config and config['influx_histo_node']:
+        return config['influx_histo_node']
+    # Sinon, utiliser storage_node par défaut
+    return config.get('storage_node', 'node6.lan')

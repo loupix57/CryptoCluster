@@ -21,6 +21,7 @@ from exchanges.dispy_strategy_workers import (
 from config.exchanges_config import get_exchange_config, PRIORITY_SYMBOLS
 from config.storage_config import (
     REDIS_HOST, REDIS_PORT, INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE,
+    INFLUX_HISTO_HOST, INFLUX_HISTO_PORT, INFLUX_HISTO_DATABASE,
     get_candle_timeframes
 )
 # Import conditionnel pour éviter de charger ccxt si on n'en a pas besoin
@@ -64,6 +65,10 @@ class DistributedCollector:
         self.influx_host = influx_host or INFLUX_HOST
         self.influx_port = influx_port or INFLUX_PORT
         self.influx_database = influx_database or INFLUX_DATABASE
+        # Configuration InfluxDB historique
+        self.influx_histo_host = INFLUX_HISTO_HOST
+        self.influx_histo_port = INFLUX_HISTO_PORT
+        self.influx_histo_database = INFLUX_HISTO_DATABASE
         
         # Timeouts configurables (pour éviter les abandons trop agressifs)
         self.job_timeout_seconds = job_timeout_seconds
@@ -549,6 +554,9 @@ class DistributedCollector:
                         self.influx_host,  # InfluxDB sur storage_node (centralisé)
                         self.influx_port,
                         self.influx_database,
+                        self.influx_histo_host,  # InfluxDB historique
+                        self.influx_histo_port,
+                        self.influx_histo_database,
                         True,  # update_candles=True : mettre à jour les bougies automatiquement
                         candle_timeframes,  # candle_timeframes : depuis la config
                         timeout=self.job_timeout_seconds
@@ -973,6 +981,9 @@ class DistributedCollector:
                                 self.influx_host,  # InfluxDB sur storage_node (centralisé)
                                 self.influx_port,
                                 self.influx_database,
+                                self.influx_histo_host,  # InfluxDB historique
+                                self.influx_histo_port,
+                                self.influx_histo_database,
                                 True,  # update_candles=True : mettre à jour les bougies automatiquement
                                 candle_timeframes,  # candle_timeframes : depuis la config
                                 timeout=self.job_timeout_seconds
@@ -1357,6 +1368,9 @@ class DistributedCollector:
                             self.influx_host,
                             self.influx_port,
                             self.influx_database,
+                            self.influx_histo_host,  # InfluxDB historique
+                            self.influx_histo_port,
+                            self.influx_histo_database,
                             historical,  # Passer le paramètre historical
                             timeout=300 if historical else 30  # Timeout plus long pour le mode historique
                         )
@@ -1506,6 +1520,9 @@ class DistributedCollector:
                         self.influx_host,  # InfluxDB sur node6.lan
                         self.influx_port,
                         self.influx_database,
+                        self.influx_histo_host,  # InfluxDB historique
+                        self.influx_histo_port,
+                        self.influx_histo_database,
                         historical,  # Passer le paramètre historical
                         timeout=300 if historical else 60  # Timeout plus long pour le mode historique
                     )

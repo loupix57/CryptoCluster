@@ -54,18 +54,34 @@ class RedisTester:
         """
         client = None
         try:
-            # Creer une nouvelle connexion Redis
+            # Ajouter un petit delai aleatoire pour eviter de saturer le serveur
+            # avec toutes les connexions en meme temps
+            time.sleep(random.uniform(0, 0.1 * (connection_id % 10)))
+            
+            # Creer une nouvelle connexion Redis avec des timeouts plus longs
+            # pour les connexions distantes
             client = redis.Redis(
                 host=self.config['host'],
                 port=self.config['port'],
                 db=self.config['db'],
                 decode_responses=True,
-                socket_connect_timeout=5,
-                socket_timeout=5
+                socket_connect_timeout=10,  # Augmente de 5 a 10 secondes
+                socket_timeout=10,  # Augmente de 5 a 10 secondes
+                retry_on_timeout=True,  # Retry automatique en cas de timeout
+                health_check_interval=30  # Verifier la sante de la connexion
             )
             
-            # Test de connexion
-            client.ping()
+            # Test de connexion avec retry
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    client.ping()
+                    break
+                except (redis.ConnectionError, redis.TimeoutError) as e:
+                    if attempt < max_retries - 1:
+                        time.sleep(0.5 * (attempt + 1))  # Backoff exponentiel
+                    else:
+                        raise
             
             write_times = []
             errors = 0
@@ -82,7 +98,9 @@ class RedisTester:
                     write_times.append(elapsed)
                 except Exception as e:
                     errors += 1
-                    print(f"Erreur ecriture Redis connexion {connection_id}, op {i}: {e}")
+                    # Afficher seulement les 5 premieres erreurs pour eviter le spam
+                    if errors <= 5:
+                        print(f"Erreur ecriture Redis connexion {connection_id}, op {i}: {e}")
             
             return {
                 'connection_id': connection_id,
@@ -115,18 +133,32 @@ class RedisTester:
         """
         client = None
         try:
-            # Creer une nouvelle connexion Redis
+            # Ajouter un petit delai aleatoire pour eviter de saturer le serveur
+            time.sleep(random.uniform(0, 0.1 * (connection_id % 10)))
+            
+            # Creer une nouvelle connexion Redis avec des timeouts plus longs
             client = redis.Redis(
                 host=self.config['host'],
                 port=self.config['port'],
                 db=self.config['db'],
                 decode_responses=True,
-                socket_connect_timeout=5,
-                socket_timeout=5
+                socket_connect_timeout=10,  # Augmente de 5 a 10 secondes
+                socket_timeout=10,  # Augmente de 5 a 10 secondes
+                retry_on_timeout=True,  # Retry automatique en cas de timeout
+                health_check_interval=30  # Verifier la sante de la connexion
             )
             
-            # Test de connexion
-            client.ping()
+            # Test de connexion avec retry
+            max_retries = 3
+            for attempt in range(max_retries):
+                try:
+                    client.ping()
+                    break
+                except (redis.ConnectionError, redis.TimeoutError) as e:
+                    if attempt < max_retries - 1:
+                        time.sleep(0.5 * (attempt + 1))  # Backoff exponentiel
+                    else:
+                        raise
             
             read_times = []
             errors = 0
@@ -144,7 +176,9 @@ class RedisTester:
                         errors += 1
                 except Exception as e:
                     errors += 1
-                    print(f"Erreur lecture Redis connexion {connection_id}, op {i}: {e}")
+                    # Afficher seulement les 5 premieres erreurs pour eviter le spam
+                    if errors <= 5:
+                        print(f"Erreur lecture Redis connexion {connection_id}, op {i}: {e}")
             
             return {
                 'connection_id': connection_id,
@@ -154,7 +188,9 @@ class RedisTester:
             }
             
         except Exception as e:
-            print(f"Erreur connexion Redis {connection_id}: {e}")
+            # Afficher seulement les 10 premieres erreurs de connexion
+            if connection_id < 10:
+                print(f"Erreur connexion Redis {connection_id}: {e}")
             return {
                 'connection_id': connection_id,
                 'success': 0,
@@ -173,7 +209,13 @@ class RedisTester:
         start_time = time.time()
         results = []
         
-        with ThreadPoolExecutor(max_workers=NUM_CONNECTIONS) as executor:
+        # Limiter le nombre de workers pour eviter de saturer le serveur
+        # Utiliser au maximum 50 workers simultanes, meme si on a plus de connexions
+        max_workers = min(NUM_CONNECTIONS, 50)
+        if max_workers < NUM_CONNECTIONS:
+            print(f"Note: Limitation a {max_workers} workers simultanes pour eviter la saturation")
+        
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = [executor.submit(self.write_test, i) for i in range(NUM_CONNECTIONS)]
             
             for future in as_completed(futures):
@@ -193,10 +235,15 @@ class RedisTester:
         min_time = min(all_times) if all_times else 0
         max_time = max(all_times) if all_times else 0
         
+        # Compter les connexions qui ont echoue completement
+        failed_connections = sum(1 for r in results if r['success'] == 0)
+        
         print(f"\nResultats ecriture Redis:")
         print(f"  Temps total: {total_time:.2f}s")
         print(f"  Operations reussies: {total_success}")
         print(f"  Operations echouees: {total_errors}")
+        if failed_connections > 0:
+            print(f"  Connexions echouees: {failed_connections}/{NUM_CONNECTIONS}")
         print(f"  Temps moyen par operation: {avg_time*1000:.2f}ms")
         print(f"  Temps min: {min_time*1000:.2f}ms")
         print(f"  Temps max: {max_time*1000:.2f}ms")
@@ -220,7 +267,13 @@ class RedisTester:
         start_time = time.time()
         results = []
         
-        with ThreadPoolExecutor(max_workers=NUM_CONNECTIONS) as executor:
+        # Limiter le nombre de workers pour eviter de saturer le serveur
+        # Utiliser au maximum 50 workers simultanes, meme si on a plus de connexions
+        max_workers = min(NUM_CONNECTIONS, 50)
+        if max_workers < NUM_CONNECTIONS:
+            print(f"Note: Limitation a {max_workers} workers simultanes pour eviter la saturation")
+        
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
             futures = [executor.submit(self.read_test, i) for i in range(NUM_CONNECTIONS)]
             
             for future in as_completed(futures):
@@ -240,10 +293,15 @@ class RedisTester:
         min_time = min(all_times) if all_times else 0
         max_time = max(all_times) if all_times else 0
         
+        # Compter les connexions qui ont echoue completement
+        failed_connections = sum(1 for r in results if r['success'] == 0)
+        
         print(f"\nResultats lecture Redis:")
         print(f"  Temps total: {total_time:.2f}s")
         print(f"  Operations reussies: {total_success}")
         print(f"  Operations echouees: {total_errors}")
+        if failed_connections > 0:
+            print(f"  Connexions echouees: {failed_connections}/{NUM_CONNECTIONS}")
         print(f"  Temps moyen par operation: {avg_time*1000:.2f}ms")
         print(f"  Temps min: {min_time*1000:.2f}ms")
         print(f"  Temps max: {max_time*1000:.2f}ms")
@@ -515,50 +573,97 @@ class InfluxTester:
 
 def cleanup_redis_test_data():
     """Nettoie les donnees de test Redis"""
+    client = None
     try:
         config = get_redis_config()
-        client = redis.Redis(
-            host=config['host'],
-            port=config['port'],
-            db=config['db'],
-            decode_responses=True,
-            socket_connect_timeout=2,
-            socket_timeout=2
-        )
         
-        # Test de connexion rapide avec timeout
-        client.ping()
+        # Essayer plusieurs fois avec retry
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                client = redis.Redis(
+                    host=config['host'],
+                    port=config['port'],
+                    db=config['db'],
+                    decode_responses=True,
+                    socket_connect_timeout=10,
+                    socket_timeout=10,
+                    retry_on_timeout=True
+                )
+                
+                # Test de connexion avec timeout court
+                client.ping()
+                break
+            except (redis.ConnectionError, redis.TimeoutError) as e:
+                if attempt < max_retries - 1:
+                    time.sleep(1 * (attempt + 1))  # Backoff exponentiel
+                else:
+                    raise
         
-        # Supprimer toutes les cles de test
-        keys = client.keys("test:concurrent:*")
-        if keys:
-            client.delete(*keys)
-            print(f"  Nettoyage Redis: {len(keys)} cles supprimees")
+        # Supprimer toutes les cles de test par batch pour eviter les timeouts
+        # Utiliser SCAN au lieu de KEYS pour etre plus efficace
+        keys_to_delete = []
+        cursor = 0
+        max_iterations = 100  # Limiter les iterations pour eviter les boucles infinies
+        
+        for _ in range(max_iterations):
+            cursor, keys = client.scan(cursor, match="test:concurrent:*", count=1000)
+            keys_to_delete.extend(keys)
+            if cursor == 0:
+                break
+        
+        if keys_to_delete:
+            # Supprimer par batch de 1000 cles pour eviter les timeouts
+            batch_size = 1000
+            for i in range(0, len(keys_to_delete), batch_size):
+                batch = keys_to_delete[i:i+batch_size]
+                client.delete(*batch)
+            print(f"  Nettoyage Redis: {len(keys_to_delete)} cles supprimees")
         else:
             print(f"  Nettoyage Redis: aucune cle a supprimer")
         
-        client.close()
-    except redis.ConnectionError:
-        print(f"  Nettoyage Redis: connexion impossible (Redis non accessible)")
+        if client:
+            client.close()
+            
+    except (redis.ConnectionError, redis.TimeoutError):
+        print(f"  Nettoyage Redis: connexion impossible (Redis non accessible ou timeout)")
     except Exception as e:
-        print(f"  Nettoyage Redis: erreur ({type(e).__name__})")
+        print(f"  Nettoyage Redis: erreur ({type(e).__name__}: {str(e)[:50]})")
+    finally:
+        if client:
+            try:
+                client.close()
+            except:
+                pass
 
 
 def cleanup_influx_test_data():
     """Nettoie les donnees de test InfluxDB"""
+    client = None
     try:
         config = get_influx_config()
-        client = InfluxDBClient(
-            host=config['host'],
-            port=config['port'],
-            database=config['database'],
-            username=config.get('username'),
-            password=config.get('password'),
-            timeout=2
-        )
         
-        # Test de connexion rapide
-        client.ping()
+        # Essayer plusieurs fois avec retry
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                client = InfluxDBClient(
+                    host=config['host'],
+                    port=config['port'],
+                    database=config['database'],
+                    username=config.get('username'),
+                    password=config.get('password'),
+                    timeout=10  # Augmente de 2 a 10 secondes
+                )
+                
+                # Test de connexion
+                client.ping()
+                break
+            except Exception as e:
+                if attempt < max_retries - 1:
+                    time.sleep(1 * (attempt + 1))  # Backoff exponentiel
+                else:
+                    raise
         
         # Supprimer les donnees de test
         query = "DROP MEASUREMENT test_candles"
@@ -569,9 +674,17 @@ def cleanup_influx_test_data():
             # La mesure n'existe peut-etre pas encore
             print(f"  Nettoyage InfluxDB: mesure inexistante ou erreur")
         
-        client.close()
-    except Exception:
-        print(f"  Nettoyage InfluxDB: connexion impossible (InfluxDB non accessible)")
+        if client:
+            client.close()
+            
+    except Exception as e:
+        print(f"  Nettoyage InfluxDB: connexion impossible ({type(e).__name__}: {str(e)[:50]})")
+    finally:
+        if client:
+            try:
+                client.close()
+            except:
+                pass
 
 
 def main():

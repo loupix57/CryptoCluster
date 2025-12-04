@@ -123,6 +123,7 @@ def _prepare_config(exchange_id, config=None):
 
 def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', redis_port=6379,
                           influx_host='localhost', influx_port=8086, influx_database='crypto',
+                          influx_histo_host=None, influx_histo_port=8086, influx_histo_database='crypto_histo',
                           update_candles=True, candle_timeframes=['1m'], **kwargs):
     """
     Collecte un ticker depuis un exchange et le stocke dans RedisTimeSeries.
@@ -503,6 +504,29 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                         
                         # Écrire dans InfluxDB local (upsert automatique par InfluxDB si même timestamp)
                         influx.write_points([candle_point])
+                        
+                        # Écrire aussi dans InfluxDB historique si configuré
+                        if influx_histo_host:
+                            try:
+                                influx_histo = InfluxDBClient(
+                                    host=influx_histo_host,
+                                    port=influx_histo_port,
+                                    database=influx_histo_database,
+                                    timeout=5
+                                )
+                                # Créer la base si elle n'existe pas
+                                try:
+                                    influx_histo.create_database(influx_histo_database)
+                                except Exception:
+                                    pass  # La base existe déjà
+                                
+                                # Écrire dans l'historique (pas d'upsert, on garde tout)
+                                influx_histo.write_points([candle_point])
+                                influx_histo.close()
+                                logger.debug(f"[collect_ticker_worker] Bougie {timeframe} ecrite dans historique")
+                            except Exception as histo_error:
+                                # Ne pas faire echouer le processus si l'historique echoue
+                                logger.warning(f"[collect_ticker_worker] Erreur ecriture historique: {histo_error}")
                         
                         candles_updated[timeframe] = {
                             'timestamp': candle_timestamp,
@@ -1018,7 +1042,8 @@ def sync_redis_to_influx_worker(exchange_id, symbol, start_time_ms, end_time_ms,
 def _calculate_candles_worker_impl(exchange_id, symbol, timeframe, 
                                    redis_host='localhost', redis_port=6379,
                                    influx_host='localhost', influx_port=8086,
-                                   influx_database='crypto'):
+                                   influx_database='crypto',
+                                   influx_histo_host=None, influx_histo_port=8086, influx_histo_database='crypto_histo'):
     """
     Calcule les bougies OHLCV depuis RedisTimeSeries et les stocke dans InfluxDB local.
     
@@ -1173,6 +1198,28 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
         # Écrire dans InfluxDB local
         influx.write_points([candle_point])
         
+        # Écrire aussi dans InfluxDB historique si configuré
+        if influx_histo_host:
+            try:
+                influx_histo = InfluxDBClient(
+                    host=influx_histo_host,
+                    port=influx_histo_port,
+                    database=influx_histo_database,
+                    timeout=10
+                )
+                # Créer la base si elle n'existe pas
+                try:
+                    influx_histo.create_database(influx_histo_database)
+                except Exception:
+                    pass  # La base existe déjà
+                
+                # Écrire dans l'historique
+                influx_histo.write_points([candle_point])
+                influx_histo.close()
+            except Exception as histo_error:
+                # Ne pas faire echouer le processus si l'historique echoue
+                pass
+        
         return {
             'success': True,
             'exchange_id': exchange_id,
@@ -1198,7 +1245,8 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
 def calculate_candles_worker(exchange_id, symbol, timeframe, 
                              redis_host='localhost', redis_port=6379,
                              influx_host='localhost', influx_port=8086,
-                             influx_database='crypto', 
+                             influx_database='crypto',
+                             influx_histo_host=None, influx_histo_port=8086, influx_histo_database='crypto_histo',
                              historical=False, **kwargs):
     """
     Calcule les bougies OHLCV depuis RedisTimeSeries et les stocke dans InfluxDB local.
@@ -1408,6 +1456,29 @@ def calculate_candles_worker(exchange_id, symbol, timeframe,
                 for i in range(0, len(candle_points), batch_size):
                     batch = candle_points[i:i + batch_size]
                     influx.write_points(batch)
+                    
+                    # Écrire aussi dans InfluxDB historique si configuré
+                    if influx_histo_host:
+                        try:
+                            influx_histo = InfluxDBClient(
+                                host=influx_histo_host,
+                                port=influx_histo_port,
+                                database=influx_histo_database,
+                                timeout=10
+                            )
+                            # Créer la base si elle n'existe pas
+                            try:
+                                influx_histo.create_database(influx_histo_database)
+                            except Exception:
+                                pass  # La base existe déjà
+                            
+                            # Écrire le batch dans l'historique
+                            influx_histo.write_points(batch)
+                            influx_histo.close()
+                            logger.debug(f"[calculate_candles_worker] {len(batch)} bougies ecrites dans historique")
+                        except Exception as histo_error:
+                            # Ne pas faire echouer le processus si l'historique echoue
+                            logger.warning(f"[calculate_candles_worker] Erreur ecriture historique: {histo_error}")
                     
                     # Publier chaque bougie sur Redis Pub/Sub pour les WebSockets
                     try:

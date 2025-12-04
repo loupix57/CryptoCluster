@@ -7,6 +7,10 @@ storage_node: node6.lan
 # Si tu veux mettre InfluxDB sur un autre serveur, décommente et modifie :
 influx_node: node8.lan
 
+# Nœud InfluxDB pour l'historique des chandelles (optionnel, par défaut = storage_node)
+# Utilisé pour stocker l'historique long terme des chandelles
+influx_histo_node: node6.lan
+
 # Nœuds workers pour Dispy (collecte et calculs)
 # Workers de node6.lan à node14.lan
 workers:
