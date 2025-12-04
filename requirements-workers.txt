@@ -14,7 +14,12 @@ redis~=4.6
 influxdb~=5.3
 
 # NumPy et Pandas (OBLIGATOIRE pour calculs et stratégies)
-# Sur RPi, installer via apt si possible pour éviter les builds lents :
+# Sur RPi, installer les dépendances système AVANT pip :
+# sudo apt install -y libopenblas0 libopenblas-dev python3-dev build-essential
+# Puis installer numpy, puis pandas (dans cet ordre) :
+# sudo -H pip install numpy~=1.26
+# sudo -H pip install pandas~=2.1
+# Alternative : installer via apt (versions peuvent être plus anciennes) :
 # sudo apt install python3-numpy python3-pandas
 numpy~=1.26
 pandas~=2.1

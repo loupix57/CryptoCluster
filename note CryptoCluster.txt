@@ -1,0 +1,8 @@
+note CryptoCluster
+
+Faire des boutton alert de prix, d'achat, ia
+Ajouter le composant bid/ask en temps reel ?!
+
+Update backend
+calculer les bougies si nouveau ticker, save influxdb
+                                                                                          

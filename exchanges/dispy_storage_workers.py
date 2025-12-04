@@ -121,13 +121,17 @@ def _prepare_config(exchange_id, config=None):
     return ccxt_config
 
 
-def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', redis_port=6379, **kwargs):
+def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', redis_port=6379,
+                          influx_host='localhost', influx_port=8086, influx_database='crypto',
+                          update_candles=True, candle_timeframes=['1m'], **kwargs):
     """
     Collecte un ticker depuis un exchange et le stocke dans RedisTimeSeries.
+    Optionnellement, calcule et met à jour les chandelles (bougies) dans InfluxDB local.
     
     Cette fonction est exécutée sur un nœud worker du cluster Dispy.
     Elle collecte les données depuis CCXT et les stocke dans RedisTimeSeries
     qui est généralement sur le Pi 1 (orchestrateur).
+    Si update_candles=True, elle calcule aussi les bougies et les écrit dans InfluxDB local.
     
     Args:
         exchange_id: Identifiant de l'exchange (ex: 'binance')
@@ -135,9 +139,14 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
         config: Configuration pour CCXT (dictionnaire)
         redis_host: IP ou hostname du Pi avec RedisTimeSeries (ex: '192.168.1.10')
         redis_port: Port Redis (défaut 6379)
+        influx_host: Host InfluxDB (généralement le storage_node, centralisé)
+        influx_port: Port InfluxDB (défaut 8086)
+        influx_database: Nom de la base de données InfluxDB (défaut 'crypto')
+        update_candles: Si True, calcule et met à jour les bougies après avoir écrit le ticker (défaut True)
+        candle_timeframes: Liste des timeframes à mettre à jour (défaut ['1m'])
     
     Returns:
-        Dictionnaire avec success, exchange_id, symbol, timestamp, data
+        Dictionnaire avec success, exchange_id, symbol, timestamp, data, candles_updated
     """
     # Ajouter le répertoire racine du projet au PYTHONPATH si nécessaire
     # (nécessaire car Dispy transfère seulement le code de la fonction)
@@ -235,18 +244,71 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
         exchange = exchange_class(exchange_config)
         exchange.load_markets()
         
+        # Vérifier que le symbole existe sur l'exchange avant de continuer
+        # Cela évite les erreurs "does not have market symbol"
+        if symbol not in exchange.markets:
+            error_msg = f"{exchange_id} does not have market symbol {symbol}"
+            logger.debug(f"[collect_ticker_worker] {error_msg}")
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'error': error_msg,
+                'error_type': 'invalid_symbol'
+            }
+        
         # Récupérer le ticker
         ticker = exchange.fetch_ticker(symbol)
         timestamp_ms = int(time.time() * 1000)
         
         # Connexion à RedisTimeSeries avec timeouts optimisés
-        r = redis.Redis(
-            host=redis_host, 
-            port=redis_port, 
-            decode_responses=True,
-            socket_connect_timeout=3,  # 3 secondes pour se connecter (plus rapide)
-            socket_timeout=5  # 5 secondes pour les opérations
-        )
+        # Gestion des timeouts avec retry et backoff exponentiel
+        r = None
+        max_redis_retries = 3  # Augmenté à 3 tentatives
+        redis_connected = False
+        for retry in range(max_redis_retries):
+            try:
+                r = redis.Redis(
+                    host=redis_host, 
+                    port=redis_port, 
+                    decode_responses=True,
+                    socket_connect_timeout=5,  # 5 secondes pour se connecter (augmenté)
+                    socket_timeout=8,  # 8 secondes pour les opérations (augmenté)
+                    socket_keepalive=True,  # Activer keepalive pour maintenir la connexion
+                    socket_keepalive_options={}
+                )
+                # Tester la connexion avec un timeout court
+                r.ping()
+                redis_connected = True
+                break
+            except (redis.ConnectionError, redis.TimeoutError, OSError) as redis_err:
+                if retry < max_redis_retries - 1:
+                    # Backoff exponentiel : 0.3s, 0.6s, 1.2s
+                    wait_time = 0.3 * (2 ** retry)
+                    logger.debug(f"[collect_ticker_worker] Tentative connexion Redis {retry+1}/{max_redis_retries}: {redis_err}, attente {wait_time:.1f}s")
+                    time.sleep(wait_time)
+                else:
+                    # Dernière tentative échouée
+                    error_msg = f"Timeout connecting to server ({redis_host}:{redis_port})"
+                    logger.debug(f"[collect_ticker_worker] {error_msg}")
+                    return {
+                        'success': False,
+                        'exchange_id': exchange_id,
+                        'symbol': symbol,
+                        'error': error_msg,
+                        'error_type': 'redis_timeout'
+                    }
+        
+        if not redis_connected or r is None:
+            error_msg = f"Impossible de se connecter à Redis ({redis_host}:{redis_port})"
+            logger.debug(f"[collect_ticker_worker] {error_msg}")
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'error': error_msg,
+                'error_type': 'redis_connection_failed'
+            }
         
         # Créer les séries si elles n'existent pas (TS.CREATE)
         # Optimisation: créer les deux séries en une seule commande si possible
@@ -305,6 +367,8 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
         
         # Stocker dans RedisTimeSeries (TS.MADD pour batch - plus rapide)
         # TS.MADD permet d'ajouter plusieurs points en une seule commande (réduit la latence réseau)
+        # IMPORTANT: On écrit d'abord le ticker, puis on calcule les chandelles après
+        ticker_written = False
         try:
             # Utiliser TS.MADD pour ajouter price et volume en une seule commande
             # Format: TS.MADD key1 timestamp1 value1 key2 timestamp2 value2 ...
@@ -313,8 +377,12 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                 series_price, timestamp_ms, ticker['last'],
                 series_volume, timestamp_ms, ticker.get('baseVolume', 0)
             )
+            # S'assurer que l'écriture est bien commitée (flush)
+            # RedisTimeSeries est synchrone, mais on force quand même un ping pour vérifier
+            r.ping()
+            ticker_written = True
             # Log seulement en debug pour réduire le bruit (collecte continue = beaucoup de logs)
-            logger.debug(f"[collect_ticker_worker] ✓ {exchange_id}/{symbol}: {ticker['last']}")
+            logger.debug(f"[collect_ticker_worker] ✓ Ticker écrit: {exchange_id}/{symbol}: {ticker['last']}")
             
             # Publier sur Redis Pub/Sub pour les WebSockets et autres subscribers
             # Format du channel: ticker:{exchange_id}:{symbol}
@@ -342,10 +410,145 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
             try:
                 r.execute_command('TS.ADD', series_price, timestamp_ms, ticker['last'])
                 r.execute_command('TS.ADD', series_volume, timestamp_ms, ticker.get('baseVolume', 0))
-                logger.debug(f"[collect_ticker_worker] ✓ {exchange_id}/{symbol}: {ticker['last']} (TS.ADD)")
+                # S'assurer que l'écriture est bien commitée
+                r.ping()
+                ticker_written = True
+                logger.debug(f"[collect_ticker_worker] ✓ Ticker écrit (TS.ADD): {exchange_id}/{symbol}: {ticker['last']}")
             except Exception as e:
                 logger.error(f"[collect_ticker_worker] Erreur écriture Redis: {e}")
                 raise
+        
+        # Calculer et mettre à jour les chandelles si demandé
+        # IMPORTANT: On ne calcule les chandelles QUE si le ticker a été écrit avec succès
+        candles_updated = {}
+        if update_candles and ticker_written:
+            try:
+                from influxdb import InfluxDBClient
+                
+                # Connexion InfluxDB (sur le storage_node, centralisé)
+                influx = InfluxDBClient(
+                    host=influx_host,
+                    port=influx_port,
+                    database=influx_database,
+                    timeout=5
+                )
+                
+                # Créer la base si elle n'existe pas
+                try:
+                    influx.create_database(influx_database)
+                except Exception:
+                    pass  # La base existe déjà
+                
+                # Convertir timeframe en secondes
+                timeframe_seconds_map = {
+                    '1s': 1,
+                    '1m': 60,
+                    '5m': 300,
+                    '15m': 900,
+                    '1h': 3600,
+                    '4h': 14400,
+                    '1d': 86400
+                }
+                
+                # Mettre à jour chaque timeframe demandé
+                for timeframe in candle_timeframes:
+                    try:
+                        timeframe_seconds = timeframe_seconds_map.get(timeframe, 60)
+                        
+                        # Fenêtre de temps pour la dernière période
+                        end_time_ms = timestamp_ms
+                        start_time_ms = end_time_ms - (timeframe_seconds * 1000)
+                        
+                        # Récupérer les ticks depuis RedisTimeSeries pour cette période
+                        price_data = r.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
+                        volume_data = r.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
+                        
+                        if not price_data:
+                            # Pas assez de données pour créer une bougie
+                            continue
+                        
+                        # Calculer OHLCV
+                        prices = [float(price) for _, price in price_data]
+                        volumes = [float(vol) for _, vol in volume_data] if volume_data else []
+                        
+                        if not prices:
+                            continue
+                        
+                        open_price = prices[0]
+                        close_price = prices[-1]
+                        high_price = max(prices)
+                        low_price = min(prices)
+                        total_volume = sum(volumes) if volumes else 0.0
+                        
+                        # Arrondir le timestamp au début de la période
+                        candle_timestamp = (start_time_ms // (timeframe_seconds * 1000)) * (timeframe_seconds * 1000)
+                        
+                        # Créer le point InfluxDB
+                        candle_point = {
+                            "measurement": "candles",
+                            "tags": {
+                                "exchange": exchange_id,
+                                "symbol": symbol,
+                                "timeframe": timeframe
+                            },
+                            "fields": {
+                                "open": open_price,
+                                "high": high_price,
+                                "low": low_price,
+                                "close": close_price,
+                                "volume": total_volume
+                            },
+                            "time": candle_timestamp * 1000000  # Nanosecondes
+                        }
+                        
+                        # Écrire dans InfluxDB local (upsert automatique par InfluxDB si même timestamp)
+                        influx.write_points([candle_point])
+                        
+                        candles_updated[timeframe] = {
+                            'timestamp': candle_timestamp,
+                            'open': open_price,
+                            'high': high_price,
+                            'low': low_price,
+                            'close': close_price,
+                            'volume': total_volume
+                        }
+                        
+                        logger.debug(f"[collect_ticker_worker] Bougie {timeframe} mise à jour: {close_price}")
+                        
+                        # Publier sur Redis Pub/Sub pour les WebSockets
+                        try:
+                            import json
+                            channel = f"candle:{exchange_id}:{symbol}:{timeframe}"
+                            candle_ts_ms = candle_point['time'] // 1000000
+                            message = json.dumps({
+                                'type': 'candle',
+                                'exchange': exchange_id,
+                                'symbol': symbol,
+                                'timeframe': timeframe,
+                                'timestamp': candle_ts_ms,
+                                'open': open_price,
+                                'high': high_price,
+                                'low': low_price,
+                                'close': close_price,
+                                'volume': total_volume
+                            })
+                            r.publish(channel, message)
+                        except Exception as pub_error:
+                            logger.debug(f"[collect_ticker_worker] Erreur publication Pub/Sub: {pub_error}")
+                    
+                    except Exception as candle_error:
+                        # Ne pas faire échouer la collecte si le calcul de bougie échoue
+                        logger.warning(f"[collect_ticker_worker] Erreur calcul bougie {timeframe} pour {exchange_id}/{symbol}: {candle_error}")
+                
+                # Fermer la connexion InfluxDB
+                try:
+                    influx.close()
+                except Exception:
+                    pass
+                    
+            except Exception as candles_error:
+                # Ne pas faire échouer la collecte si l'update des bougies échoue
+                logger.warning(f"[collect_ticker_worker] Erreur update bougies pour {exchange_id}/{symbol}: {candles_error}")
         
         return {
             'success': True,
@@ -357,16 +560,53 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                 'volume': ticker.get('baseVolume', 0),
                 'bid': ticker.get('bid'),
                 'ask': ticker.get('ask')
-            }
+            },
+            'candles_updated': candles_updated
         }
         
+    except ccxt.BadSymbol as e:
+        # Symbole invalide ou inexistant sur l'exchange
+        error_msg = str(e)
+        logger.debug(f"[collect_ticker_worker] Symbole invalide {exchange_id}/{symbol}: {error_msg}")
+        return {
+            'success': False,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'error': error_msg,
+            'error_type': 'invalid_symbol'
+        }
+    except (redis.ConnectionError, redis.TimeoutError, OSError) as e:
+        # Erreur de connexion Redis
+        error_msg = f"Timeout connecting to server ({redis_host}:{redis_port})"
+        logger.debug(f"[collect_ticker_worker] Erreur Redis {exchange_id}/{symbol}: {e}")
+        return {
+            'success': False,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'error': error_msg,
+            'error_type': 'redis_timeout'
+        }
+    except ccxt.NetworkError as e:
+        # Erreur réseau (timeout, connexion, etc.)
+        error_msg = f"Network error: {str(e)}"
+        logger.debug(f"[collect_ticker_worker] Erreur réseau {exchange_id}/{symbol}: {e}")
+        return {
+            'success': False,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'error': error_msg,
+            'error_type': 'network_error'
+        }
     except Exception as e:
+        # Autre erreur
+        error_msg = str(e)
         logger.error(f"[collect_ticker_worker] ERREUR {exchange_id}/{symbol}: {e}", exc_info=True)
         return {
             'success': False,
             'exchange_id': exchange_id,
             'symbol': symbol,
-            'error': str(e)
+            'error': error_msg,
+            'error_type': 'unknown_error'
         }
     finally:
         # Fermer les connexions proprement pour libérer les ressources

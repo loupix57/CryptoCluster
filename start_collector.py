@@ -15,15 +15,193 @@ Usage:
 import sys
 import logging
 import argparse
+import subprocess
 from exchanges.orchestration.distributed_collector import DistributedCollector
+from inventory.nodes import get_workers
+from config.storage_config import REDIS_HOST, REDIS_PORT, INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE
 
-# Configuration du logging
+# Configuration du logging (sera mis à jour après parsing des args)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 
 logger = logging.getLogger(__name__)
+
+
+def restart_dispy_workers(no_logs=False):
+    """
+    Redémarre les services dispy_worker sur tous les nœuds workers.
+    
+    Utilise SSH pour exécuter 'sudo systemctl restart dispy_worker' sur chaque nœud.
+    
+    Args:
+        no_logs (bool): Si True, affiche une barre de progression sur stdout au lieu des logs
+    """
+    import sys
+    
+    workers = get_workers()
+    if not workers:
+        if not no_logs:
+            logger.warning("Aucun worker trouvé dans la configuration")
+        return False
+    
+    total_workers = len(workers)
+    success_count = 0
+    fail_count = 0
+    
+    if no_logs:
+        # Afficher une barre de progression sur stdout
+        sys.stdout.write(f"\n🔄 Redémarrage de {total_workers} workers...\n")
+        sys.stdout.flush()
+    else:
+        logger.info("Redémarrage des services dispy_worker...")
+    
+    for index, node in enumerate(workers, 1):
+        try:
+            if not no_logs:
+                logger.info(f"  → Redémarrage sur {node}...")
+            
+            # Exécuter la commande SSH pour redémarrer le service
+            cmd = ['ssh', f'pi@{node}', 'sudo systemctl restart dispy_worker']
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+            
+            if result.returncode == 0:
+                success_count += 1
+                if not no_logs:
+                    logger.info(f"  ✓ {node} redémarré")
+                else:
+                    # Barre de progression
+                    bar_length = 40
+                    filled = int(bar_length * index / total_workers)
+                    bar = '█' * filled + '░' * (bar_length - filled)
+                    percent = (index / total_workers) * 100
+                    sys.stdout.write(f"\r  [{bar}] {index}/{total_workers} ({percent:.0f}%) - ✓ {node}")
+                    sys.stdout.flush()
+            else:
+                fail_count += 1
+                if not no_logs:
+                    logger.warning(f"  ✗ {node} : {result.stderr.strip()}")
+                else:
+                    bar_length = 40
+                    filled = int(bar_length * index / total_workers)
+                    bar = '█' * filled + '░' * (bar_length - filled)
+                    percent = (index / total_workers) * 100
+                    sys.stdout.write(f"\r  [{bar}] {index}/{total_workers} ({percent:.0f}%) - ✗ {node}")
+                    sys.stdout.flush()
+        except subprocess.TimeoutExpired:
+            fail_count += 1
+            if not no_logs:
+                logger.warning(f"  ✗ {node} : timeout")
+            else:
+                bar_length = 40
+                filled = int(bar_length * index / total_workers)
+                bar = '█' * filled + '░' * (bar_length - filled)
+                percent = (index / total_workers) * 100
+                sys.stdout.write(f"\r  [{bar}] {index}/{total_workers} ({percent:.0f}%) - ✗ {node} (timeout)")
+                sys.stdout.flush()
+        except Exception as e:
+            fail_count += 1
+            if not no_logs:
+                logger.warning(f"  ✗ {node} : {e}")
+            else:
+                bar_length = 40
+                filled = int(bar_length * index / total_workers)
+                bar = '█' * filled + '░' * (bar_length - filled)
+                percent = (index / total_workers) * 100
+                sys.stdout.write(f"\r  [{bar}] {index}/{total_workers} ({percent:.0f}%) - ✗ {node} (erreur)")
+                sys.stdout.flush()
+    
+    # Afficher le résultat final
+    if no_logs:
+        # Effacer la ligne de progression et afficher le résultat
+        sys.stdout.write("\r" + " " * 100 + "\r")
+        sys.stdout.flush()
+        if success_count == total_workers:
+            sys.stdout.write(f"✅ {success_count}/{total_workers} workers redémarrés avec succès\n")
+        else:
+            sys.stdout.write(f"⚠️  {success_count}/{total_workers} workers redémarrés, {fail_count} erreurs\n")
+        sys.stdout.flush()
+    else:
+        logger.info(f"Redémarrage terminé : {success_count} succès, {fail_count} échecs")
+    
+    return fail_count == 0
+
+
+def clear_databases():
+    """
+    Vide les bases de données RedisTimeSeries et InfluxDB via SSH.
+    
+    ATTENTION : Cette opération est irréversible !
+    
+    Utilise SSH pour exécuter les commandes directement sur le serveur.
+    """
+    logger.warning("=" * 60)
+    logger.warning("VIDAGE DES BASES DE DONNÉES")
+    logger.warning("=" * 60)
+    logger.warning("Cette opération va supprimer TOUTES les données !")
+    logger.warning("  - RedisTimeSeries : toutes les séries")
+    logger.warning("  - InfluxDB : toutes les measurements")
+    logger.warning("=" * 60)
+    
+    # Vider RedisTimeSeries via SSH
+    redis_cleared = False
+    try:
+        logger.info(f"Vidage RedisTimeSeries via SSH ({REDIS_HOST})...")
+        # Utiliser redis-cli via SSH pour supprimer toutes les séries
+        cmd = f'ssh pi@{REDIS_HOST} "redis-cli --scan --pattern \\"tick:*\\" | xargs -r redis-cli DEL && redis-cli --scan --pattern \\"trade:*\\" | xargs -r redis-cli DEL && redis-cli --scan --pattern \\"candle:*\\" | xargs -r redis-cli DEL"'
+        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
+        if result.returncode == 0:
+            logger.info("✓ RedisTimeSeries vidé")
+            redis_cleared = True
+        else:
+            # Vérifier si c'est juste qu'il n'y a pas de clés (code de retour peut être non-zéro si xargs n'a rien)
+            if "xargs" in result.stderr.lower() or len(result.stderr.strip()) == 0:
+                logger.info("✓ RedisTimeSeries déjà vide")
+                redis_cleared = True
+            else:
+                logger.warning(f"✗ Erreur vidage RedisTimeSeries: {result.stderr}")
+    except subprocess.TimeoutExpired:
+        logger.error("✗ Timeout lors du vidage RedisTimeSeries")
+    except Exception as ssh_error:
+        logger.error(f"✗ Erreur SSH pour RedisTimeSeries: {ssh_error}")
+    
+    # Vider InfluxDB via SSH
+    influx_cleared = False
+    try:
+        logger.info(f"Vidage InfluxDB via SSH ({INFLUX_HOST})...")
+        # Utiliser influx via SSH pour supprimer et recréer la base
+        cmd = f'ssh pi@{INFLUX_HOST} "influx -execute \\"DROP DATABASE {INFLUX_DATABASE}\\" && influx -execute \\"CREATE DATABASE {INFLUX_DATABASE}\\""'
+        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
+        if result.returncode == 0:
+            logger.info("✓ InfluxDB vidé (base supprimée et recréée)")
+            influx_cleared = True
+        else:
+            # Vérifier si la base n'existe pas (erreur normale si on essaie de supprimer une base inexistante)
+            if "database not found" in result.stderr.lower() or "does not exist" in result.stderr.lower():
+                # Créer la base si elle n'existe pas
+                create_cmd = f'ssh pi@{INFLUX_HOST} "influx -execute \\"CREATE DATABASE {INFLUX_DATABASE}\\""'
+                create_result = subprocess.run(create_cmd, shell=True, capture_output=True, text=True, timeout=10)
+                if create_result.returncode == 0:
+                    logger.info("✓ InfluxDB créé (base n'existait pas)")
+                    influx_cleared = True
+                else:
+                    logger.warning(f"✗ Erreur création InfluxDB: {create_result.stderr}")
+            else:
+                logger.warning(f"✗ Erreur vidage InfluxDB: {result.stderr}")
+    except subprocess.TimeoutExpired:
+        logger.error("✗ Timeout lors du vidage InfluxDB")
+    except Exception as ssh_error:
+        logger.error(f"✗ Erreur SSH pour InfluxDB: {ssh_error}")
+    
+    logger.info("=" * 60)
+    if redis_cleared and influx_cleared:
+        logger.info("✓ Vidage terminé avec succès")
+    elif redis_cleared or influx_cleared:
+        logger.warning("⚠ Vidage partiel (certaines bases n'ont pas pu être vidées)")
+    else:
+        logger.error("✗ Échec du vidage (vérifie les connexions SSH)")
+    logger.info("=" * 60)
 
 
 def main():
@@ -71,8 +249,35 @@ Exemples:
                        help='Intervalle de collecte en secondes (défaut: 1)')
     parser.add_argument('--sync-interval', type=int, default=60,
                        help='Intervalle de synchronisation en secondes (défaut: 60)')
+    parser.add_argument('--restart-workers', action='store_true',
+                       help='Redémarrer les services dispy_worker avant de démarrer le collector')
+    parser.add_argument('--clear-db', action='store_true',
+                       help='Vider les bases de données (RedisTimeSeries et InfluxDB) avant de démarrer')
+    parser.add_argument('--no-logs', action='store_true',
+                       help='Ne pas afficher les logs individuels à l\'écran (les logs restent dans les fichiers)')
+    parser.add_argument('--log-level', type=str, default='INFO',
+                       choices=['DEBUG', 'INFO', 'WARNING', 'ERROR', 'CRITICAL'],
+                       help='Niveau de log (défaut: INFO)')
     
     args = parser.parse_args()
+    
+    # Configurer le niveau de log
+    log_level = getattr(logging, args.log_level.upper(), logging.INFO)
+    logging.getLogger().setLevel(log_level)
+    # Mettre à jour tous les loggers existants
+    for logger_name in logging.Logger.manager.loggerDict:
+        logging.getLogger(logger_name).setLevel(log_level)
+    logger.info(f"Niveau de log configuré: {args.log_level}")
+    
+    # Vider les bases de données si demandé
+    if args.clear_db:
+        logger.warning("⚠️  ATTENTION : Vidage des bases de données demandé")
+        response = input("Êtes-vous sûr de vouloir supprimer TOUTES les données ? (oui/non): ")
+        if response.lower() in ['oui', 'o', 'yes', 'y']:
+            clear_databases()
+        else:
+            logger.info("Vidage annulé")
+            return
     
     # Déterminer quelles étapes activer
     if args.only_candles_multi:
@@ -120,12 +325,14 @@ Exemples:
     print(f"  - Sync: {'✓' if enable_sync else '✗'}")
     print(f"  - Bougies: {'✓' if enable_candles else '✗'}")
     print(f"  - Stratégies: {'✓' if enable_strategies else '✗'}")
+    print(f"  - Logs individuels: {'✗' if args.no_logs else '✓'}")
+    print(f"  - Niveau de log: {args.log_level}")
     print(f"\nIntervalle de synchronisation: {args.sync_interval}s")
     print("\nAppuyez sur Ctrl+C pour arrêter\n")
     print("=" * 60)
     
     # Créer le collector avec le mode approprié
-    collector = DistributedCollector(mode=mode)
+    collector = DistributedCollector(mode=mode, no_logs=args.no_logs)
     
     import signal
     import threading
@@ -154,6 +361,24 @@ Exemples:
         signal.signal(signal.SIGINT, signal_handler)
     
     try:
+        # Redémarrer les workers si demandé
+        if args.restart_workers:
+            if restart_dispy_workers(no_logs=args.no_logs):
+                if not args.no_logs:
+                    logger.info("✓ Tous les workers redémarrés avec succès")
+                # Attendre un peu pour que les services se stabilisent
+                import time
+                if not args.no_logs:
+                    logger.info("Attente de 5 secondes pour la stabilisation des services...")
+                time.sleep(5)
+            else:
+                if not args.no_logs:
+                    logger.warning("⚠️  Certains workers n'ont pas pu être redémarrés")
+                else:
+                    # En mode no-logs, on continue quand même
+                    import time
+                    time.sleep(5)
+        
         # Démarrer le client Dispy et détecter les paires disponibles
         logger.info("Démarrage du collector...")
         # Si on fait seulement les bougies, tickers ou stratégies, on peut éviter la recherche d'arbitrage

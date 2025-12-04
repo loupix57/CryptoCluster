@@ -20,7 +20,8 @@ from exchanges.dispy_strategy_workers import (
 )
 from config.exchanges_config import get_exchange_config, PRIORITY_SYMBOLS
 from config.storage_config import (
-    REDIS_HOST, REDIS_PORT, INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE
+    REDIS_HOST, REDIS_PORT, INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE,
+    get_candle_timeframes
 )
 # Import conditionnel pour éviter de charger ccxt si on n'en a pas besoin
 # (utile pour --only-candles où on peut utiliser directement PRIORITY_SYMBOLS)
@@ -38,7 +39,8 @@ class DistributedCollector:
     
     def __init__(self, cluster_nodes=None, redis_host=None, redis_port=None,
                  influx_host=None, influx_port=None, influx_database=None,
-                 job_timeout_seconds=180, wait_timeout_seconds=200, mode='full_pipeline'):
+                 job_timeout_seconds=180, wait_timeout_seconds=200, mode='full_pipeline',
+                 no_logs=False):
         """
         Initialise l'orchestrateur.
         
@@ -67,6 +69,7 @@ class DistributedCollector:
         self.job_timeout_seconds = job_timeout_seconds
         self.wait_timeout_seconds = wait_timeout_seconds
         self.mode = mode
+        self.no_logs = no_logs  # Si True, ne pas afficher les logs individuels à l'écran
         
         # Client Dispy avec les workers de stockage
         # IMPORTANT: Dispy ne peut pas appeler directement les fonctions dans depends
@@ -532,7 +535,10 @@ class DistributedCollector:
                         break
                     config = get_exchange_config(exchange_id)
                     
-                    # Soumettre le job au cluster avec timeout configurable
+                    # Soumettre le job au cluster avec timeout configurable et mise à jour automatique des bougies
+                    # InfluxDB est sur le storage_node (centralisé), pas local sur le worker
+                    # Récupérer les timeframes depuis la config
+                    candle_timeframes = get_candle_timeframes()
                     job = self.client._submit_job(
                         collect_ticker_worker,
                         exchange_id,
@@ -540,6 +546,11 @@ class DistributedCollector:
                         config,
                         self.redis_host,
                         self.redis_port,
+                        self.influx_host,  # InfluxDB sur storage_node (centralisé)
+                        self.influx_port,
+                        self.influx_database,
+                        True,  # update_candles=True : mettre à jour les bougies automatiquement
+                        candle_timeframes,  # candle_timeframes : depuis la config
                         timeout=self.job_timeout_seconds
                     )
                     jobs.append((job, exchange_id, symbol, node_ip))
@@ -551,15 +562,55 @@ class DistributedCollector:
         
         # Attendre les résultats avec threading pour éviter les blocages
         results = []
-        logger.info(f"En attente de {len(jobs)} jobs...")
+        logger.info(f"📊 Collecte de {len(jobs)} jobs en cours...")
         import threading
+        import sys
+        # Importer time localement pour éviter les problèmes de scope dans les closures
+        import time as time_module
         
-        # Utiliser threading pour éviter les blocages
+        # Compteur global pour la progression (défini avant show_progress)
+        completed_count = {'value': 0}
+        completed_lock = threading.Lock()
+        progress_stop = threading.Event()
+        
+        # Thread pour afficher la barre de progression (sur stdout, pas dans les logs)
+        def show_progress():
+            """Affiche une barre de progression sur une seule ligne avec \r"""
+            bar_length = 50  # Longueur de la barre
+            
+            while not progress_stop.is_set():
+                time_module.sleep(0.5)  # Mise à jour toutes les 0.5 secondes
+                
+                with completed_lock:
+                    completed = completed_count['value']
+                
+                if completed >= len(jobs):
+                    break
+                
+                # Calculer le pourcentage
+                percent = (completed / len(jobs)) * 100
+                filled = int(bar_length * completed / len(jobs))
+                
+                # Créer la barre de progression
+                bar = '█' * filled + '░' * (bar_length - filled)
+                
+                # Afficher sur stdout avec \r pour réécrire la même ligne
+                progress_line = f"\r⏳ [{bar}] {completed}/{len(jobs)} ({percent:.1f}%)"
+                sys.stdout.write(progress_line)
+                sys.stdout.flush()
+            
+            # Afficher la ligne finale et passer à la ligne suivante
+            sys.stdout.write("\r" + " " * (len(progress_line) + 10) + "\r")  # Effacer la ligne
+            sys.stdout.flush()
+        
+        progress_thread = threading.Thread(target=show_progress, daemon=True)
+        progress_thread.start()
+        
         def wait_job(job, exchange_id, symbol, node_ip, result_list, index):
             """Attendre un job dans un thread séparé"""
             try:
-                logger.info(f"[COLLECT] Début {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip}")
-                start_time = time.time()
+                # Ne plus logger chaque début individuellement (trop verbeux)
+                start_time = time_module.time()
                 
                 # Vérifier le statut du job avant d'attendre
                 if hasattr(job, 'status'):
@@ -577,7 +628,7 @@ class DistributedCollector:
                     logger.error(f"[COLLECT] Exception lors de l'appel job(): {job_error}", exc_info=True)
                     result = None
                 
-                elapsed = time.time() - start_time
+                elapsed = time_module.time() - start_time
                 
                 # Vérifier le statut du job après l'appel
                 if hasattr(job, 'status'):
@@ -615,15 +666,19 @@ class DistributedCollector:
                     logger.warning(error_msg)
                     result_list[index] = {'success': False, 'error': 'Job returned None'}
                 else:
-                    logger.info(f"[COLLECT] Terminé {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} en {elapsed:.2f}s - success={result.get('success', False)}")
+                    # Ne plus logger chaque fin individuellement (trop verbeux)
                     result_list[index] = result
+                
+                # Incrémenter le compteur de progression
+                with completed_lock:
+                    completed_count['value'] += 1
             except KeyboardInterrupt:
                 # Ne pas propager KeyboardInterrupt dans les threads
-                elapsed = time.time() - start_time if 'start_time' in locals() else 0
+                elapsed = time_module.time() - start_time if 'start_time' in locals() else 0
                 logger.warning(f"[COLLECT] Interrompu {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} après {elapsed:.2f}s")
                 result_list[index] = {'success': False, 'error': 'Interrupted'}
             except Exception as e:
-                elapsed = time.time() - start_time if 'start_time' in locals() else 0
+                elapsed = time_module.time() - start_time if 'start_time' in locals() else 0
                 logger.error(f"[COLLECT] ERREUR {index+1}/{len(jobs)}: {exchange_id}/{symbol} sur {node_ip} après {elapsed:.2f}s: {e}", exc_info=True)
                 result_list[index] = {'success': False, 'error': str(e)}
         
@@ -678,8 +733,38 @@ class DistributedCollector:
             else:
                 results.append({'success': False, 'error': 'Timeout'})
         
+        # Arrêter la barre de progression
+        progress_stop.set()
+        progress_thread.join(timeout=1)
+        
         success_count = len([r for r in results if r and r.get('success')])
-        logger.info(f"Collecte terminée: {success_count}/{len(results)} succès")
+        error_count = len(results) - success_count
+        success_rate = (success_count / max(len(results), 1)) * 100
+        
+        # Afficher les stats finales dans un tableau (en dehors des logs)
+        import sys
+        import time
+        
+        # Effacer la barre de progression
+        sys.stdout.write("\r" + " " * 150 + "\r")
+        sys.stdout.flush()
+        
+        # Tableau final
+        table_lines = []
+        table_lines.append("=" * 80)
+        table_lines.append(f"✅ COLLECTE TERMINÉE - {time.strftime('%H:%M:%S')}")
+        table_lines.append("=" * 80)
+        table_lines.append(f"Total:        {len(results)} jobs")
+        table_lines.append(f"Résultats:    ✓ {success_count:>4} succès  |  ✗ {error_count:>4} erreurs  |  Taux: {success_rate:>5.1f}%")
+        table_lines.append("=" * 80)
+        
+        # Afficher le tableau
+        for line in table_lines:
+            sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+        
+        # Aussi dans les logs pour l'historique
+        logger.info(f"✅ Collecte terminée: {len(results)} jobs | ✓{success_count} ✗{error_count} ({success_rate:.1f}% succès)")
     
     def collect_tickers_continuous(self, interval_seconds=1):
         """
@@ -718,9 +803,22 @@ class DistributedCollector:
             'submitted': 0,
             'completed': 0,
             'success': 0,
-            'errors': 0
+            'errors': 0,
+            'error_types': {
+                'invalid_symbol': 0,
+                'redis_timeout': 0,
+                'network_error': 0,
+                'unknown_error': 0
+            },
+            'error_samples': {
+                'invalid_symbol': [],
+                'redis_timeout': [],
+                'network_error': [],
+                'unknown_error': []
+            }
         }
         stats_lock = threading.Lock()
+        last_table_display = time.time()
         
         def process_results():
             """
@@ -758,7 +856,11 @@ class DistributedCollector:
                             error_msg = f"✗ {exchange_id}/{symbol}: job retourné None (timeout ou erreur sur {node_ip})"
                             if error_details:
                                 error_msg += f" - {'; '.join(error_details)}"
-                            logger.warning(f"[COLLECT] {error_msg}")
+                            # Logger seulement si no_logs est False
+                            if not self.no_logs:
+                                logger.warning(f"[COLLECT] {error_msg}")
+                            else:
+                                logger.debug(f"[COLLECT] {error_msg}")  # Toujours logger en debug pour les fichiers
                             
                             with stats_lock:
                                 stats['errors'] += 1
@@ -770,10 +872,38 @@ class DistributedCollector:
                                 stats['success'] += 1
                         else:
                             error = result.get('error', 'Unknown error')
-                            logger.warning(f"[COLLECT] ✗ {exchange_id}/{symbol}: {error}")
+                            error_type = result.get('error_type', 'unknown')
+                            
+                            # Logger les erreurs selon no_logs
+                            # Les logs sont toujours écrits dans les fichiers (debug), mais l'affichage dépend de no_logs
+                            if error_type == 'invalid_symbol':
+                                if not self.no_logs:
+                                    logger.debug(f"[COLLECT] Symbole invalide {exchange_id}/{symbol}: {error}")
+                                else:
+                                    logger.debug(f"[COLLECT] Symbole invalide {exchange_id}/{symbol}: {error}")  # Toujours en debug pour fichiers
+                            elif error_type == 'redis_timeout':
+                                if not self.no_logs:
+                                    logger.warning(f"[COLLECT] Timeout Redis {exchange_id}/{symbol}: {error}")
+                                else:
+                                    logger.debug(f"[COLLECT] Timeout Redis {exchange_id}/{symbol}: {error}")  # En debug si no_logs
+                            else:
+                                if not self.no_logs:
+                                    logger.warning(f"[COLLECT] ✗ {exchange_id}/{symbol}: {error}")
+                                else:
+                                    logger.debug(f"[COLLECT] ✗ {exchange_id}/{symbol}: {error}")  # En debug si no_logs
                             
                             with stats_lock:
                                 stats['errors'] += 1
+                                # Compter les types d'erreurs pour les stats
+                                if error_type in stats['error_types']:
+                                    stats['error_types'][error_type] += 1
+                                    # Garder quelques exemples d'erreurs (max 3 par type)
+                                    if len(stats['error_samples'][error_type]) < 3:
+                                        stats['error_samples'][error_type].append(f"{exchange_id}/{symbol}")
+                                else:
+                                    stats['error_types']['unknown_error'] += 1
+                                    if len(stats['error_samples']['unknown_error']) < 3:
+                                        stats['error_samples']['unknown_error'].append(f"{exchange_id}/{symbol}")
                     except Exception as e:
                         logger.error(f"[COLLECT] Erreur job {exchange_id}/{symbol} sur {node_ip}: {e}", exc_info=True)
                         with stats_lock:
@@ -829,7 +959,10 @@ class DistributedCollector:
                         try:
                             config = get_exchange_config(exchange_id)
                             
-                            # Soumettre le job au cluster
+                            # Soumettre le job au cluster avec mise à jour automatique des bougies
+                            # InfluxDB est sur le storage_node (centralisé), pas local sur le worker
+                            # Récupérer les timeframes depuis la config
+                            candle_timeframes = get_candle_timeframes()
                             job = self.client._submit_job(
                                 collect_ticker_worker,
                                 exchange_id,
@@ -837,6 +970,11 @@ class DistributedCollector:
                                 config,
                                 self.redis_host,
                                 self.redis_port,
+                                self.influx_host,  # InfluxDB sur storage_node (centralisé)
+                                self.influx_port,
+                                self.influx_database,
+                                True,  # update_candles=True : mettre à jour les bougies automatiquement
+                                candle_timeframes,  # candle_timeframes : depuis la config
                                 timeout=self.job_timeout_seconds
                             )
                             
@@ -852,14 +990,67 @@ class DistributedCollector:
             
             cycle_time = time.time() - cycle_start
             
-            # Logger les stats périodiquement (toutes les 10 secondes)
-            if time.time() - last_stats_log >= 10:
+            # Afficher un tableau de stats toutes les 5 secondes sur stdout (en dehors des logs)
+            if time.time() - last_stats_log >= 5:
                 with stats_lock:
                     pending_count = pending_jobs.qsize()
-                    logger.info(f"[COLLECT] Stats: {stats['submitted']} soumis, {stats['completed']} terminés, "
-                              f"{stats['success']} succès, {stats['errors']} erreurs, "
-                              f"{pending_count} en attente")
+                    success_rate = (stats['success'] / max(stats['completed'], 1)) * 100 if stats['completed'] > 0 else 0
+                    
+                    # Barre de progression pour les jobs terminés
+                    bar_length = 30
+                    completed = stats['completed']
+                    total = stats['submitted']
+                    filled = int(bar_length * completed / max(total, 1))
+                    bar = '█' * filled + '░' * (bar_length - filled)
+                    percent = (completed / max(total, 1)) * 100
+                    
+                    # Afficher le tableau sur stdout (en dehors des logs)
+                    import sys
+                    import os
+                    
+                    # Effacer l'écran précédent (remonter de quelques lignes)
+                    # On va afficher un tableau qui prend environ 12 lignes
+                    lines_to_clear = 12
+                    sys.stdout.write("\033[F" * lines_to_clear)  # Remonter de N lignes
+                    sys.stdout.write("\033[K" * lines_to_clear)  # Effacer ces lignes
+                    
+                    # Tableau de stats
+                    table_lines = []
+                    table_lines.append("=" * 80)
+                    table_lines.append(f"📊 STATS COLLECTE - {time.strftime('%H:%M:%S')}")
+                    table_lines.append("=" * 80)
+                    table_lines.append(f"Progression: [{bar}] {completed}/{total} ({percent:.1f}%)")
+                    table_lines.append(f"Résultats:   ✓ {stats['success']:>4} succès  |  ✗ {stats['errors']:>4} erreurs  |  Taux: {success_rate:>5.1f}%")
+                    table_lines.append(f"En attente:  ⏳ {pending_count:>4} jobs")
+                    table_lines.append("-" * 80)
+                    
+                    # Détails des erreurs par type
+                    if stats['errors'] > 0:
+                        table_lines.append("Erreurs par type:")
+                        for error_type, count in stats['error_types'].items():
+                            if count > 0:
+                                error_name = {
+                                    'invalid_symbol': 'Symboles invalides',
+                                    'redis_timeout': 'Timeouts Redis',
+                                    'network_error': 'Erreurs réseau',
+                                    'unknown_error': 'Autres erreurs'
+                                }.get(error_type, error_type)
+                                
+                                samples = stats['error_samples'].get(error_type, [])
+                                samples_str = ', '.join(samples) if samples else '...'
+                                table_lines.append(f"  • {error_name:20s}: {count:>3}  ({samples_str})")
+                    else:
+                        table_lines.append("Aucune erreur ✓")
+                    
+                    table_lines.append("=" * 80)
+                    
+                    # Afficher le tableau
+                    for line in table_lines:
+                        sys.stdout.write(line + "\n")
+                    sys.stdout.flush()
+                    
                 last_stats_log = time.time()
+                last_table_display = time.time()
             
             # Attendre avant le prochain cycle
             # On attend l'intervalle moins le temps de soumission (minimum 0.1s)
@@ -875,10 +1066,54 @@ class DistributedCollector:
         except Exception as e:
             logger.error(f"Erreur lors de l'attente des jobs: {e}")
         
-        # Afficher les stats finales
+        # Afficher les stats finales dans un tableau
+        import sys
+        import os
+        
+        # Effacer le tableau précédent
+        lines_to_clear = 12
+        sys.stdout.write("\033[F" * lines_to_clear)
+        sys.stdout.write("\033[K" * lines_to_clear)
+        
         with stats_lock:
-            logger.info(f"[COLLECT] Stats finales: {stats['submitted']} soumis, {stats['completed']} terminés, "
-                      f"{stats['success']} succès, {stats['errors']} erreurs")
+            success_rate = (stats['success'] / max(stats['completed'], 1)) * 100 if stats['completed'] > 0 else 0
+            
+            # Tableau final
+            table_lines = []
+            table_lines.append("=" * 80)
+            table_lines.append(f"✅ COLLECTE TERMINÉE - {time.strftime('%H:%M:%S')}")
+            table_lines.append("=" * 80)
+            table_lines.append(f"Total:        {stats['completed']}/{stats['submitted']} jobs terminés")
+            table_lines.append(f"Résultats:    ✓ {stats['success']:>4} succès  |  ✗ {stats['errors']:>4} erreurs  |  Taux: {success_rate:>5.1f}%")
+            table_lines.append("-" * 80)
+            
+            # Détails des erreurs si > 0
+            if stats['errors'] > 0:
+                table_lines.append("Détails des erreurs:")
+                for error_type, count in stats['error_types'].items():
+                    if count > 0:
+                        error_name = {
+                            'invalid_symbol': 'Symboles invalides',
+                            'redis_timeout': 'Timeouts Redis',
+                            'network_error': 'Erreurs réseau',
+                            'unknown_error': 'Autres erreurs'
+                        }.get(error_type, error_type)
+                        
+                        samples = stats['error_samples'].get(error_type, [])
+                        samples_str = ', '.join(samples) if samples else '...'
+                        table_lines.append(f"  • {error_name:20s}: {count:>3}  ({samples_str})")
+            else:
+                table_lines.append("Aucune erreur ✓")
+            
+            table_lines.append("=" * 80)
+            
+            # Afficher le tableau final
+            for line in table_lines:
+                sys.stdout.write(line + "\n")
+            sys.stdout.flush()
+            
+            # Aussi dans les logs pour l'historique
+            logger.info(f"✅ Collecte terminée: {stats['completed']}/{stats['submitted']} | ✓{stats['success']} ✗{stats['errors']} ({success_rate:.1f}% succès)")
     
     def sync_to_influxdb(self, lookback_minutes=5):
         """

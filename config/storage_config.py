@@ -5,10 +5,13 @@ Charge la configuration depuis nodes.yaml pour utiliser le storage_node.
 """
 
 import os
-from inventory.nodes import get_storage_node
+from inventory.nodes import get_storage_node, get_influx_node
 
 # Récupérer le nœud de stockage depuis nodes.yaml
 STORAGE_NODE = get_storage_node()
+
+# Récupérer le nœud InfluxDB depuis nodes.yaml (ou storage_node par défaut)
+INFLUX_NODE = get_influx_node()
 
 # Configuration RedisTimeSeries
 # Sur quel nœud est RedisTimeSeries (depuis nodes.yaml)
@@ -17,8 +20,9 @@ REDIS_PORT = int(os.getenv('REDIS_PORT', 6379))
 REDIS_DB = int(os.getenv('REDIS_DB', 0))
 
 # Configuration InfluxDB
-# Nœud de stockage avec InfluxDB (depuis nodes.yaml)
-INFLUX_HOST = os.getenv('INFLUX_HOST', STORAGE_NODE)
+# Nœud InfluxDB (depuis nodes.yaml, ou storage_node par défaut)
+# Peut être surchargé via variable d'environnement INFLUX_HOST
+INFLUX_HOST = os.getenv('INFLUX_HOST', INFLUX_NODE)
 INFLUX_PORT = int(os.getenv('INFLUX_PORT', 8086))
 INFLUX_DATABASE = os.getenv('INFLUX_DATABASE', 'crypto')
 INFLUX_USER = os.getenv('INFLUX_USER', '')
@@ -30,6 +34,17 @@ RETENTION_POLICIES = {
     'candles': '90d',   # 90 jours pour les bougies
     'redis': 3 * 24 * 60 * 60 * 1000  # 3 jours en millisecondes pour RedisTimeSeries
 }
+
+# Configuration des timeframes pour les bougies
+# Timeframes calculés automatiquement lors de la collecte de tickers
+# Peut être surchargé via variable d'environnement CANDLE_TIMEFRAMES (format: "1m,5m,15m")
+CANDLE_TIMEFRAMES_ENV = os.getenv('CANDLE_TIMEFRAMES', '')
+if CANDLE_TIMEFRAMES_ENV:
+    # Parser depuis la variable d'environnement (format: "1m,5m,15m" ou "1m 5m 15m")
+    CANDLE_TIMEFRAMES = [tf.strip() for tf in CANDLE_TIMEFRAMES_ENV.replace(',', ' ').split()]
+else:
+    # Valeur par défaut
+    CANDLE_TIMEFRAMES = ['1m']
 
 # Configuration InfluxDB complète
 INFLUX_CONFIG = {
@@ -66,3 +81,11 @@ def get_influx_config():
     """
     return INFLUX_CONFIG.copy()
 
+def get_candle_timeframes():
+    """
+    Retourne la liste des timeframes à calculer automatiquement.
+    
+    Returns:
+        list: Liste des timeframes (ex: ['1m', '5m', '15m'])
+    """
+    return CANDLE_TIMEFRAMES.copy()

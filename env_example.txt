@@ -135,3 +135,12 @@ INFLUX_USER=
 # Mot de passe InfluxDB (optionnel, vide par défaut)
 INFLUX_PASSWORD=
 
+# ============================================================================
+# Configuration des bougies (chandelles)
+# ============================================================================
+# Timeframes calculés automatiquement lors de la collecte de tickers
+# Format: séparés par des virgules ou espaces (ex: "1m,5m,15m" ou "1m 5m 15m")
+# Valeurs possibles: 1s, 1m, 5m, 15m, 1h, 4h, 1d
+# Par défaut: 1m (seulement la bougie 1 minute)
+CANDLE_TIMEFRAMES=1m,5m,15m
+

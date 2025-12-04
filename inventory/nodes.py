@@ -54,3 +54,20 @@ def get_master():
     config = load_nodes_config()
     return config.get('master', 'node6.lan')
 
+
+def get_influx_node():
+    """
+    Retourne le nœud InfluxDB.
+    
+    Si influx_node est défini dans nodes.yaml, l'utilise.
+    Sinon, utilise storage_node par défaut.
+    
+    Returns:
+        str: Nom d'hôte ou IP du nœud InfluxDB (ex: 'node6.lan' ou 'node7.lan')
+    """
+    config = load_nodes_config()
+    # Si influx_node est défini, l'utiliser
+    if 'influx_node' in config and config['influx_node']:
+        return config['influx_node']
+    # Sinon, utiliser storage_node par défaut
+    return config.get('storage_node', 'node6.lan')
