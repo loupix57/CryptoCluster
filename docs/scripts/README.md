@@ -74,6 +74,29 @@ Solutions pour utiliser Samba et SSH avec clés publiques simultanément.
 - `scripts/monitoring/monitor_system.py` : Monitoring complet
 - `scripts/monitoring/health_check.py` : Health checks rapides
 
+### Tests Bases de Données
+
+**Fichier** : `scripts_db_tests.md`
+
+Scripts de test pour Redis et InfluxDB avec connexions simultanees.
+
+- `scripts/tools/test_db_concurrent.py/ps1` : Test complet (ecritures/lectures)
+- `scripts/tools/test_connections_simple.py/ps1` : Test simple de connexions
+- `scripts/tools/test_db_concurrent_standalone.py` : Version standalone pour execution distante
+
+### Optimisation Bases de Données
+
+**Fichier** : `scripts_db_optimization.md`
+
+Scripts d'optimisation pour Redis et InfluxDB.
+
+**Redis :**
+- `scripts/redis/fix_redis_connections_simple.ps1` : Optimisation Redis node6
+
+**InfluxDB :**
+- `scripts/influxdb/optimize_influxdb_node8_safe.ps1` : Optimisation InfluxDB node8
+- `scripts/influxdb/optimize_influxdb_histo_node6.ps1` : Optimisation InfluxDB historique node6
+
 ### Tools
 
 - `scripts/tools/discover_pairs.py` : Découverte des paires disponibles

@@ -377,15 +377,89 @@ sudo influxd config > /etc/influxdb/influxdb.conf
 sudo influxd -config /etc/influxdb/influxdb.conf
 ```
 
-## Prochaines étapes
+## Optimisations de performance
 
-1. Décider de l'architecture (1 Pi, 3 Pi, ou plus)
+### Redis (node6.lan)
+
+Pour supporter beaucoup de connexions simultanees, Redis a ete optimise :
+
+- `maxclients` : 10000 (au lieu de 100)
+- `timeout` : 0 (desactive pour eviter les deconnexions)
+- `tcp-keepalive` : 300 secondes
+- `protected-mode` : no
+- Limites systeme : NOFILE=65535, NPROC=32768
+- Firewall : Port 6379 ouvert
+
+**Script d'optimisation :**
+```powershell
+.\scripts\redis\fix_redis_connections_simple.ps1
+```
+
+### InfluxDB (node8.lan)
+
+Optimise pour les requetes frequentes :
+
+- `max-concurrent-queries` : 100 (au lieu de 10)
+- `query-timeout` : 60s
+- `max-select-point` : 100M points
+- `max-select-series` : 50000
+
+**Script d'optimisation :**
+```powershell
+.\scripts\influxdb\optimize_influxdb_node8_safe.ps1
+```
+
+### InfluxDB Historique (node6.lan)
+
+Optimise specifiquement pour le stockage long terme :
+
+- `max-concurrent-queries` : 20 (moins que node8)
+- `query-timeout` : 300s (plus long pour requetes historiques)
+- `max-select-point` : 500M points
+- `cache-max-memory-size` : 500MB
+- `compact-full-write-cold-duration` : 24h (compaction quotidienne)
+
+**Script d'optimisation :**
+```powershell
+.\scripts\influxdb\optimize_influxdb_histo_node6.ps1
+```
+
+## Tests de performance
+
+### Test de connexions simultanees
+
+Test simple pour verifier que les optimisations fonctionnent :
+
+```powershell
+# Test avec 50 connexions
+.\scripts\tools\test_connections.ps1 -Connections 50
+```
+
+### Test complet avec operations
+
+Test complet avec ecritures et lectures :
+
+```powershell
+# Test avec 100 connexions et 100 operations par connexion
+.\scripts\tools\test_db_concurrent.ps1 -Connections 100 -OpsPerConnection 100
+```
+
+Ce test verifie :
+- Redis (node6.lan)
+- InfluxDB (node8.lan)
+- InfluxDB Historique (node6.lan)
+
+**Documentation complete :** Voir `docs/scripts/scripts_db_tests.md` et `docs/scripts/scripts_db_optimization.md`
+
+## Prochaines etapes
+
+1. Decider de l'architecture (1 Pi, 3 Pi, ou plus)
 2. Installer RedisTimeSeries sur Pi 1
 3. Installer InfluxDB sur chaque Pi avec disque
-4. Développer le code de collecte CCXT → RedisTimeSeries
-5. Développer le sync RedisTimeSeries → InfluxDB
-6. Configurer les agrégations continues (bougies)
-7. Tester avec quelques paires avant de scaler
-
-Si tu veux, je peux créer les scripts Python complets pour la collecte et la synchronisation. Dis-moi quelle architecture tu choisis et je te prépare le code.
+4. Optimiser les configurations (voir scripts d'optimisation)
+5. Developper le code de collecte CCXT → RedisTimeSeries
+6. Developper le sync RedisTimeSeries → InfluxDB
+7. Configurer les agregations continues (bougies)
+8. Tester avec quelques paires avant de scaler
+9. Verifier les performances avec les scripts de test
 
