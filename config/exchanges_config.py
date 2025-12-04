@@ -163,24 +163,20 @@ PRIORITY_SYMBOLS = [
     'AVAX/EUR',   # Avalanche/Euro
     
     # Paires croisées (pour arbitrage triangulaire)
-    # Exemple : EUR → BTC → ETH → XRP → EUR
-    'BTC/ETH',    # Bitcoin/Ethereum
-    'ETH/BTC',    # Ethereum/Bitcoin (inverse)
-    'ETH/XRP',    # Ethereum/Ripple
-    'XRP/ETH',    # Ripple/Ethereum (inverse)
-    'BTC/XRP',    # Bitcoin/Ripple
-    'XRP/BTC',    # Ripple/Bitcoin (inverse)
-    'BNB/BTC',    # Binance Coin/Bitcoin
-    'BNB/ETH',    # Binance Coin/Ethereum
-    'SOL/BTC',    # Solana/Bitcoin
-    'SOL/ETH',    # Solana/Ethereum
-    'ADA/BTC',    # Cardano/Bitcoin
-    'ADA/ETH',    # Cardano/Ethereum
-    'DOT/BTC',    # Polkadot/Bitcoin
-    'DOT/ETH',    # Polkadot/Ethereum
-    'MATIC/ETH',  # Polygon/Ethereum
-    'LINK/ETH',   # Chainlink/Ethereum
-    'AVAX/ETH',   # Avalanche/Ethereum
+    # Note: Les paires croisées directes (BTC/ETH, ETH/XRP, etc.) ne sont pas disponibles
+    # sur tous les exchanges (notamment Binance), donc on les retire pour éviter les erreurs
+    # L'arbitrage peut se faire via les paires USDT/EUR communes
+    'BNB/BTC',    # Binance Coin/Bitcoin (si disponible)
+    'BNB/ETH',    # Binance Coin/Ethereum (si disponible)
+    'SOL/BTC',    # Solana/Bitcoin (si disponible)
+    'SOL/ETH',    # Solana/Ethereum (si disponible)
+    'ADA/BTC',    # Cardano/Bitcoin (si disponible)
+    'ADA/ETH',    # Cardano/Ethereum (si disponible)
+    'DOT/BTC',    # Polkadot/Bitcoin (si disponible)
+    'DOT/ETH',    # Polkadot/Ethereum (si disponible)
+    'MATIC/ETH',  # Polygon/Ethereum (si disponible)
+    'LINK/ETH',   # Chainlink/Ethereum (si disponible)
+    'AVAX/ETH',   # Avalanche/Ethereum (si disponible)
     
     # Paires de référence pour arbitrage
     'EUR/USDT',   # Euro/Tether (si disponible)

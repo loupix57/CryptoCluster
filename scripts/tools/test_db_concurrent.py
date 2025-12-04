@@ -22,7 +22,7 @@ project_root = os.path.dirname(os.path.dirname(script_dir))
 if project_root not in sys.path:
     sys.path.insert(0, project_root)
 
-from config.storage_config import get_redis_config, get_influx_config
+from config.storage_config import get_redis_config, get_influx_config, get_influx_histo_config
 
 
 # Nombre de connexions simultanees (peut etre surcharge via variable d'environnement)
@@ -476,9 +476,9 @@ class InfluxTester:
             if client:
                 client.close()
     
-    def run_write_test(self):
+    def run_write_test(self, label="InfluxDB"):
         """Lance le test d'ecriture avec toutes les connexions simultanees"""
-        print(f"\n=== Test d'ecriture InfluxDB avec {NUM_CONNECTIONS} connexions simultanees ===")
+        print(f"\n=== Test d'ecriture {label} avec {NUM_CONNECTIONS} connexions simultanees ===")
         print(f"Chaque connexion effectue {OPS_PER_CONNECTION} ecritures")
         
         start_time = time.time()
@@ -504,7 +504,7 @@ class InfluxTester:
         min_time = min(all_times) if all_times else 0
         max_time = max(all_times) if all_times else 0
         
-        print(f"\nResultats ecriture InfluxDB:")
+        print(f"\nResultats ecriture {label}:")
         print(f"  Temps total: {total_time:.2f}s")
         print(f"  Operations reussies: {total_success}")
         print(f"  Operations echouees: {total_errors}")
@@ -523,9 +523,9 @@ class InfluxTester:
             'throughput': total_success/total_time if total_time > 0 else 0
         }
     
-    def run_read_test(self):
+    def run_read_test(self, label="InfluxDB"):
         """Lance le test de lecture avec toutes les connexions simultanees"""
-        print(f"\n=== Test de lecture InfluxDB avec {NUM_CONNECTIONS} connexions simultanees ===")
+        print(f"\n=== Test de lecture {label} avec {NUM_CONNECTIONS} connexions simultanees ===")
         print(f"Chaque connexion effectue {OPS_PER_CONNECTION} lectures")
         
         start_time = time.time()
@@ -551,7 +551,7 @@ class InfluxTester:
         min_time = min(all_times) if all_times else 0
         max_time = max(all_times) if all_times else 0
         
-        print(f"\nResultats lecture InfluxDB:")
+        print(f"\nResultats lecture {label}:")
         print(f"  Temps total: {total_time:.2f}s")
         print(f"  Operations reussies: {total_success}")
         print(f"  Operations echouees: {total_errors}")
@@ -637,12 +637,13 @@ def cleanup_redis_test_data():
                 pass
 
 
-def cleanup_influx_test_data():
+def cleanup_influx_test_data(config=None):
     """Nettoie les donnees de test InfluxDB"""
+    if config is None:
+        config = get_influx_config()
+    
     client = None
     try:
-        config = get_influx_config()
-        
         # Essayer plusieurs fois avec retry
         max_retries = 3
         for attempt in range(max_retries):
@@ -653,7 +654,7 @@ def cleanup_influx_test_data():
                     database=config['database'],
                     username=config.get('username'),
                     password=config.get('password'),
-                    timeout=10  # Augmente de 2 a 10 secondes
+                    timeout=10
                 )
                 
                 # Test de connexion
@@ -669,16 +670,19 @@ def cleanup_influx_test_data():
         query = "DROP MEASUREMENT test_candles"
         try:
             client.query(query)
-            print(f"  Nettoyage InfluxDB: mesure test_candles supprimee")
+            db_name = config.get('database', 'unknown')
+            print(f"  Nettoyage InfluxDB ({db_name}): mesure test_candles supprimee")
         except Exception:
             # La mesure n'existe peut-etre pas encore
-            print(f"  Nettoyage InfluxDB: mesure inexistante ou erreur")
+            db_name = config.get('database', 'unknown')
+            print(f"  Nettoyage InfluxDB ({db_name}): mesure inexistante ou erreur")
         
         if client:
             client.close()
             
     except Exception as e:
-        print(f"  Nettoyage InfluxDB: connexion impossible ({type(e).__name__}: {str(e)[:50]})")
+        db_name = config.get('database', 'unknown')
+        print(f"  Nettoyage InfluxDB ({db_name}): connexion impossible ({type(e).__name__}: {str(e)[:50]})")
     finally:
         if client:
             try:
@@ -699,6 +703,7 @@ def main():
     # Recuperer les configurations
     redis_config = get_redis_config()
     influx_config = get_influx_config()
+    influx_histo_config = get_influx_histo_config()
     
     # Si on est sur un serveur distant, utiliser localhost
     # Sinon utiliser la config normale
@@ -709,14 +714,18 @@ def main():
         redis_config['host'] = 'localhost'
         influx_config = influx_config.copy()
         influx_config['host'] = 'localhost'
+        influx_histo_config = influx_histo_config.copy()
+        influx_histo_config['host'] = 'localhost'
     
     print(f"\nConfiguration Redis: {redis_config['host']}:{redis_config['port']}")
     print(f"Configuration InfluxDB: {influx_config['host']}:{influx_config['port']}")
+    print(f"Configuration InfluxDB Historique: {influx_histo_config['host']}:{influx_histo_config['port']}")
     
     # Nettoyer les anciennes donnees de test
     print("\nNettoyage des anciennes donnees de test...")
     cleanup_redis_test_data()
-    cleanup_influx_test_data()
+    cleanup_influx_test_data(influx_config)
+    cleanup_influx_test_data(influx_histo_config)
     
     # Tests Redis
     print("\n" + "=" * 70)
@@ -750,6 +759,22 @@ def main():
     # Test de lecture InfluxDB
     influx_read_results = influx_tester.run_read_test()
     
+    # Tests InfluxDB Historique
+    print("\n" + "=" * 70)
+    print("TESTS INFLUXDB HISTORIQUE")
+    print("=" * 70)
+    
+    influx_histo_tester = InfluxTester(influx_histo_config)
+    
+    # Test d'ecriture InfluxDB Historique
+    influx_histo_write_results = influx_histo_tester.run_write_test("InfluxDB Historique")
+    
+    # Attendre un peu pour que les ecritures soient bien propagees
+    time.sleep(2)
+    
+    # Test de lecture InfluxDB Historique
+    influx_histo_read_results = influx_histo_tester.run_read_test("InfluxDB Historique")
+    
     # Resume final
     print("\n" + "=" * 70)
     print("RESUME DES TESTS")
@@ -767,10 +792,17 @@ def main():
     print(f"  Lecture: {influx_read_results['total_success']} succes, "
           f"{influx_read_results['throughput']:.0f} ops/s")
     
+    print("\nInfluxDB Historique:")
+    print(f"  Ecriture: {influx_histo_write_results['total_success']} succes, "
+          f"{influx_histo_write_results['throughput']:.0f} ops/s")
+    print(f"  Lecture: {influx_histo_read_results['total_success']} succes, "
+          f"{influx_histo_read_results['throughput']:.0f} ops/s")
+    
     # Nettoyage final
     print("\nNettoyage des donnees de test...")
     cleanup_redis_test_data()
-    cleanup_influx_test_data()
+    cleanup_influx_test_data(influx_config)
+    cleanup_influx_test_data(influx_histo_config)
     
     print("\nTests termines!")
 

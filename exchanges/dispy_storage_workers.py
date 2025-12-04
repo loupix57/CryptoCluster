@@ -718,6 +718,19 @@ def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localh
         exchange = exchange_class(exchange_config)
         exchange.load_markets()
         
+        # Vérifier que le symbole existe sur l'exchange avant de continuer
+        # Cela évite les erreurs "does not have market symbol"
+        if symbol not in exchange.markets:
+            error_msg = f"{exchange_id} does not have market symbol {symbol}"
+            logger.debug(f"[collect_trades_worker] {error_msg}")
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'error': error_msg,
+                'error_type': 'invalid_symbol'
+            }
+        
         # Récupérer les trades
         trades = exchange.fetch_trades(symbol, limit=limit)
         
@@ -771,12 +784,23 @@ def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localh
         }
         
     except Exception as e:
+        error_msg = str(e)
+        # Detector les erreurs de symbole invalide de CCXT
+        if 'does not have market symbol' in error_msg.lower() or 'invalid symbol' in error_msg.lower():
+            logger.debug(f"[collect_trades_worker] Symbole invalide {exchange_id}/{symbol}: {error_msg}")
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'error': error_msg,
+                'error_type': 'invalid_symbol'
+            }
         logger.error(f"Erreur collect_trades_worker {exchange_id}/{symbol}: {e}")
         return {
             'success': False,
             'exchange_id': exchange_id,
             'symbol': symbol,
-            'error': str(e)
+            'error': error_msg
         }
     finally:
         if exchange and hasattr(exchange, 'close'):

@@ -1,13 +1,18 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Teste les bases de donnees Redis et InfluxDB avec 100 connexions simultanees
+    Teste les bases de donnees Redis et InfluxDB avec connexions simultanees
     
 .DESCRIPTION
-    Lance des tests de performance sur Redis et InfluxDB sur node6.lan
-    avec 100 connexions simultanees pour tester les ecritures et lectures.
+    Lance des tests de performance sur Redis, InfluxDB et InfluxDB Historique
+    avec connexions simultanees pour tester les ecritures et lectures.
     
-    Chaque connexion effectue 100 operations, soit 10000 operations au total.
+    Teste:
+    - Redis sur node6.lan
+    - InfluxDB sur node8.lan
+    - InfluxDB Historique sur node6.lan
+    
+    Chaque connexion effectue des operations d'ecriture et de lecture.
 #>
 
 param(
