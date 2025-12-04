@@ -35,10 +35,28 @@ PROJECT_ROOT = _project_root
 
 import logging
 import logging.handlers
+import time
+import hashlib
+import json
 
-# Imports de base (pas de dépendances au projet)
-# Les imports spécifiques au projet seront faits dans les fonctions
-# pour éviter que Dispy essaie de les résoudre lors de la sérialisation
+# Imports conditionnels pour éviter les erreurs si les modules ne sont pas disponibles
+# Ces imports seront chargés une fois au niveau du module pour éviter de les recharger à chaque appel
+try:
+    import ccxt
+    CCXT_AVAILABLE = True
+except ImportError:
+    CCXT_AVAILABLE = False
+    ccxt = None
+
+try:
+    import redis
+    REDIS_AVAILABLE = True
+except ImportError:
+    REDIS_AVAILABLE = False
+    redis = None
+
+# Cache global pour les connexions Redis (une par host:port)
+_redis_connections_cache = {}
 
 # Configurer le logger pour journalctl (syslog)
 # Les workers Dispy s'exécutent dans le contexte du processus Python de Dispy
@@ -66,6 +84,8 @@ if not logger.handlers:
     console_formatter = logging.Formatter('%(asctime)s - [dispy_worker.storage] - %(levelname)s - %(message)s')
     console_handler.setFormatter(console_formatter)
     logger.addHandler(console_handler)
+
+
 
 
 def _prepare_config(exchange_id, config=None):
@@ -190,12 +210,28 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
     if home_path not in sys.path and os.path.exists(home_path):
         sys.path.insert(0, home_path)
     
-    # Importer tous les modules nécessaires après avoir ajouté le chemin
-    import ccxt
-    import time
-    import redis
+    # Importer les modules nécessaires
+    # Dispy sérialise les fonctions, donc les variables globales ne sont pas toujours disponibles
+    # On importe toujours localement pour être sûr
+    try:
+        # Essayer d'utiliser le module global si disponible
+        if 'ccxt' in sys.modules:
+            ccxt = sys.modules['ccxt']
+        else:
+            import ccxt
+    except (ImportError, AttributeError):
+        # Si ça échoue, importer normalement
+        import ccxt
+    
+    try:
+        if 'redis' in sys.modules:
+            redis = sys.modules['redis']
+        else:
+            import redis
+    except (ImportError, AttributeError):
+        import redis
+    
     import logging
-    from redis import Redis
     
     # Créer le logger dans la fonction (nécessaire car Dispy ne transfère pas les variables globales)
     logger = logging.getLogger('dispy_worker.storage')
@@ -233,17 +269,63 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                 ccxt_config['options']['defaultType'] = 'test'
         return ccxt_config
     
+    # Cache local pour les objets exchange (persiste entre les appels dans le même processus worker)
+    # Ce cache est créé dans chaque worker pour éviter les problèmes de sérialisation Dispy
+    # Pas besoin de lock car Dispy exécute les jobs séquentiellement dans chaque processus worker
+    if not hasattr(collect_ticker_worker, '_exchange_cache'):
+        collect_ticker_worker._exchange_cache = {}
+    
     # Logs réduits pour améliorer les performances (moins de I/O)
     logger.debug(f"[collect_ticker_worker] Début: {exchange_id}/{symbol}")
     exchange = None
     try:
-        # Créer l'exchange CCXT avec timeout optimisé
-        exchange_class = getattr(ccxt, exchange_id.lower())
-        exchange_config = _prepare_config_local(exchange_id, config)
-        # Timeout plus court pour éviter les blocages (10 secondes max)
-        exchange_config['timeout'] = min(exchange_config.get('timeout', 30000), 10000)
-        exchange = exchange_class(exchange_config)
-        exchange.load_markets()
+        # Utiliser le cache d'exchange pour éviter de recréer l'objet à chaque appel
+        cache_key = f"{exchange_id}:{hash(str(config))}"
+        
+        if cache_key in collect_ticker_worker._exchange_cache:
+            cached = collect_ticker_worker._exchange_cache[cache_key]
+            # Vérifier si les markets doivent être rechargés (TTL de 1 heure)
+            markets_ttl = 3600
+            if time.time() - cached['markets_loaded_at'] < markets_ttl:
+                exchange = cached['exchange']
+                logger.debug(f"[collect_ticker_worker] Cache hit pour {exchange_id}")
+            else:
+                # Recharger les markets
+                try:
+                    cached['exchange'].load_markets()
+                    cached['markets_loaded_at'] = time.time()
+                    exchange = cached['exchange']
+                    logger.debug(f"[collect_ticker_worker] Markets rechargés pour {exchange_id}")
+                except Exception as e:
+                    logger.warning(f"[collect_ticker_worker] Erreur rechargement markets: {e}")
+                    del collect_ticker_worker._exchange_cache[cache_key]
+        
+        if exchange is None:
+            # Créer un nouvel objet exchange
+            logger.debug(f"[collect_ticker_worker] Création nouvel exchange {exchange_id}")
+            exchange_class = getattr(ccxt, exchange_id.lower())
+            exchange_config = _prepare_config_local(exchange_id, config)
+            exchange_config['timeout'] = min(exchange_config.get('timeout', 30000), 10000)
+            exchange = exchange_class(exchange_config)
+            exchange.load_markets()
+            
+            # Mettre en cache
+            collect_ticker_worker._exchange_cache[cache_key] = {
+                'exchange': exchange,
+                'markets_loaded_at': time.time()
+            }
+            
+            # Limiter la taille du cache (max 10)
+            if len(collect_ticker_worker._exchange_cache) > 10:
+                oldest_key = min(collect_ticker_worker._exchange_cache.keys(),
+                               key=lambda k: collect_ticker_worker._exchange_cache[k]['markets_loaded_at'])
+                try:
+                    old_exchange = collect_ticker_worker._exchange_cache[oldest_key]['exchange']
+                    if hasattr(old_exchange, 'close'):
+                        old_exchange.close()
+                except:
+                    pass
+                del collect_ticker_worker._exchange_cache[oldest_key]
         
         # Vérifier que le symbole existe sur l'exchange avant de continuer
         # Cela évite les erreurs "does not have market symbol"
@@ -262,45 +344,65 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
         ticker = exchange.fetch_ticker(symbol)
         timestamp_ms = int(time.time() * 1000)
         
-        # Connexion à RedisTimeSeries avec timeouts optimisés
-        # Gestion des timeouts avec retry et backoff exponentiel
-        r = None
-        max_redis_retries = 3  # Augmenté à 3 tentatives
-        redis_connected = False
-        for retry in range(max_redis_retries):
-            try:
-                r = redis.Redis(
-                    host=redis_host, 
-                    port=redis_port, 
-                    decode_responses=True,
-                    socket_connect_timeout=5,  # 5 secondes pour se connecter (augmenté)
-                    socket_timeout=8,  # 8 secondes pour les opérations (augmenté)
-                    socket_keepalive=True,  # Activer keepalive pour maintenir la connexion
-                    socket_keepalive_options={}
-                )
-                # Tester la connexion avec un timeout court
-                r.ping()
-                redis_connected = True
-                break
-            except (redis.ConnectionError, redis.TimeoutError, OSError) as redis_err:
-                if retry < max_redis_retries - 1:
-                    # Backoff exponentiel : 0.3s, 0.6s, 1.2s
-                    wait_time = 0.3 * (2 ** retry)
-                    logger.debug(f"[collect_ticker_worker] Tentative connexion Redis {retry+1}/{max_redis_retries}: {redis_err}, attente {wait_time:.1f}s")
-                    time.sleep(wait_time)
-                else:
-                    # Dernière tentative échouée
-                    error_msg = f"Timeout connecting to server ({redis_host}:{redis_port})"
-                    logger.debug(f"[collect_ticker_worker] {error_msg}")
-                    return {
-                        'success': False,
-                        'exchange_id': exchange_id,
-                        'symbol': symbol,
-                        'error': error_msg,
-                        'error_type': 'redis_timeout'
-                    }
+        # Utiliser le cache de connexions Redis pour éviter de recréer la connexion à chaque appel
+        redis_cache_key = f"{redis_host}:{redis_port}"
         
-        if not redis_connected or r is None:
+        # Cache local pour les connexions Redis (une par worker)
+        if not hasattr(collect_ticker_worker, '_redis_cache'):
+            collect_ticker_worker._redis_cache = {}
+        
+        r = None
+        if redis_cache_key in collect_ticker_worker._redis_cache:
+            # Réutiliser la connexion existante
+            r = collect_ticker_worker._redis_cache[redis_cache_key]
+            try:
+                # Tester que la connexion est toujours valide
+                r.ping()
+                logger.debug(f"[collect_ticker_worker] Réutilisation connexion Redis {redis_cache_key}")
+            except (redis.ConnectionError, redis.TimeoutError, OSError):
+                # Connexion invalide, la supprimer du cache
+                logger.debug(f"[collect_ticker_worker] Connexion Redis invalide, recréation...")
+                del collect_ticker_worker._redis_cache[redis_cache_key]
+                r = None
+        
+        # Créer une nouvelle connexion si nécessaire
+        if r is None:
+            max_redis_retries = 2
+            redis_connected = False
+            for retry in range(max_redis_retries):
+                try:
+                    r = redis.Redis(
+                        host=redis_host, 
+                        port=redis_port, 
+                        decode_responses=True,
+                        socket_connect_timeout=3,
+                        socket_timeout=5,
+                        socket_keepalive=True,
+                        socket_keepalive_options={}
+                    )
+                    r.ping()
+                    redis_connected = True
+                    # Mettre en cache
+                    collect_ticker_worker._redis_cache[redis_cache_key] = r
+                    logger.debug(f"[collect_ticker_worker] Nouvelle connexion Redis créée {redis_cache_key}")
+                    break
+                except (redis.ConnectionError, redis.TimeoutError, OSError) as redis_err:
+                    if retry < max_redis_retries - 1:
+                        wait_time = 0.2 * (2 ** retry)
+                        logger.debug(f"[collect_ticker_worker] Tentative connexion Redis {retry+1}/{max_redis_retries}: {redis_err}, attente {wait_time:.1f}s")
+                        time.sleep(wait_time)
+                    else:
+                        error_msg = f"Timeout connecting to server ({redis_host}:{redis_port})"
+                        logger.debug(f"[collect_ticker_worker] {error_msg}")
+                        return {
+                            'success': False,
+                            'exchange_id': exchange_id,
+                            'symbol': symbol,
+                            'error': error_msg,
+                            'error_type': 'redis_timeout'
+                        }
+        
+        if r is None:
             error_msg = f"Impossible de se connecter à Redis ({redis_host}:{redis_port})"
             logger.debug(f"[collect_ticker_worker] {error_msg}")
             return {
@@ -426,20 +528,6 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
             try:
                 from influxdb import InfluxDBClient
                 
-                # Connexion InfluxDB (sur le storage_node, centralisé)
-                influx = InfluxDBClient(
-                    host=influx_host,
-                    port=influx_port,
-                    database=influx_database,
-                    timeout=5
-                )
-                
-                # Créer la base si elle n'existe pas
-                try:
-                    influx.create_database(influx_database)
-                except Exception:
-                    pass  # La base existe déjà
-                
                 # Convertir timeframe en secondes
                 timeframe_seconds_map = {
                     '1s': 1,
@@ -451,8 +539,9 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                     '1d': 86400
                 }
                 
-                # Mettre à jour chaque timeframe demandé
-                for timeframe in candle_timeframes:
+                # Fonction pour calculer et écrire une chandelle pour un timeframe (exécutée en parallèle)
+                def calculate_and_write_candle(timeframe):
+                    """Calcule et écrit une chandelle pour un timeframe donné"""
                     try:
                         timeframe_seconds = timeframe_seconds_map.get(timeframe, 60)
                         
@@ -461,19 +550,19 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                         start_time_ms = end_time_ms - (timeframe_seconds * 1000)
                         
                         # Récupérer les ticks depuis RedisTimeSeries pour cette période
+                        # Utiliser la connexion Redis partagée (thread-safe)
                         price_data = r.execute_command('TS.RANGE', series_price, start_time_ms, end_time_ms)
                         volume_data = r.execute_command('TS.RANGE', series_volume, start_time_ms, end_time_ms)
                         
                         if not price_data:
-                            # Pas assez de données pour créer une bougie
-                            continue
+                            return None
                         
                         # Calculer OHLCV
                         prices = [float(price) for _, price in price_data]
                         volumes = [float(vol) for _, vol in volume_data] if volume_data else []
                         
                         if not prices:
-                            continue
+                            return None
                         
                         open_price = prices[0]
                         close_price = prices[-1]
@@ -502,8 +591,23 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                             "time": candle_timestamp * 1000000  # Nanosecondes
                         }
                         
+                        # Créer une connexion InfluxDB pour ce thread (une par thread pour éviter les conflits)
+                        influx_thread = InfluxDBClient(
+                            host=influx_host,
+                            port=influx_port,
+                            database=influx_database,
+                            timeout=5
+                        )
+                        
+                        # Créer la base si elle n'existe pas
+                        try:
+                            influx_thread.create_database(influx_database)
+                        except Exception:
+                            pass
+                        
                         # Écrire dans InfluxDB local (upsert automatique par InfluxDB si même timestamp)
-                        influx.write_points([candle_point])
+                        influx_thread.write_points([candle_point])
+                        influx_thread.close()
                         
                         # Écrire aussi dans InfluxDB historique si configuré
                         if influx_histo_host:
@@ -514,30 +618,16 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                                     database=influx_histo_database,
                                     timeout=5
                                 )
-                                # Créer la base si elle n'existe pas
                                 try:
                                     influx_histo.create_database(influx_histo_database)
                                 except Exception:
-                                    pass  # La base existe déjà
+                                    pass
                                 
-                                # Écrire dans l'historique (pas d'upsert, on garde tout)
                                 influx_histo.write_points([candle_point])
                                 influx_histo.close()
                                 logger.debug(f"[collect_ticker_worker] Bougie {timeframe} ecrite dans historique")
                             except Exception as histo_error:
-                                # Ne pas faire echouer le processus si l'historique echoue
-                                logger.warning(f"[collect_ticker_worker] Erreur ecriture historique: {histo_error}")
-                        
-                        candles_updated[timeframe] = {
-                            'timestamp': candle_timestamp,
-                            'open': open_price,
-                            'high': high_price,
-                            'low': low_price,
-                            'close': close_price,
-                            'volume': total_volume
-                        }
-                        
-                        logger.debug(f"[collect_ticker_worker] Bougie {timeframe} mise à jour: {close_price}")
+                                logger.warning(f"[collect_ticker_worker] Erreur ecriture historique {timeframe}: {histo_error}")
                         
                         # Publier sur Redis Pub/Sub pour les WebSockets
                         try:
@@ -559,16 +649,50 @@ def collect_ticker_worker(exchange_id, symbol, config, redis_host='localhost', r
                             r.publish(channel, message)
                         except Exception as pub_error:
                             logger.debug(f"[collect_ticker_worker] Erreur publication Pub/Sub: {pub_error}")
-                    
+                        
+                        return {
+                            'timeframe': timeframe,
+                            'timestamp': candle_timestamp,
+                            'open': open_price,
+                            'high': high_price,
+                            'low': low_price,
+                            'close': close_price,
+                            'volume': total_volume
+                        }
                     except Exception as candle_error:
-                        # Ne pas faire échouer la collecte si le calcul de bougie échoue
-                        logger.warning(f"[collect_ticker_worker] Erreur calcul bougie {timeframe} pour {exchange_id}/{symbol}: {candle_error}")
+                        logger.warning(f"[collect_ticker_worker] Erreur calcul bougie {timeframe}: {candle_error}")
+                        return None
                 
-                # Fermer la connexion InfluxDB
-                try:
-                    influx.close()
-                except Exception:
-                    pass
+                # Exécuter le calcul et l'écriture des chandelles en parallèle avec ThreadPoolExecutor
+                from concurrent.futures import ThreadPoolExecutor, as_completed
+                
+                # Utiliser max_workers pour limiter le nombre de threads (max 1 par timeframe)
+                max_workers = min(len(candle_timeframes), 5)  # Max 5 threads pour éviter la surcharge
+                with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                    # Soumettre tous les timeframes en parallèle
+                    future_to_timeframe = {
+                        executor.submit(calculate_and_write_candle, timeframe): timeframe
+                        for timeframe in candle_timeframes
+                    }
+                    
+                    # Collecter les résultats au fur et à mesure
+                    for future in as_completed(future_to_timeframe):
+                        timeframe = future_to_timeframe[future]
+                        try:
+                            result = future.result()
+                            if result:
+                                candles_updated[result['timeframe']] = {
+                                    'timestamp': result['timestamp'],
+                                    'open': result['open'],
+                                    'high': result['high'],
+                                    'low': result['low'],
+                                    'close': result['close'],
+                                    'volume': result['volume']
+                                }
+                                logger.debug(f"[collect_ticker_worker] Bougie {result['timeframe']} mise à jour: {result['close']}")
+                        except Exception as e:
+                            logger.warning(f"[collect_ticker_worker] Erreur future pour {timeframe}: {e}")
+                
                     
             except Exception as candles_error:
                 # Ne pas faire échouer la collecte si l'update des bougies échoue
@@ -710,13 +834,50 @@ def collect_trades_worker(exchange_id, symbol, limit, config, redis_host='localh
                 ccxt_config['options']['defaultType'] = 'test'
         return ccxt_config
     
+    # Cache local pour les objets exchange (pas besoin de lock car Dispy exécute séquentiellement)
+    if not hasattr(collect_trades_worker, '_exchange_cache'):
+        collect_trades_worker._exchange_cache = {}
+    
     exchange = None
     try:
-        # Créer l'exchange
-        exchange_class = getattr(ccxt, exchange_id.lower())
-        exchange_config = _prepare_config_local(exchange_id, config)
-        exchange = exchange_class(exchange_config)
-        exchange.load_markets()
+        # Utiliser le cache d'exchange
+        cache_key = f"{exchange_id}:{hash(str(config))}"
+        
+        if cache_key in collect_trades_worker._exchange_cache:
+            cached = collect_trades_worker._exchange_cache[cache_key]
+            markets_ttl = 3600
+            if time.time() - cached['markets_loaded_at'] < markets_ttl:
+                exchange = cached['exchange']
+            else:
+                try:
+                    cached['exchange'].load_markets()
+                    cached['markets_loaded_at'] = time.time()
+                    exchange = cached['exchange']
+                except Exception as e:
+                    logger.warning(f"[collect_trades_worker] Erreur rechargement markets: {e}")
+                    del collect_trades_worker._exchange_cache[cache_key]
+        
+        if exchange is None:
+            exchange_class = getattr(ccxt, exchange_id.lower())
+            exchange_config = _prepare_config_local(exchange_id, config)
+            exchange = exchange_class(exchange_config)
+            exchange.load_markets()
+            
+            collect_trades_worker._exchange_cache[cache_key] = {
+                'exchange': exchange,
+                'markets_loaded_at': time.time()
+            }
+            
+            if len(collect_trades_worker._exchange_cache) > 10:
+                oldest_key = min(collect_trades_worker._exchange_cache.keys(),
+                               key=lambda k: collect_trades_worker._exchange_cache[k]['markets_loaded_at'])
+                try:
+                    old_exchange = collect_trades_worker._exchange_cache[oldest_key]['exchange']
+                    if hasattr(old_exchange, 'close'):
+                        old_exchange.close()
+                except:
+                    pass
+                del collect_trades_worker._exchange_cache[oldest_key]
         
         # Vérifier que le symbole existe sur l'exchange avant de continuer
         # Cela évite les erreurs "does not have market symbol"
@@ -1266,6 +1427,288 @@ def _calculate_candles_worker_impl(exchange_id, symbol, timeframe,
 # Fonction autonome pour calculate_candles_worker
 # Version complète sans dépendance à _calculate_candles_worker_impl
 # pour éviter les problèmes de sérialisation Dispy
+def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
+                                  start_timestamp_ms, end_timestamp_ms,
+                                  limit_per_request=1000,
+                                  influx_histo_host=None, influx_histo_port=8086, influx_histo_database='crypto_histo',
+                                  config=None, **kwargs):
+    """
+    Worker Dispy pour récupérer l'historique OHLCV depuis un exchange et le stocker dans InfluxDB Historique.
+    
+    Args:
+        exchange_id: Identifiant de l'exchange
+        symbol: Symbole de trading
+        timeframe: Timeframe des bougies (ex: '1m', '5m', '1h')
+        start_timestamp_ms: Timestamp de début en millisecondes
+        end_timestamp_ms: Timestamp de fin en millisecondes
+        limit_per_request: Nombre de bougies par requête (défaut: 1000)
+        influx_histo_host: Host InfluxDB Historique
+        influx_histo_port: Port InfluxDB Historique
+        influx_histo_database: Base de données InfluxDB Historique
+        config: Configuration de l'exchange
+    
+    Returns:
+        Dictionnaire avec success, candles_fetched, candles_stored, errors
+    """
+    # Ajouter le répertoire racine au PYTHONPATH si nécessaire
+    import sys
+    import os
+    import time
+    import logging
+    from datetime import datetime, timedelta
+    from influxdb import InfluxDBClient
+    
+    # Détecter le répertoire racine du projet
+    _project_root = None
+    for path in sys.path:
+        if os.path.exists(os.path.join(path, 'exchanges', 'dispy_storage_workers.py')):
+            _project_root = path
+            break
+    
+    if _project_root is None:
+        known_paths = ['/opt/cryptocluster', '/home/pi/Documents/CryptoCluster']
+        for known_path in known_paths:
+            if os.path.exists(os.path.join(known_path, 'exchanges', 'dispy_storage_workers.py')):
+                _project_root = known_path
+                break
+    
+    if _project_root is None:
+        _project_root = os.getcwd()
+    
+    if _project_root and _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
+    
+    if '/opt/cryptocluster' not in sys.path and os.path.exists('/opt/cryptocluster'):
+        sys.path.insert(0, '/opt/cryptocluster')
+    
+    home_path = '/home/pi/Documents/CryptoCluster'
+    if home_path not in sys.path and os.path.exists(home_path):
+        sys.path.insert(0, home_path)
+    
+    # Importer les modules nécessaires
+    import ccxt
+    
+    # Créer le logger
+    worker_logger = logging.getLogger('dispy_worker.historical')
+    if not worker_logger.handlers:
+        console_handler = logging.StreamHandler()
+        console_handler.setLevel(logging.INFO)
+        console_formatter = logging.Formatter('%(asctime)s - [dispy_worker.historical] - %(levelname)s - %(message)s')
+        console_handler.setFormatter(console_formatter)
+        worker_logger.addHandler(console_handler)
+        worker_logger.setLevel(logging.INFO)
+    
+    # Définir _prepare_config localement
+    def _prepare_config_local(exchange_id, config=None):
+        if config is None:
+            try:
+                from config.exchanges_config import get_exchange_config
+                return get_exchange_config(exchange_id)
+            except:
+                return {}
+        return config
+    
+    # Cache local pour les objets exchange (pas besoin de lock car Dispy exécute séquentiellement)
+    if not hasattr(fetch_historical_ohlcv_worker, '_exchange_cache'):
+        fetch_historical_ohlcv_worker._exchange_cache = {}
+    
+    try:
+        # Convertir timeframe en secondes
+        timeframe_seconds = {
+            '1s': 1,
+            '1m': 60,
+            '5m': 300,
+            '15m': 900,
+            '1h': 3600,
+            '4h': 14400,
+            '1d': 86400
+        }.get(timeframe, 60)
+        
+        # Utiliser le cache d'exchange
+        cache_key = f"{exchange_id}:{hash(str(config))}"
+        exchange = None
+        
+        if cache_key in fetch_historical_ohlcv_worker._exchange_cache:
+            cached = fetch_historical_ohlcv_worker._exchange_cache[cache_key]
+            markets_ttl = 3600
+            if time.time() - cached['markets_loaded_at'] < markets_ttl:
+                exchange = cached['exchange']
+            else:
+                try:
+                    cached['exchange'].load_markets()
+                    cached['markets_loaded_at'] = time.time()
+                    exchange = cached['exchange']
+                except Exception as e:
+                    worker_logger.warning(f"[fetch_historical_ohlcv_worker] Erreur rechargement markets: {e}")
+                    del fetch_historical_ohlcv_worker._exchange_cache[cache_key]
+        
+        if exchange is None:
+            exchange_class = getattr(ccxt, exchange_id.lower())
+            exchange_config_dict = _prepare_config_local(exchange_id, config)
+            # Préparer la config pour CCXT
+            ccxt_config = {
+                'apiKey': exchange_config_dict.get('api_key'),
+                'secret': exchange_config_dict.get('api_secret'),
+                'enableRateLimit': True,
+                'timeout': exchange_config_dict.get('timeout', 30000),
+                'options': {}
+            }
+            if exchange_config_dict.get('sandbox', False):
+                ccxt_config['sandbox'] = True
+            exchange = exchange_class(ccxt_config)
+            exchange.load_markets()
+            
+            fetch_historical_ohlcv_worker._exchange_cache[cache_key] = {
+                'exchange': exchange,
+                'markets_loaded_at': time.time()
+            }
+            
+            if len(fetch_historical_ohlcv_worker._exchange_cache) > 10:
+                oldest_key = min(fetch_historical_ohlcv_worker._exchange_cache.keys(),
+                               key=lambda k: fetch_historical_ohlcv_worker._exchange_cache[k]['markets_loaded_at'])
+                try:
+                    old_exchange = fetch_historical_ohlcv_worker._exchange_cache[oldest_key]['exchange']
+                    if hasattr(old_exchange, 'close'):
+                        old_exchange.close()
+                except:
+                    pass
+                del fetch_historical_ohlcv_worker._exchange_cache[oldest_key]
+        
+        # Vérifier que le symbole existe
+        if symbol not in exchange.markets:
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'timeframe': timeframe,
+                'error': f"Symbol {symbol} not found on {exchange_id}",
+                'candles_fetched': 0,
+                'candles_stored': 0
+            }
+        
+        # Connexion InfluxDB Historique
+        influx_histo = InfluxDBClient(
+            host=influx_histo_host,
+            port=influx_histo_port,
+            database=influx_histo_database,
+            timeout=30
+        )
+        
+        # Créer la base si elle n'existe pas
+        try:
+            influx_histo.create_database(influx_histo_database)
+        except Exception:
+            pass  # La base existe déjà
+        
+        candles_fetched = 0
+        candles_stored = 0
+        errors = []
+        current_timestamp = start_timestamp_ms
+        increment_ms = timeframe_seconds * 1000 * limit_per_request
+        
+        worker_logger.info(f"Récupération historique {exchange_id}/{symbol}/{timeframe} depuis {datetime.fromtimestamp(start_timestamp_ms/1000)} jusqu'à {datetime.fromtimestamp(end_timestamp_ms/1000)}")
+        
+        while current_timestamp < end_timestamp_ms:
+            try:
+                # Récupérer un batch de bougies
+                ohlcv = exchange.fetch_ohlcv(symbol, timeframe, since=current_timestamp, limit=limit_per_request)
+                
+                if not ohlcv:
+                    worker_logger.info(f"Aucune donnée pour {exchange_id}/{symbol}/{timeframe} à partir de {datetime.fromtimestamp(current_timestamp/1000)}")
+                    break
+                
+                # Convertir en points InfluxDB
+                candle_points = []
+                for candle in ohlcv:
+                    timestamp_ms, open_price, high_price, low_price, close_price, volume = candle
+                    
+                    # Vérifier que la bougie est dans la plage demandée
+                    if timestamp_ms > end_timestamp_ms:
+                        break
+                    
+                    candle_point = {
+                        "measurement": "candles",
+                        "tags": {
+                            "exchange": exchange_id,
+                            "symbol": symbol,
+                            "timeframe": timeframe
+                        },
+                        "fields": {
+                            "open": float(open_price),
+                            "high": float(high_price),
+                            "low": float(low_price),
+                            "close": float(close_price),
+                            "volume": float(volume)
+                        },
+                        "time": timestamp_ms * 1000000  # Convertir en nanosecondes
+                    }
+                    candle_points.append(candle_point)
+                
+                # Enregistrer dans InfluxDB Historique par batch
+                if candle_points:
+                    batch_size = 1000
+                    for i in range(0, len(candle_points), batch_size):
+                        batch = candle_points[i:i + batch_size]
+                        try:
+                            influx_histo.write_points(batch)
+                            candles_stored += len(batch)
+                        except Exception as e:
+                            error_msg = f"Erreur écriture InfluxDB: {e}"
+                            worker_logger.error(error_msg)
+                            errors.append(error_msg)
+                    
+                    candles_fetched += len(candle_points)
+                    
+                    # Mettre à jour le timestamp pour la prochaine requête
+                    last_timestamp = candle_points[-1]['time'] / 1000000
+                    current_timestamp = int((last_timestamp * 1000) + (timeframe_seconds * 1000))
+                else:
+                    # Aucune bougie dans cette plage, avancer
+                    current_timestamp += increment_ms
+                
+                # Délai pour respecter les limites de rate
+                time.sleep(0.1)
+                
+            except ccxt.RateLimitExceeded:
+                worker_logger.warning(f"Rate limit atteint pour {exchange_id}/{symbol}/{timeframe}, attente...")
+                time.sleep(5)
+            except Exception as e:
+                error_msg = f"Exception lors de la récupération: {e}"
+                worker_logger.error(error_msg)
+                errors.append(error_msg)
+                current_timestamp += increment_ms
+                time.sleep(2)
+        
+        # Fermer les connexions
+        try:
+            exchange.close()
+        except:
+            pass
+        influx_histo.close()
+        
+        return {
+            'success': len(errors) == 0,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'timeframe': timeframe,
+            'candles_fetched': candles_fetched,
+            'candles_stored': candles_stored,
+            'errors': errors
+        }
+        
+    except Exception as e:
+        worker_logger.error(f"Erreur dans fetch_historical_ohlcv_worker: {e}", exc_info=True)
+        return {
+            'success': False,
+            'exchange_id': exchange_id,
+            'symbol': symbol,
+            'timeframe': timeframe,
+            'error': str(e),
+            'candles_fetched': 0,
+            'candles_stored': 0
+        }
+
+
 def calculate_candles_worker(exchange_id, symbol, timeframe, 
                              redis_host='localhost', redis_port=6379,
                              influx_host='localhost', influx_port=8086,

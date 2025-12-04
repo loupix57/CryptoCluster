@@ -40,7 +40,7 @@ class DistributedCollector:
     
     def __init__(self, cluster_nodes=None, redis_host=None, redis_port=None,
                  influx_host=None, influx_port=None, influx_database=None,
-                 job_timeout_seconds=180, wait_timeout_seconds=200, mode='full_pipeline',
+                 job_timeout_seconds=30, wait_timeout_seconds=60, mode='full_pipeline',
                  no_logs=False):
         """
         Initialise l'orchestrateur.
@@ -576,6 +576,9 @@ class DistributedCollector:
         # Importer time localement pour éviter les problèmes de scope dans les closures
         import time as time_module
         
+        # Enregistrer le temps de début de la collecte
+        collect_start_time = time_module.time()
+        
         # Compteur global pour la progression (défini avant show_progress)
         completed_count = {'value': 0}
         completed_lock = threading.Lock()
@@ -708,22 +711,30 @@ class DistributedCollector:
             threads.append(thread)
         
         # Attendre que tous les threads se terminent ou timeout
-        logger.info(f"Attente des résultats des jobs (timeout: {self.wait_timeout_seconds} secondes par job)...")
+        # Utiliser un timeout global pour éviter d'attendre trop longtemps
+        logger.info(f"Attente des résultats des jobs (timeout global: {self.wait_timeout_seconds} secondes)...")
         for i, thread in enumerate(threads):
             # Vérifier si on doit s'arrêter avant d'attendre chaque thread
             if hasattr(self, '_stop_flag') and self._stop_flag.is_set():
                 logger.info("Arrêt demandé, abandon des jobs restants...")
                 break
-            # Attendre avec un timeout plus court pour réagir plus vite au flag
-            thread.join(timeout=1)
+            
+            # Calculer le temps restant global
+            elapsed_wait = time_module.time() - collect_start_time
+            remaining_global_time = max(0, self.wait_timeout_seconds - elapsed_wait)
+            
+            if remaining_global_time <= 0:
+                logger.warning(f"Timeout global atteint ({self.wait_timeout_seconds}s), abandon des jobs restants...")
+                break
+            
+            # Timeout court par thread (max 2s) pour ne pas bloquer sur un seul job lent
+            thread_timeout = min(2, remaining_global_time)
+            thread.join(timeout=thread_timeout)
+            
             if thread.is_alive() and not (hasattr(self, '_stop_flag') and self._stop_flag.is_set()):
-                # Si le thread est toujours vivant et qu'on n'a pas demandé l'arrêt, continuer
-                # On va attendre jusqu'à wait_timeout_seconds au total
-                remaining_time = self.wait_timeout_seconds - 1
-                if remaining_time > 0:
-                    thread.join(timeout=remaining_time)
-                    if thread.is_alive():
-                        logger.warning(f"Job {i+1}/{len(threads)} n'a pas terminé dans les {self.wait_timeout_seconds} secondes, abandon...")
+                # Si le thread est toujours vivant, on continue avec les autres
+                # On ne bloque pas sur un seul thread lent
+                logger.debug(f"Job {i+1}/{len(threads)} toujours en cours, passage au suivant...")
             elif thread.is_alive():
                 # Si on a demandé l'arrêt, ne pas attendre les threads restants
                 break
@@ -749,6 +760,17 @@ class DistributedCollector:
         error_count = len(results) - success_count
         success_rate = (success_count / max(len(results), 1)) * 100
         
+        # Calculer la durée de la collecte
+        collect_duration = time_module.time() - collect_start_time
+        
+        # Formater la durée de manière lisible
+        if collect_duration < 60:
+            duration_str = f"{collect_duration:.2f}s"
+        else:
+            minutes = int(collect_duration // 60)
+            seconds = collect_duration % 60
+            duration_str = f"{minutes}m {seconds:.2f}s"
+        
         # Afficher les stats finales dans un tableau (en dehors des logs)
         import sys
         import time
@@ -764,6 +786,7 @@ class DistributedCollector:
         table_lines.append("=" * 80)
         table_lines.append(f"Total:        {len(results)} jobs")
         table_lines.append(f"Résultats:    ✓ {success_count:>4} succès  |  ✗ {error_count:>4} erreurs  |  Taux: {success_rate:>5.1f}%")
+        table_lines.append(f"Durée:        {duration_str}")
         table_lines.append("=" * 80)
         
         # Afficher le tableau
@@ -772,7 +795,7 @@ class DistributedCollector:
         sys.stdout.flush()
         
         # Aussi dans les logs pour l'historique
-        logger.info(f"✅ Collecte terminée: {len(results)} jobs | ✓{success_count} ✗{error_count} ({success_rate:.1f}% succès)")
+        logger.info(f"✅ Collecte terminée: {len(results)} jobs | ✓{success_count} ✗{error_count} ({success_rate:.1f}% succès) | Durée: {duration_str}")
     
     def collect_tickers_continuous(self, interval_seconds=1):
         """

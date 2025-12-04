@@ -149,7 +149,8 @@ def clear_databases():
     try:
         logger.info(f"Vidage RedisTimeSeries via SSH ({REDIS_HOST})...")
         # Utiliser redis-cli via SSH pour supprimer toutes les séries
-        cmd = f'ssh pi@{REDIS_HOST} "redis-cli --scan --pattern \\"tick:*\\" | xargs -r redis-cli DEL && redis-cli --scan --pattern \\"trade:*\\" | xargs -r redis-cli DEL && redis-cli --scan --pattern \\"candle:*\\" | xargs -r redis-cli DEL"'
+        # Utiliser -o StrictHostKeyChecking=no et -o BatchMode=yes pour éviter les prompts
+        cmd = f'ssh -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=5 pi@{REDIS_HOST} "redis-cli --scan --pattern \\"tick:*\\" | xargs -r redis-cli DEL && redis-cli --scan --pattern \\"trade:*\\" | xargs -r redis-cli DEL && redis-cli --scan --pattern \\"candle:*\\" | xargs -r redis-cli DEL"'
         result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
         if result.returncode == 0:
             logger.info("✓ RedisTimeSeries vidé")
@@ -171,28 +172,41 @@ def clear_databases():
     try:
         logger.info(f"Vidage InfluxDB via SSH ({INFLUX_HOST})...")
         # Utiliser influx via SSH pour supprimer et recréer la base
-        cmd = f'ssh pi@{INFLUX_HOST} "influx -execute \\"DROP DATABASE {INFLUX_DATABASE}\\" && influx -execute \\"CREATE DATABASE {INFLUX_DATABASE}\\""'
+        # Utiliser -o StrictHostKeyChecking=no et -o BatchMode=yes pour éviter les prompts
+        cmd = f'ssh -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=5 pi@{INFLUX_HOST} "influx -execute \\"DROP DATABASE {INFLUX_DATABASE}\\" && influx -execute \\"CREATE DATABASE {INFLUX_DATABASE}\\""'
         result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
         if result.returncode == 0:
             logger.info("✓ InfluxDB vidé (base supprimée et recréée)")
             influx_cleared = True
         else:
+            # Afficher les détails pour le débogage
+            if result.stdout:
+                logger.debug(f"Sortie SSH InfluxDB: {result.stdout}")
+            if result.stderr:
+                logger.debug(f"Erreur SSH InfluxDB: {result.stderr}")
+            
             # Vérifier si la base n'existe pas (erreur normale si on essaie de supprimer une base inexistante)
             if "database not found" in result.stderr.lower() or "does not exist" in result.stderr.lower():
                 # Créer la base si elle n'existe pas
-                create_cmd = f'ssh pi@{INFLUX_HOST} "influx -execute \\"CREATE DATABASE {INFLUX_DATABASE}\\""'
+                create_cmd = f'ssh -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=5 pi@{INFLUX_HOST} "influx -execute \\"CREATE DATABASE {INFLUX_DATABASE}\\""'
                 create_result = subprocess.run(create_cmd, shell=True, capture_output=True, text=True, timeout=10)
                 if create_result.returncode == 0:
                     logger.info("✓ InfluxDB créé (base n'existait pas)")
                     influx_cleared = True
                 else:
                     logger.warning(f"✗ Erreur création InfluxDB: {create_result.stderr}")
+                    if create_result.stdout:
+                        logger.debug(f"Sortie création InfluxDB: {create_result.stdout}")
             else:
-                logger.warning(f"✗ Erreur vidage InfluxDB: {result.stderr}")
+                # Vérifier si c'est un problème de connexion SSH
+                if "connection refused" in result.stderr.lower() or "could not resolve" in result.stderr.lower():
+                    logger.error(f"✗ Erreur de connexion SSH vers {INFLUX_HOST}: {result.stderr}")
+                else:
+                    logger.warning(f"✗ Erreur vidage InfluxDB: {result.stderr}")
     except subprocess.TimeoutExpired:
-        logger.error("✗ Timeout lors du vidage InfluxDB")
+        logger.error(f"✗ Timeout lors du vidage InfluxDB (connexion SSH vers {INFLUX_HOST})")
     except Exception as ssh_error:
-        logger.error(f"✗ Erreur SSH pour InfluxDB: {ssh_error}")
+        logger.error(f"✗ Erreur SSH pour InfluxDB ({INFLUX_HOST}): {ssh_error}")
     
     logger.info("=" * 60)
     if redis_cleared and influx_cleared:

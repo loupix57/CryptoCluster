@@ -5,7 +5,12 @@ Charge la configuration depuis nodes.yaml pour utiliser le storage_node.
 """
 
 import os
+from dotenv import load_dotenv
 from inventory.nodes import get_storage_node, get_influx_node, get_influx_histo_node
+
+# Charger les variables d'environnement depuis le fichier .env
+# Cela permet d'utiliser CANDLE_TIMEFRAMES depuis .env
+load_dotenv()
 
 # Récupérer le nœud de stockage depuis nodes.yaml
 STORAGE_NODE = get_storage_node()
