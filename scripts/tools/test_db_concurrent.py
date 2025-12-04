@@ -798,12 +798,17 @@ def main():
     print(f"  Lecture: {influx_histo_read_results['total_success']} succes, "
           f"{influx_histo_read_results['throughput']:.0f} ops/s")
     
-    # Nettoyage final
-    print("\nNettoyage des donnees de test...")
+    # Nettoyage final - s'assurer que toutes les donnees de test sont supprimees
+    print("\n" + "=" * 70)
+    print("NETTOYAGE FINAL DES DONNEES DE TEST")
+    print("=" * 70)
+    print("\nSuppression de toutes les donnees de test...")
+    
     cleanup_redis_test_data()
     cleanup_influx_test_data(influx_config)
     cleanup_influx_test_data(influx_histo_config)
     
+    print("\nNettoyage termine - toutes les donnees de test ont ete supprimees")
     print("\nTests termines!")
 
 
