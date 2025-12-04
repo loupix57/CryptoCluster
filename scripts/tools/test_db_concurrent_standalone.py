@@ -1,0 +1,661 @@
+"""
+Script de test standalone pour les bases de donnees avec connexions simultanees
+
+Version standalone qui n'a pas besoin du module config.
+Peut etre execute directement sur n'importe quel serveur.
+"""
+
+import os
+import sys
+import time
+import threading
+import random
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta
+import redis
+from influxdb import InfluxDBClient
+
+
+# Nombre de connexions simultanees (peut etre surcharge via variable d'environnement)
+NUM_CONNECTIONS = int(os.getenv('NUM_CONNECTIONS', '42'))
+
+# Nombre d'operations par connexion (peut etre surcharge via variable d'environnement)
+OPS_PER_CONNECTION = int(os.getenv('OPS_PER_CONNECTION', '100'))
+
+# Configuration par defaut (localhost)
+REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
+REDIS_PORT = int(os.getenv('REDIS_PORT', '6379'))
+REDIS_DB = int(os.getenv('REDIS_DB', '0'))
+
+INFLUX_HOST = os.getenv('INFLUX_HOST', 'localhost')
+INFLUX_PORT = int(os.getenv('INFLUX_PORT', '8086'))
+INFLUX_DATABASE = os.getenv('INFLUX_DATABASE', 'crypto')
+INFLUX_USER = os.getenv('INFLUX_USER', '')
+INFLUX_PASSWORD = os.getenv('INFLUX_PASSWORD', '')
+
+
+class RedisTester:
+    """Testeur pour Redis avec connexions simultanees"""
+    
+    def __init__(self, host, port, db):
+        self.host = host
+        self.port = port
+        self.db = db
+        self.results = {
+            'writes': {'success': 0, 'errors': 0, 'times': []},
+            'reads': {'success': 0, 'errors': 0, 'times': []}
+        }
+    
+    def write_test(self, connection_id):
+        """
+        Test d'ecriture pour une connexion
+        
+        Args:
+            connection_id: ID de la connexion (0 a NUM_CONNECTIONS-1)
+        
+        Returns:
+            dict: Resultats du test
+        """
+        client = None
+        try:
+            # Creer une nouvelle connexion Redis
+            client = redis.Redis(
+                host=self.host,
+                port=self.port,
+                db=self.db,
+                decode_responses=True,
+                socket_connect_timeout=5,
+                socket_timeout=5
+            )
+            
+            # Test de connexion
+            client.ping()
+            
+            write_times = []
+            errors = 0
+            
+            # Effectuer des ecritures
+            for i in range(OPS_PER_CONNECTION):
+                key = f"test:concurrent:{connection_id}:{i}"
+                value = f"value_{connection_id}_{i}_{random.random()}"
+                
+                start = time.time()
+                try:
+                    client.set(key, value)
+                    elapsed = time.time() - start
+                    write_times.append(elapsed)
+                except Exception as e:
+                    errors += 1
+                    print(f"Erreur ecriture Redis connexion {connection_id}, op {i}: {e}")
+            
+            return {
+                'connection_id': connection_id,
+                'success': OPS_PER_CONNECTION - errors,
+                'errors': errors,
+                'times': write_times
+            }
+            
+        except Exception as e:
+            print(f"Erreur connexion Redis {connection_id}: {e}")
+            return {
+                'connection_id': connection_id,
+                'success': 0,
+                'errors': OPS_PER_CONNECTION,
+                'times': []
+            }
+        finally:
+            if client:
+                client.close()
+    
+    def read_test(self, connection_id):
+        """
+        Test de lecture pour une connexion
+        
+        Args:
+            connection_id: ID de la connexion
+        
+        Returns:
+            dict: Resultats du test
+        """
+        client = None
+        try:
+            # Creer une nouvelle connexion Redis
+            client = redis.Redis(
+                host=self.host,
+                port=self.port,
+                db=self.db,
+                decode_responses=True,
+                socket_connect_timeout=5,
+                socket_timeout=5
+            )
+            
+            # Test de connexion
+            client.ping()
+            
+            read_times = []
+            errors = 0
+            
+            # Effectuer des lectures
+            for i in range(OPS_PER_CONNECTION):
+                key = f"test:concurrent:{connection_id}:{i}"
+                
+                start = time.time()
+                try:
+                    value = client.get(key)
+                    elapsed = time.time() - start
+                    read_times.append(elapsed)
+                    if value is None:
+                        errors += 1
+                except Exception as e:
+                    errors += 1
+                    print(f"Erreur lecture Redis connexion {connection_id}, op {i}: {e}")
+            
+            return {
+                'connection_id': connection_id,
+                'success': OPS_PER_CONNECTION - errors,
+                'errors': errors,
+                'times': read_times
+            }
+            
+        except Exception as e:
+            print(f"Erreur connexion Redis {connection_id}: {e}")
+            return {
+                'connection_id': connection_id,
+                'success': 0,
+                'errors': OPS_PER_CONNECTION,
+                'times': []
+            }
+        finally:
+            if client:
+                client.close()
+    
+    def run_write_test(self):
+        """Lance le test d'ecriture avec toutes les connexions simultanees"""
+        print(f"\n=== Test d'ecriture Redis avec {NUM_CONNECTIONS} connexions simultanees ===")
+        print(f"Chaque connexion effectue {OPS_PER_CONNECTION} ecritures")
+        
+        start_time = time.time()
+        results = []
+        
+        with ThreadPoolExecutor(max_workers=NUM_CONNECTIONS) as executor:
+            futures = [executor.submit(self.write_test, i) for i in range(NUM_CONNECTIONS)]
+            
+            for future in as_completed(futures):
+                result = future.result()
+                results.append(result)
+        
+        total_time = time.time() - start_time
+        
+        # Agreger les resultats
+        total_success = sum(r['success'] for r in results)
+        total_errors = sum(r['errors'] for r in results)
+        all_times = []
+        for r in results:
+            all_times.extend(r['times'])
+        
+        avg_time = sum(all_times) / len(all_times) if all_times else 0
+        min_time = min(all_times) if all_times else 0
+        max_time = max(all_times) if all_times else 0
+        
+        print(f"\nResultats ecriture Redis:")
+        print(f"  Temps total: {total_time:.2f}s")
+        print(f"  Operations reussies: {total_success}")
+        print(f"  Operations echouees: {total_errors}")
+        print(f"  Temps moyen par operation: {avg_time*1000:.2f}ms")
+        print(f"  Temps min: {min_time*1000:.2f}ms")
+        print(f"  Temps max: {max_time*1000:.2f}ms")
+        print(f"  Debit: {total_success/total_time:.0f} ops/s")
+        
+        return {
+            'total_time': total_time,
+            'total_success': total_success,
+            'total_errors': total_errors,
+            'avg_time': avg_time,
+            'min_time': min_time,
+            'max_time': max_time,
+            'throughput': total_success/total_time if total_time > 0 else 0
+        }
+    
+    def run_read_test(self):
+        """Lance le test de lecture avec toutes les connexions simultanees"""
+        print(f"\n=== Test de lecture Redis avec {NUM_CONNECTIONS} connexions simultanees ===")
+        print(f"Chaque connexion effectue {OPS_PER_CONNECTION} lectures")
+        
+        start_time = time.time()
+        results = []
+        
+        with ThreadPoolExecutor(max_workers=NUM_CONNECTIONS) as executor:
+            futures = [executor.submit(self.read_test, i) for i in range(NUM_CONNECTIONS)]
+            
+            for future in as_completed(futures):
+                result = future.result()
+                results.append(result)
+        
+        total_time = time.time() - start_time
+        
+        # Agreger les resultats
+        total_success = sum(r['success'] for r in results)
+        total_errors = sum(r['errors'] for r in results)
+        all_times = []
+        for r in results:
+            all_times.extend(r['times'])
+        
+        avg_time = sum(all_times) / len(all_times) if all_times else 0
+        min_time = min(all_times) if all_times else 0
+        max_time = max(all_times) if all_times else 0
+        
+        print(f"\nResultats lecture Redis:")
+        print(f"  Temps total: {total_time:.2f}s")
+        print(f"  Operations reussies: {total_success}")
+        print(f"  Operations echouees: {total_errors}")
+        print(f"  Temps moyen par operation: {avg_time*1000:.2f}ms")
+        print(f"  Temps min: {min_time*1000:.2f}ms")
+        print(f"  Temps max: {max_time*1000:.2f}ms")
+        print(f"  Debit: {total_success/total_time:.0f} ops/s")
+        
+        return {
+            'total_time': total_time,
+            'total_success': total_success,
+            'total_errors': total_errors,
+            'avg_time': avg_time,
+            'min_time': min_time,
+            'max_time': max_time,
+            'throughput': total_success/total_time if total_time > 0 else 0
+        }
+
+
+class InfluxTester:
+    """Testeur pour InfluxDB avec connexions simultanees"""
+    
+    def __init__(self, host, port, database, username=None, password=None):
+        self.host = host
+        self.port = port
+        self.database = database
+        self.username = username
+        self.password = password
+        self.results = {
+            'writes': {'success': 0, 'errors': 0, 'times': []},
+            'reads': {'success': 0, 'errors': 0, 'times': []}
+        }
+    
+    def write_test(self, connection_id):
+        """
+        Test d'ecriture pour une connexion
+        
+        Args:
+            connection_id: ID de la connexion
+        
+        Returns:
+            dict: Resultats du test
+        """
+        client = None
+        try:
+            # Creer une nouvelle connexion InfluxDB
+            client = InfluxDBClient(
+                host=self.host,
+                port=self.port,
+                database=self.database,
+                username=self.username,
+                password=self.password,
+                timeout=2
+            )
+            
+            # Verifier la connexion
+            client.ping()
+            
+            write_times = []
+            errors = 0
+            
+            # Effectuer des ecritures
+            base_time = datetime.utcnow()
+            for i in range(OPS_PER_CONNECTION):
+                timestamp = base_time + timedelta(seconds=i)
+                
+                # Creer un point de donnees (simule une bougie)
+                point = {
+                    "measurement": "test_candles",
+                    "tags": {
+                        "exchange": "test",
+                        "symbol": f"TEST/USDT",
+                        "timeframe": "1m",
+                        "connection": str(connection_id)
+                    },
+                    "time": timestamp.isoformat(),
+                    "fields": {
+                        "open": random.uniform(100, 200),
+                        "high": random.uniform(100, 200),
+                        "low": random.uniform(100, 200),
+                        "close": random.uniform(100, 200),
+                        "volume": random.uniform(1000, 10000)
+                    }
+                }
+                
+                start = time.time()
+                try:
+                    client.write_points([point])
+                    elapsed = time.time() - start
+                    write_times.append(elapsed)
+                except Exception as e:
+                    errors += 1
+                    print(f"Erreur ecriture InfluxDB connexion {connection_id}, op {i}: {e}")
+            
+            return {
+                'connection_id': connection_id,
+                'success': OPS_PER_CONNECTION - errors,
+                'errors': errors,
+                'times': write_times
+            }
+            
+        except Exception as e:
+            print(f"Erreur connexion InfluxDB {connection_id}: {e}")
+            return {
+                'connection_id': connection_id,
+                'success': 0,
+                'errors': OPS_PER_CONNECTION,
+                'times': []
+            }
+        finally:
+            if client:
+                client.close()
+    
+    def read_test(self, connection_id):
+        """
+        Test de lecture pour une connexion
+        
+        Args:
+            connection_id: ID de la connexion
+        
+        Returns:
+            dict: Resultats du test
+        """
+        client = None
+        try:
+            # Creer une nouvelle connexion InfluxDB
+            client = InfluxDBClient(
+                host=self.host,
+                port=self.port,
+                database=self.database,
+                username=self.username,
+                password=self.password,
+                timeout=2
+            )
+            
+            # Verifier la connexion
+            client.ping()
+            
+            read_times = []
+            errors = 0
+            
+            # Effectuer des lectures
+            for i in range(OPS_PER_CONNECTION):
+                query = f'''
+                SELECT open, high, low, close, volume
+                FROM test_candles
+                WHERE exchange = 'test' AND symbol = 'TEST/USDT' AND connection = '{connection_id}'
+                ORDER BY time DESC LIMIT 1
+                '''
+                
+                start = time.time()
+                try:
+                    result = client.query(query)
+                    elapsed = time.time() - start
+                    read_times.append(elapsed)
+                    
+                    # Verifier qu'on a des resultats
+                    points = list(result.get_points())
+                    if not points:
+                        errors += 1
+                except Exception as e:
+                    errors += 1
+                    print(f"Erreur lecture InfluxDB connexion {connection_id}, op {i}: {e}")
+            
+            return {
+                'connection_id': connection_id,
+                'success': OPS_PER_CONNECTION - errors,
+                'errors': errors,
+                'times': read_times
+            }
+            
+        except Exception as e:
+            print(f"Erreur connexion InfluxDB {connection_id}: {e}")
+            return {
+                'connection_id': connection_id,
+                'success': 0,
+                'errors': OPS_PER_CONNECTION,
+                'times': []
+            }
+        finally:
+            if client:
+                client.close()
+    
+    def run_write_test(self):
+        """Lance le test d'ecriture avec toutes les connexions simultanees"""
+        print(f"\n=== Test d'ecriture InfluxDB avec {NUM_CONNECTIONS} connexions simultanees ===")
+        print(f"Chaque connexion effectue {OPS_PER_CONNECTION} ecritures")
+        
+        start_time = time.time()
+        results = []
+        
+        with ThreadPoolExecutor(max_workers=NUM_CONNECTIONS) as executor:
+            futures = [executor.submit(self.write_test, i) for i in range(NUM_CONNECTIONS)]
+            
+            for future in as_completed(futures):
+                result = future.result()
+                results.append(result)
+        
+        total_time = time.time() - start_time
+        
+        # Agreger les resultats
+        total_success = sum(r['success'] for r in results)
+        total_errors = sum(r['errors'] for r in results)
+        all_times = []
+        for r in results:
+            all_times.extend(r['times'])
+        
+        avg_time = sum(all_times) / len(all_times) if all_times else 0
+        min_time = min(all_times) if all_times else 0
+        max_time = max(all_times) if all_times else 0
+        
+        print(f"\nResultats ecriture InfluxDB:")
+        print(f"  Temps total: {total_time:.2f}s")
+        print(f"  Operations reussies: {total_success}")
+        print(f"  Operations echouees: {total_errors}")
+        print(f"  Temps moyen par operation: {avg_time*1000:.2f}ms")
+        print(f"  Temps min: {min_time*1000:.2f}ms")
+        print(f"  Temps max: {max_time*1000:.2f}ms")
+        print(f"  Debit: {total_success/total_time:.0f} ops/s")
+        
+        return {
+            'total_time': total_time,
+            'total_success': total_success,
+            'total_errors': total_errors,
+            'avg_time': avg_time,
+            'min_time': min_time,
+            'max_time': max_time,
+            'throughput': total_success/total_time if total_time > 0 else 0
+        }
+    
+    def run_read_test(self):
+        """Lance le test de lecture avec toutes les connexions simultanees"""
+        print(f"\n=== Test de lecture InfluxDB avec {NUM_CONNECTIONS} connexions simultanees ===")
+        print(f"Chaque connexion effectue {OPS_PER_CONNECTION} lectures")
+        
+        start_time = time.time()
+        results = []
+        
+        with ThreadPoolExecutor(max_workers=NUM_CONNECTIONS) as executor:
+            futures = [executor.submit(self.read_test, i) for i in range(NUM_CONNECTIONS)]
+            
+            for future in as_completed(futures):
+                result = future.result()
+                results.append(result)
+        
+        total_time = time.time() - start_time
+        
+        # Agreger les resultats
+        total_success = sum(r['success'] for r in results)
+        total_errors = sum(r['errors'] for r in results)
+        all_times = []
+        for r in results:
+            all_times.extend(r['times'])
+        
+        avg_time = sum(all_times) / len(all_times) if all_times else 0
+        min_time = min(all_times) if all_times else 0
+        max_time = max(all_times) if all_times else 0
+        
+        print(f"\nResultats lecture InfluxDB:")
+        print(f"  Temps total: {total_time:.2f}s")
+        print(f"  Operations reussies: {total_success}")
+        print(f"  Operations echouees: {total_errors}")
+        print(f"  Temps moyen par operation: {avg_time*1000:.2f}ms")
+        print(f"  Temps min: {min_time*1000:.2f}ms")
+        print(f"  Temps max: {max_time*1000:.2f}ms")
+        print(f"  Debit: {total_success/total_time:.0f} ops/s")
+        
+        return {
+            'total_time': total_time,
+            'total_success': total_success,
+            'total_errors': total_errors,
+            'avg_time': avg_time,
+            'min_time': min_time,
+            'max_time': max_time,
+            'throughput': total_success/total_time if total_time > 0 else 0
+        }
+
+
+def cleanup_redis_test_data(host, port, db):
+    """Nettoie les donnees de test Redis"""
+    try:
+        client = redis.Redis(
+            host=host,
+            port=port,
+            db=db,
+            decode_responses=True,
+            socket_connect_timeout=2,
+            socket_timeout=2
+        )
+        
+        # Test de connexion rapide avec timeout
+        client.ping()
+        
+        # Supprimer toutes les cles de test
+        keys = client.keys("test:concurrent:*")
+        if keys:
+            client.delete(*keys)
+            print(f"  Nettoyage Redis: {len(keys)} cles supprimees")
+        else:
+            print(f"  Nettoyage Redis: aucune cle a supprimer")
+        
+        client.close()
+    except redis.ConnectionError:
+        print(f"  Nettoyage Redis: connexion impossible (Redis non accessible)")
+    except Exception:
+        print(f"  Nettoyage Redis: erreur")
+
+
+def cleanup_influx_test_data(host, port, database, username=None, password=None):
+    """Nettoie les donnees de test InfluxDB"""
+    try:
+        client = InfluxDBClient(
+            host=host,
+            port=port,
+            database=database,
+            username=username,
+            password=password,
+            timeout=2
+        )
+        
+        # Test de connexion rapide
+        client.ping()
+        
+        # Supprimer les donnees de test
+        query = "DROP MEASUREMENT test_candles"
+        try:
+            client.query(query)
+            print(f"  Nettoyage InfluxDB: mesure test_candles supprimee")
+        except Exception:
+            # La mesure n'existe peut-etre pas encore
+            print(f"  Nettoyage InfluxDB: mesure inexistante ou erreur")
+        
+        client.close()
+    except Exception:
+        print(f"  Nettoyage InfluxDB: connexion impossible (InfluxDB non accessible)")
+
+
+def main():
+    """Fonction principale"""
+    print("=" * 70)
+    print("Test des bases de donnees avec connexions simultanees")
+    print("=" * 70)
+    print(f"Nombre de connexions simultanees: {NUM_CONNECTIONS}")
+    print(f"Operations par connexion: {OPS_PER_CONNECTION}")
+    print(f"Total d'operations: {NUM_CONNECTIONS * OPS_PER_CONNECTION}")
+    
+    print(f"\nConfiguration Redis: {REDIS_HOST}:{REDIS_PORT}")
+    print(f"Configuration InfluxDB: {INFLUX_HOST}:{INFLUX_PORT}")
+    
+    # Nettoyer les anciennes donnees de test
+    print("\nNettoyage des anciennes donnees de test...")
+    cleanup_redis_test_data(REDIS_HOST, REDIS_PORT, REDIS_DB)
+    cleanup_influx_test_data(INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE, INFLUX_USER, INFLUX_PASSWORD)
+    
+    # Tests Redis
+    print("\n" + "=" * 70)
+    print("TESTS REDIS")
+    print("=" * 70)
+    
+    redis_tester = RedisTester(REDIS_HOST, REDIS_PORT, REDIS_DB)
+    
+    # Test d'ecriture Redis
+    redis_write_results = redis_tester.run_write_test()
+    
+    # Attendre un peu pour que les ecritures soient bien propagees
+    time.sleep(1)
+    
+    # Test de lecture Redis
+    redis_read_results = redis_tester.run_read_test()
+    
+    # Tests InfluxDB
+    print("\n" + "=" * 70)
+    print("TESTS INFLUXDB")
+    print("=" * 70)
+    
+    influx_tester = InfluxTester(INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE, INFLUX_USER, INFLUX_PASSWORD)
+    
+    # Test d'ecriture InfluxDB
+    influx_write_results = influx_tester.run_write_test()
+    
+    # Attendre un peu pour que les ecritures soient bien propagees
+    time.sleep(2)
+    
+    # Test de lecture InfluxDB
+    influx_read_results = influx_tester.run_read_test()
+    
+    # Resume final
+    print("\n" + "=" * 70)
+    print("RESUME DES TESTS")
+    print("=" * 70)
+    
+    print("\nRedis:")
+    print(f"  Ecriture: {redis_write_results['total_success']} succes, "
+          f"{redis_write_results['throughput']:.0f} ops/s")
+    print(f"  Lecture: {redis_read_results['total_success']} succes, "
+          f"{redis_read_results['throughput']:.0f} ops/s")
+    
+    print("\nInfluxDB:")
+    print(f"  Ecriture: {influx_write_results['total_success']} succes, "
+          f"{influx_write_results['throughput']:.0f} ops/s")
+    print(f"  Lecture: {influx_read_results['total_success']} succes, "
+          f"{influx_read_results['throughput']:.0f} ops/s")
+    
+    # Nettoyage final
+    print("\nNettoyage des donnees de test...")
+    cleanup_redis_test_data(REDIS_HOST, REDIS_PORT, REDIS_DB)
+    cleanup_influx_test_data(INFLUX_HOST, INFLUX_PORT, INFLUX_DATABASE, INFLUX_USER, INFLUX_PASSWORD)
+    
+    print("\nTests termines!")
+
+
+if __name__ == "__main__":
+    main()
+
