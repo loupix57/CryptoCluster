@@ -48,9 +48,9 @@ with open(config_file, 'r') as f:
     lines = f.readlines()
 
 # Modifications pour l'historique long terme
-# Section [coordinator] - moins de requetes simultanees (c'est pour l'historique)
+# Section [coordinator] - plus de requetes simultanees pour supporter les tests et requetes frequentes
 coordinator_mods = {
-    'max-concurrent-queries': 'max-concurrent-queries = 20',  # Moins que node8 car c'est pour l'historique
+    'max-concurrent-queries': 'max-concurrent-queries = 100',  # Augmente a 100 pour supporter les connexions simultanees
     'query-timeout': 'query-timeout = \"300s\"',  # Timeout plus long pour les requetes historiques
     'max-select-point': 'max-select-point = 500000000',  # Plus de points pour l'historique (500M)
     'max-select-series': 'max-select-series = 100000'  # Plus de series pour l'historique
@@ -254,7 +254,7 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Les modifications appliquees pour l'historique long terme:" -ForegroundColor Yellow
 Write-Host "  [coordinator]:" -ForegroundColor Gray
-Write-Host "    - max-concurrent-queries: 20 (moins que node8, c'est pour l'historique)" -ForegroundColor Gray
+Write-Host "    - max-concurrent-queries: 100 (augmente pour supporter les connexions simultanees)" -ForegroundColor Gray
 Write-Host "    - query-timeout: 300s (plus long pour requetes historiques)" -ForegroundColor Gray
 Write-Host "    - max-select-point: 500000000 (500M points)" -ForegroundColor Gray
 Write-Host "    - max-select-series: 100000" -ForegroundColor Gray
