@@ -145,3 +145,47 @@ INFLUX_PASSWORD=
 # Par défaut: 1m (seulement la bougie 1 minute)
 CANDLE_TIMEFRAMES=1m,5m,15m
 
+# ============================================================================
+# Configuration des données sociales (réseaux sociaux et articles)
+# ============================================================================
+# TWITTER / X API
+# Obtenir depuis https://developer.twitter.com/
+# 
+# Méthode 1 (recommandée) : Bearer Token direct
+TWITTER_BEARER_TOKEN=
+#
+# Méthode 2 : OAuth 2.0 avec Client ID et Secret (obtient automatiquement le Bearer Token)
+TWITTER_CLIENT_ID=
+TWITTER_CLIENT_SECRET=
+#
+# Alternative (ancien format, non supporté pour API v2) : API Key et Secret
+TWITTER_API_KEY=
+TWITTER_API_SECRET=
+
+# REDDIT API
+# Optionnel : permet plus de requêtes par minute
+# Créer une app sur https://www.reddit.com/prefs/apps
+REDDIT_CLIENT_ID=
+REDDIT_CLIENT_SECRET=
+# User-Agent personnalisé (recommandé)
+REDDIT_USER_AGENT=CryptoCluster/0.1.0
+
+# NEWSAPI
+# Obtenir une clé API gratuite depuis https://newsapi.org/
+# Limite gratuite : 100 requêtes/jour
+NEWSAPI_KEY=
+
+# CRYPTOPANIC
+# Agrégateur de news crypto depuis de nombreuses sources
+# API gratuite disponible : https://cryptopanic.com/developers/api/
+# Optionnel : clé API pour plus de requêtes
+CRYPTOPANIC_API_KEY=
+
+# COINGECKO NEWS
+# Actualités crypto depuis CoinGecko
+# Utilise la même clé que pour les métadonnées (COINGECKO_API_KEY)
+# Optionnel : fonctionne aussi sans clé avec limites
+
+# Timeout par défaut pour les requêtes API sociales (en secondes)
+SOCIAL_API_TIMEOUT=30
+
