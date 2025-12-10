@@ -6,6 +6,9 @@ dispy==4.15.2
 
 # CCXT - Bibliothèque exchanges (OBLIGATOIRE pour collecte)
 ccxt~=4.3
+# Cryptography : limiter à <41.0.0 pour éviter les problèmes DLL Rust sur Windows
+# Les versions >=41.0.0 utilisent Rust et nécessitent des DLLs supplémentaires
+cryptography<41.0.0
 
 # Redis (OBLIGATOIRE pour stockage)
 redis~=4.6

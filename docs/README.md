@@ -12,14 +12,12 @@ Collecte et stockage distribué de données crypto avec CCXT, RedisTimeSeries et
 
 ## Configuration actuelle
 
-- **Nœud de stockage** : `node8.lan` (RedisTimeSeries + InfluxDB)
+- **Nœud de stockage** : `node6.lan` (RedisTimeSeries + InfluxDB Historique)
+- **Nœud InfluxDB** : `node8.lan` (InfluxDB principal)
 - **Nœud master** : `node9.lan` (scheduler Dispy)
-- **Workers** : `node6.lan` à `node14.lan` (9 workers pour collecte et calculs)
-- **Exchanges** : Binance (1 seul pour commencer)
-- **Paires** : 
-  - Paires USDT : BTC, ETH, BNB, SOL, XRP, ADA, DOT, MATIC, LINK, AVAX, UNI, LTC, ATOM
-  - Paires EUR : BTC, ETH, XRP, BNB, SOL, ADA, DOT, MATIC, LINK, AVAX
-  - Paires croisées : BTC/ETH, ETH/XRP, BTC/XRP, etc. (pour arbitrage triangulaire)
+- **Workers** : `node5.lan` à `node14.lan` (10 workers pour collecte et calculs)
+- **Exchanges** : Binance (configurable via `.env`)
+- **Paires** : Configurées via `AUTO_PAIR_ASSETS` dans `.env` (par défaut: EUR, BTC, ETH, XRP)
 
 ## Quickstart
 
@@ -44,12 +42,13 @@ pip install -r requirements.txt
 
 ### Configuration
 
-1. **RedisTimeSeries** : doit être installé et démarré sur `node8.lan`
-2. **InfluxDB 1.8** : doit être installé et démarré sur `node8.lan`
-3. **Variables d'environnement** : optionnel, voir `config/storage_config.py`
+1. **RedisTimeSeries** : doit être installé et démarré sur `node6.lan`
+2. **InfluxDB 1.8** : doit être installé et démarré sur `node8.lan` (principal) et `node6.lan` (historique)
+3. **Variables d'environnement** : copier `env_example.txt` vers `.env` et configurer les clés API
 
 ### Fichiers de configuration
 
+- `.env` : Variables d'environnement (clés API, configuration des paires, etc.) - voir `env_example.txt`
 - `config/storage_config.py` : Configuration Redis et InfluxDB
 - `config/exchanges_config.py` : Configuration des exchanges
 - `inventory/nodes.yaml` : Configuration des nœuds du cluster
@@ -96,6 +95,44 @@ Le script lance automatiquement :
 - Calcul des stratégies (RSI)
 
 Appuyez sur `Ctrl+C` pour arrêter proprement.
+
+### 3. Récupération de données historiques
+
+Pour récupérer des données historiques depuis les exchanges et les stocker dans InfluxDB :
+
+```bash
+conda activate cryptocluster
+
+# Récupérer les 20 derniers jours pour plusieurs timeframes
+python scripts/tools/fetch_historical_data.py --exchange binance --timeframes 1m 5m 1h 6h --days 20
+
+# Récupérer les 2 dernières années
+python scripts/tools/fetch_historical_data.py --exchange binance --timeframes 1m 5m 1h 1d --years 2
+
+# Récupérer une période spécifique
+python scripts/tools/fetch_historical_data.py --exchange binance --timeframes 1h --start-date 2024-01-01 --end-date 2024-12-31
+
+# Récupérer pour un symbole spécifique
+python scripts/tools/fetch_historical_data.py --exchange binance --symbol BTC/EUR --timeframes 1m 5m 1h --days 30
+
+# Voir toutes les options
+python scripts/tools/fetch_historical_data.py --help
+```
+
+Le script utilise le cluster Dispy pour distribuer la récupération sur tous les workers, optimisant ainsi la vitesse de collecte. Les données sont stockées dans InfluxDB sur `node6.lan` (base `crypto_histo`).
+
+**Options principales :**
+- `--exchange` : Exchange à utiliser (ex: binance)
+- `--timeframes` : Timeframes à récupérer (ex: 1m 5m 1h 6h 1d)
+- `--days`, `--months`, `--years` : Période à récupérer depuis maintenant
+- `--start-date`, `--end-date` : Période spécifique (format: YYYY-MM-DD)
+- `--symbol` : Symbole spécifique (ex: BTC/EUR)
+- `--all-symbols` : Tous les symboles prioritaires
+- `--chunk-days` : Taille des chunks pour parallélisation (auto par défaut)
+- `--restart-workers` : Redémarrer les workers avant de commencer
+- `--clear-db` : Vider la base InfluxDB avant de commencer (ATTENTION: irréversible!)
+
+**Timeframes supportés :** 1m, 3m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d, 3d, 1w
 
 ### Méthodes alternatives
 
@@ -184,6 +221,9 @@ Ce script affiche :
 - `scripts/monitoring/check_influxdb.py` : Vérifie InfluxDB
 - `scripts/monitoring/monitor_system.py` : Vue d'ensemble du système
 - `scripts/monitoring/health_check.py` : Health checks rapides (retour de code, pour CI/cron)
+- `scripts/tools/test_all_dispy_nodes.py` : Test de tous les nœuds Dispy
+- `scripts/tools/test_all_pairs.py` : Vérification des paires disponibles sur un exchange
+- `scripts/dispy/diagnose_dispy_nodes.ps1` : Diagnostic des nœuds Dispy
 
 ## Documentation
 

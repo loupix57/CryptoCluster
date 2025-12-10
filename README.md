@@ -8,14 +8,12 @@ Consulte en priorité:
 
 ## Configuration actuelle
 
-- **Nœud de stockage** : `node8.lan` (RedisTimeSeries + InfluxDB)
-- **Nœud master** : `node13.lan` (scheduler Dispy)
-- **Workers** : `node6.lan` à `node14.lan` (9 workers pour collecte et calculs)
-- **Exchanges** : Binance (1 seul pour commencer)
-- **Paires** : 
-  - Paires USDT : BTC, ETH, BNB, SOL, XRP, ADA, DOT, MATIC, LINK, AVAX, UNI, LTC, ATOM
-  - Paires EUR : BTC, ETH, XRP, BNB, SOL, ADA, DOT, MATIC, LINK, AVAX
-  - Paires croisées : BTC/ETH, ETH/XRP, BTC/XRP, etc. (pour arbitrage triangulaire)
+- **Nœud de stockage** : `node6.lan` (RedisTimeSeries + InfluxDB Historique)
+- **Nœud InfluxDB** : `node8.lan` (InfluxDB principal)
+- **Nœud master** : `node9.lan` (scheduler Dispy)
+- **Workers** : `node5.lan` à `node14.lan` (10 workers pour collecte et calculs)
+- **Exchanges** : Binance (configurable via `.env`)
+- **Paires** : Configurées via `AUTO_PAIR_ASSETS` dans `.env` (par défaut: EUR, BTC, ETH, XRP)
 
 ## Installation rapide
 
@@ -28,12 +26,13 @@ pip install -r requirements.txt
 
 ### Configuration
 
-1. **RedisTimeSeries** : doit être installé et démarré sur `node8.lan`
-2. **InfluxDB 1.8** : doit être installé et démarré sur `node8.lan`
-3. **Variables d'environnement** : optionnel, voir `config/storage_config.py`
+1. **RedisTimeSeries** : doit être installé et démarré sur `node6.lan`
+2. **InfluxDB 1.8** : doit être installé et démarré sur `node8.lan` (principal) et `node6.lan` (historique)
+3. **Variables d'environnement** : copier `env_example.txt` vers `.env` et configurer les clés API
 
 ### Fichiers de configuration
 
+- `.env` : Variables d'environnement (clés API, configuration des paires, etc.) - voir `env_example.txt`
 - `config/storage_config.py` : Configuration Redis et InfluxDB
 - `config/exchanges_config.py` : Configuration des exchanges
 - `inventory/nodes.yaml` : Configuration des nœuds du cluster
@@ -46,22 +45,22 @@ Avant de lancer la collecte, découvre les paires disponibles sur l'exchange et 
 
 ```bash
 conda activate cryptocluster
-python scripts/discover_pairs.py
+python scripts/tools/discover_pairs.py
 ```
 
 Ce script va :
 - Se connecter à Binance
 - Lister toutes les paires disponibles
-- Filtrer les paires désirées (PRIORITY_SYMBOLS)
+- Filtrer les paires désirées (PRIORITY_SYMBOLS ou AUTO_PAIR_ASSETS depuis `.env`)
 - Trouver les cycles d'arbitrage (EUR → BTC → ETH → XRP → EUR, etc.)
 - Afficher les paires recommandées pour la collecte
 
 ### 2. Lancer le collector
 
 ```bash
-# 1) Déployer le code sur les nœuds (ignore node10 si hors ligne)
+# 1) Déployer le code sur les nœuds et redémarrer les workers
 conda activate cryptocluster
-scripts\dispy\deploy_project_code.ps1 -Force
+scripts\dispy\manage_dispy.ps1 -Action All
 
 # 2) Lancer le collector (détecte automatiquement les paires disponibles)
 python start_collector.py
@@ -82,22 +81,36 @@ Le script lance automatiquement :
 
 Appuyez sur `Ctrl+C` pour arrêter proprement.
 
-### Tests rapides Dispy
+### Récupération de données historiques
+
+Pour récupérer des données historiques depuis les exchanges :
 
 ```bash
 conda activate cryptocluster
-# Ping simple du scheduler
-python scripts/tools/test_dispy_simple.py
-# Vérifier tous les nœuds
+
+# Récupérer les 20 derniers jours pour plusieurs timeframes
+python scripts/tools/fetch_historical_data.py --exchange binance --timeframes 1m 5m 1h 6h --days 20
+
+# Récupérer les 2 dernières années
+python scripts/tools/fetch_historical_data.py --exchange binance --timeframes 1m 5m 1h 1d --years 2
+
+# Récupérer une période spécifique
+python scripts/tools/fetch_historical_data.py --exchange binance --timeframes 1h --start-date 2024-01-01 --end-date 2024-12-31
+
+# Voir toutes les options
+python scripts/tools/fetch_historical_data.py --help
+```
+
+Le script utilise le cluster Dispy pour distribuer la récupération sur tous les workers, optimisant ainsi la vitesse de collecte.
+
+### Tests et vérifications
+
+```bash
+conda activate cryptocluster
+# Vérifier tous les nœuds Dispy
 python scripts/tools/test_all_dispy_nodes.py
-# Vérifier connexion collector -> scheduler et assignations
-python scripts/tools/test_collector_scheduler.py
-# Distribution de jobs sur plusieurs nœuds
-python scripts/tools/test_multiple_nodes.py --jobs 20
-# Test complet scheduler + workers
-python scripts/tools/test_scheduler_workers.py
-# Vérifier les imports côté workers
-python scripts/tools/test_import_worker.py
+# Vérifier les paires disponibles sur un exchange
+python scripts/tools/test_all_pairs.py
 ```
 
 ### Méthodes alternatives
@@ -189,20 +202,23 @@ python scripts/monitoring/health_check.py
 
 - `scripts/monitoring/check_redis.py` : Vérifie Redis et RedisTimeSeries
 - `scripts/monitoring/check_influxdb.py` : Vérifie InfluxDB
-- `scripts/diagnose_dispy_nodes.ps1` : Diagnostic des nœuds Dispy
+- `scripts/dispy/diagnose_dispy_nodes.ps1` : Diagnostic des nœuds Dispy
 - `scripts/monitoring/monitor_system.py` : Vue d'ensemble du système
 - `scripts/monitoring/health_check.py` : Health checks rapides (retour de code, pour CI/cron)
+- `scripts/tools/test_all_dispy_nodes.py` : Test de tous les nœuds Dispy
+- `scripts/tools/test_all_pairs.py` : Vérification des paires disponibles sur un exchange
 
 ### Outils Dispy
 
+- `scripts/dispy/manage_dispy.ps1` : Script unifié pour déployer et gérer le cluster Dispy
+  - `-Action All` : Déploie le code, met à jour les workers et redémarre tout
+  - `-Action Deploy` : Déploie uniquement le code
+  - `-Action Restart` : Redémarre uniquement les workers
 - `scripts/dispy/deploy_project_code.ps1` : Copier le code sous /opt/cryptocluster et mettre à jour PYTHONPATH
 - `scripts/dispy/deploy_dispy_worker.ps1` : Déployer/mettre à jour le worker systemd sur les nœuds
-- `scripts/dispy/update_dispy_worker_ips.ps1` : Mettre à jour les IPs dans le service sur chaque nœud
 - `scripts/dispy/diagnose_dispy_nodes.ps1` : Diagnostiquer les nœuds qui ne se connectent pas
 - `scripts/dispy/dispy_worker.py` : Script Python exécuté sur les nœuds (service)
 - `scripts/dispy/dispy_worker.service` : Unité systemd du worker
-
-Astuce: un script unifié `scripts/dispy/manage_dispy.ps1` est fourni pour déployer et redémarrer rapidement (voir section Scripts).
 
 ### Outils SSH
 

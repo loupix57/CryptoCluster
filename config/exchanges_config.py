@@ -15,6 +15,57 @@ from dotenv import load_dotenv
 # Cela permet d'utiliser les clés API sans les mettre en dur dans le code
 load_dotenv()
 
+# Génération automatique de paires depuis une liste d'assets
+# Exemple: AUTO_PAIR_ASSETS="EUR,BTC,XRP" => EUR/BTC, EUR/XRP, BTC/XRP
+# AUTO_PAIR_INCLUDE_REVERSE=true ajoute aussi BTC/EUR, XRP/EUR, XRP/BTC
+# Supporte aussi PRIORITY_QUOTES comme alias (pour compatibilité)
+AUTO_PAIR_ASSETS = os.getenv('AUTO_PAIR_ASSETS', '') or os.getenv('PRIORITY_QUOTES', '')
+# Par défaut, ne pas inclure les inverses (car redondant sur la plupart des exchanges)
+# Les exchanges ont généralement une seule direction (ex: BTC/EUR mais pas EUR/BTC)
+AUTO_PAIR_INCLUDE_REVERSE = os.getenv('AUTO_PAIR_INCLUDE_REVERSE', 'false').lower() == 'true'
+
+
+def _generate_pairs_from_assets(assets, include_reverse=False):
+    """
+    Génère toutes les combinaisons possibles à partir d'une liste d'assets.
+    
+    Note: Sur la plupart des exchanges, seule une direction est disponible
+    (ex: Binance a BTC/EUR mais pas EUR/BTC). Les paires sont générées avec
+    les cryptos en base et les fiats en quote pour correspondre au format Binance.
+    
+    Args:
+        assets: Liste d'assets (ex: ['EUR', 'BTC', 'ETH'])
+        include_reverse: Si True, génère aussi les paires inverses (déconseillé)
+    
+    Returns:
+        Liste de paires au format BASE/QUOTE (ex: ['BTC/EUR', 'ETH/EUR', 'BTC/ETH'])
+    """
+    pairs = []
+    cleaned_assets = [a.strip().upper() for a in assets if a.strip()]
+    
+    # Définir l'ordre de priorité : les cryptos avant les fiats
+    # Les fiats sont généralement en quote (EUR, USD, USDT, etc.)
+    fiats = {'EUR', 'USD', 'USDT', 'USDC', 'BUSD', 'GBP', 'JPY', 'CHF', 'AUD', 'CAD'}
+    
+    # Trier les assets : cryptos d'abord, puis fiats
+    crypto_assets = [a for a in cleaned_assets if a not in fiats]
+    fiat_assets = [a for a in cleaned_assets if a in fiats]
+    sorted_assets = crypto_assets + fiat_assets
+    
+    # Générer les paires : crypto/crypto et crypto/fiat
+    for i in range(len(sorted_assets)):
+        for j in range(i + 1, len(sorted_assets)):
+            base = sorted_assets[i]
+            quote = sorted_assets[j]
+            pairs.append(f"{base}/{quote}")
+            
+            # Ajouter aussi la paire inverse seulement si explicitement demandé
+            # (généralement inutile car les exchanges n'ont qu'une direction)
+            if include_reverse:
+                pairs.append(f"{quote}/{base}")
+    
+    return pairs
+
 # Configuration par défaut appliquée à tous les exchanges
 # Peut être surchargée par la configuration spécifique de chaque exchange
 DEFAULT_CONFIG = {
@@ -133,7 +184,7 @@ DISPY_EXCHANGE_JOBS = {
 
 # Symboles prioritaires pour le trading
 # Inclut des paires EUR et des paires croisées pour l'arbitrage
-PRIORITY_SYMBOLS = [
+DEFAULT_PRIORITY_SYMBOLS = [
     # Paires principales USDT
     'BTC/USDT',   # Bitcoin
     'ETH/USDT',   # Ethereum
@@ -182,6 +233,35 @@ PRIORITY_SYMBOLS = [
     'EUR/USDT',   # Euro/Tether (si disponible)
     'EUR/USDC',   # Euro/USD Coin (si disponible)
 ]
+
+# Générer automatiquement les paires si demandé via .env
+AUTO_GENERATED_SYMBOLS = []
+if AUTO_PAIR_ASSETS:
+    try:
+        # Nettoyer et parser la liste d'assets
+        # Supporte les virgules et les points-virgules comme séparateurs
+        ASSET_LIST = [asset.strip().upper() for asset in AUTO_PAIR_ASSETS.replace(';', ',').split(',') if asset.strip()]
+        if len(ASSET_LIST) >= 2:  # Il faut au moins 2 assets pour créer des paires
+            AUTO_GENERATED_SYMBOLS = _generate_pairs_from_assets(ASSET_LIST, include_reverse=AUTO_PAIR_INCLUDE_REVERSE)
+            # Log pour debug
+            import logging
+            logging.debug(f"Génération automatique: {len(AUTO_GENERATED_SYMBOLS)} paires créées depuis AUTO_PAIR_ASSETS={AUTO_PAIR_ASSETS}")
+        else:
+            import logging
+            logging.warning(f"AUTO_PAIR_ASSETS={AUTO_PAIR_ASSETS} contient moins de 2 assets, utilisation de la liste par défaut")
+    except Exception as e:
+        # En cas d'erreur, on garde la liste par défaut
+        import logging
+        logging.warning(f"Erreur lors de la génération automatique des paires: {e}. Utilisation de la liste par défaut.")
+        AUTO_GENERATED_SYMBOLS = []
+
+# Si génération auto active et qu'on a des paires générées, on l'utilise, sinon on garde la liste par défaut
+PRIORITY_SYMBOLS = AUTO_GENERATED_SYMBOLS if AUTO_GENERATED_SYMBOLS else DEFAULT_PRIORITY_SYMBOLS
+
+# Log pour debug (seulement si AUTO_PAIR_ASSETS est défini mais qu'on utilise quand même la liste par défaut)
+if AUTO_PAIR_ASSETS and not AUTO_GENERATED_SYMBOLS:
+    import logging
+    logging.warning(f"AUTO_PAIR_ASSETS={AUTO_PAIR_ASSETS} est défini mais aucune paire n'a été générée. Vérifie le format (ex: 'EUR,BTC,ETH')")
 
 # Timeframes supportés
 # Format standard CCXT pour les périodes de bougies

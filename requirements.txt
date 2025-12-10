@@ -2,6 +2,9 @@
 
 # CCXT - Bibliothèque exchanges
 ccxt~=4.3
+# Cryptography : limiter à <41.0.0 pour éviter les problèmes DLL Rust sur Windows
+# Les versions >=41.0.0 utilisent Rust et nécessitent des DLLs supplémentaires
+cryptography<41.0.0
 
 # Dispy - distribution de calcul
 # 4.15.2 corrige des soucis réseau connus

@@ -1,8 +1,23 @@
-# Script PowerShell pour déployer dispy_worker sur tous les nœuds
-# Usage: .\scripts\dispy\deploy_dispy_worker.ps1
+# Script PowerShell pour déployer dispy_worker et optionnellement le code du projet sur tous les nœuds
+# Usage: 
+#   .\scripts\dispy\deploy_dispy_worker.ps1                    # Déploie seulement le worker
+#   .\scripts\dispy\deploy_dispy_worker.ps1 -Deploy           # Déploie le worker + le code du projet
+#   .\scripts\dispy\deploy_dispy_worker.ps1 -All               # Déploie tout (worker + code + redémarre)
+
+param(
+    [switch]$Deploy,      # Déployer aussi le code du projet
+    [switch]$All,         # Déployer tout (worker + code + redémarrer workers)
+    [switch]$Force        # Pas de confirmation
+)
 
 Write-Host "============================================================" -ForegroundColor Cyan
 Write-Host "Déploiement Dispy Worker sur tous les nœuds" -ForegroundColor Cyan
+if ($Deploy -or $All) {
+    Write-Host "  + Code du projet (exchanges/, config/, etc.)" -ForegroundColor Yellow
+}
+if ($All) {
+    Write-Host "  + Redémarrage des workers" -ForegroundColor Yellow
+}
 Write-Host "============================================================" -ForegroundColor Cyan
 
 # Charger les nœuds depuis nodes.yaml
@@ -53,11 +68,32 @@ Write-Host "`n✅ Fichiers trouvés:" -ForegroundColor Green
 Write-Host "  - $workerScript" -ForegroundColor Gray
 Write-Host "  - $serviceFile" -ForegroundColor Gray
 
-# Confirmer avant de continuer
-$confirm = Read-Host "`nContinuer le déploiement sur $($workers.Count) nœuds ? (O/N)"
-if ($confirm -ne "O" -and $confirm -ne "o") {
-    Write-Host "Déploiement annulé." -ForegroundColor Yellow
-    exit 0
+# Vérifier le code du projet si --Deploy ou --All
+if ($Deploy -or $All) {
+    $projectRoot = (Get-Location).Path
+    if (-not (Test-Path "$projectRoot\exchanges")) {
+        Write-Host "`n❌ Répertoire 'exchanges' introuvable dans $projectRoot" -ForegroundColor Red
+        Write-Host "   Assure-toi d'exécuter ce script depuis la racine du projet" -ForegroundColor Yellow
+        exit 1
+    }
+    Write-Host "  - Code du projet: $projectRoot" -ForegroundColor Gray
+    Write-Host "    (exchanges/, config/, etc. seront déployés vers /opt/cryptocluster)" -ForegroundColor Gray
+}
+
+# Confirmer avant de continuer (sauf si -Force)
+if (-not $Force) {
+    $action = "déployer le worker"
+    if ($Deploy -or $All) {
+        $action += " + le code du projet"
+    }
+    if ($All) {
+        $action += " + redémarrer les workers"
+    }
+    $confirm = Read-Host "`nContinuer le déploiement ($action) sur $($workers.Count) nœuds ? (O/N)"
+    if ($confirm -ne "O" -and $confirm -ne "o") {
+        Write-Host "Déploiement annulé." -ForegroundColor Yellow
+        exit 0
+    }
 }
 
 # Compteur de succès/échecs
@@ -116,6 +152,107 @@ foreach ($node in $workers) {
     }
     
     try {
+        # 0. Déployer le code du projet si demandé
+        if ($Deploy -or $All) {
+            $projectRoot = (Get-Location).Path
+            $remoteProjectPath = "/opt/cryptocluster"
+            
+            Write-Host "📦 Déploiement du code du projet vers $remoteProjectPath..." -ForegroundColor Yellow
+            
+            # Créer le répertoire avec les bonnes permissions (sudo nécessaire pour /opt)
+            Write-Host "  🔧 Création du répertoire avec permissions..." -ForegroundColor Yellow
+            # Supprimer l'ancien répertoire s'il existe et recréer avec les bonnes permissions
+            $createDirCmd = "ssh -o StrictHostKeyChecking=no -o BatchMode=yes pi@${node} `"sudo rm -rf $remoteProjectPath 2>/dev/null; sudo mkdir -p $remoteProjectPath && sudo chown -R pi:pi $remoteProjectPath && sudo chmod -R u+rwX,go+rX $remoteProjectPath`""
+            $createResult = Invoke-Expression $createDirCmd 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "❌ Échec création répertoire: $createResult" -ForegroundColor Red
+                $failCount++
+                $failedNodes += $node
+                continue
+            }
+            
+            # Vérifier que les permissions sont correctes
+            $checkPermsCmd = "ssh -o StrictHostKeyChecking=no -o BatchMode=yes pi@${node} `"test -w $remoteProjectPath && echo 'OK' || echo 'FAIL'`""
+            $checkResult = Invoke-Expression $checkPermsCmd 2>&1
+            if ($checkResult -notmatch 'OK') {
+                Write-Host "⚠️  Permissions incorrectes, tentative de correction..." -ForegroundColor Yellow
+                $fixPermsCmd = "ssh -o StrictHostKeyChecking=no -o BatchMode=yes pi@${node} `"sudo chown -R pi:pi $remoteProjectPath && sudo chmod -R u+rwX,go+rX $remoteProjectPath`""
+                $fixResult = Invoke-Expression $fixPermsCmd 2>&1
+            }
+            Write-Host "  ✅ Répertoire créé avec permissions" -ForegroundColor Green
+            
+            # Copier le code avec scp récursif vers un répertoire temporaire accessible à pi
+            Write-Host "  📤 Copie du code (scp récursif)..." -ForegroundColor Yellow
+            
+            # Utiliser un répertoire temporaire dans /home/pi pour éviter les problèmes de permissions
+            $tempRemotePath = "/home/pi/cryptocluster_temp"
+            
+            # Créer le répertoire temporaire
+            $createTempCmd = "ssh -o StrictHostKeyChecking=no -o BatchMode=yes pi@${node} `"rm -rf $tempRemotePath && mkdir -p $tempRemotePath`""
+            $createTempResult = Invoke-Expression $createTempCmd 2>&1
+            
+            # Copier seulement les répertoires essentiels pour les workers Dispy
+            $dirsToCopy = @('exchanges', 'config')
+            $copiedCount = 0
+            $failedDirs = @()
+            
+            foreach ($dir in $dirsToCopy) {
+                $localDir = Join-Path $projectRoot $dir
+                if (Test-Path $localDir) {
+                    Write-Host "    📁 Copie de ${dir}..." -ForegroundColor Gray
+                    $scpDir = "scp -r -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=30 `"$localDir`" pi@${node}:$tempRemotePath/ 2>&1"
+                    $scpResult = Invoke-Expression $scpDir 2>&1
+                    if ($LASTEXITCODE -eq 0) {
+                        $copiedCount++
+                    } else {
+                        Write-Host "    ⚠️  Échec copie ${dir}: $scpResult" -ForegroundColor Yellow
+                        $failedDirs += $dir
+                    }
+                }
+            }
+            
+            # Copier aussi les fichiers racine importants
+            $rootFiles = @('requirements.txt', 'requirements-workers.txt', 'requirements-workers-ai.txt', 'pytest.ini')
+            foreach ($file in $rootFiles) {
+                $localFile = Join-Path $projectRoot $file
+                if (Test-Path $localFile) {
+                    $scpFile = "scp -o StrictHostKeyChecking=no -o BatchMode=yes -o ConnectTimeout=30 `"$localFile`" pi@${node}:$tempRemotePath/ 2>&1"
+                    $scpResult = Invoke-Expression $scpFile 2>&1
+                    if ($LASTEXITCODE -ne 0) {
+                        Write-Host "    ⚠️  Échec copie ${file}: $scpResult" -ForegroundColor Yellow
+                    }
+                }
+            }
+            
+            # Vérifier qu'au moins les répertoires essentiels ont été copiés
+            if ($copiedCount -eq 0) {
+                Write-Host "❌ Aucun répertoire copié avec succès" -ForegroundColor Red
+                $failCount++
+                $failedNodes += $node
+                continue
+            }
+            
+            if ($failedDirs.Count -gt 0) {
+                Write-Host "  ⚠️  Répertoires non copiés: $($failedDirs -join ', ')" -ForegroundColor Yellow
+            }
+            
+            Write-Host "  ✅ $copiedCount/$($dirsToCopy.Count) répertoires copiés vers répertoire temporaire" -ForegroundColor Green
+            
+            # Déplacer le répertoire temporaire vers /opt/cryptocluster avec sudo
+            Write-Host "  🔄 Déplacement vers $remoteProjectPath..." -ForegroundColor Yellow
+            $moveCmd = "ssh -o StrictHostKeyChecking=no -o BatchMode=yes pi@${node} `"sudo rm -rf $remoteProjectPath && sudo mv $tempRemotePath $remoteProjectPath && sudo chown -R pi:pi $remoteProjectPath && sudo chmod -R u+rwX,go+rX $remoteProjectPath`""
+            $moveResult = Invoke-Expression $moveCmd 2>&1
+            if ($LASTEXITCODE -ne 0) {
+                Write-Host "❌ Échec déplacement vers ${remoteProjectPath}: $moveResult" -ForegroundColor Red
+                $failCount++
+                $failedNodes += $node
+                continue
+            }
+            Write-Host "  ✅ Code déployé dans $remoteProjectPath" -ForegroundColor Green
+            
+            Write-Host "✅ Code du projet déployé" -ForegroundColor Green
+        }
+        
         # 1. Modifier le script worker pour utiliser /tmp/dispy_worker.log
         Write-Host "📝 Configuration des logs vers /tmp/dispy_worker.log..." -ForegroundColor Yellow
         $workerContent = Get-Content $workerScript -Raw
@@ -200,11 +337,15 @@ foreach ($node in $workers) {
         Write-Host "✅ Installation terminée avec succès" -ForegroundColor Green
         $successCount++
         
-        # 5. Optionnel: Redémarrer le service
+        # 5. Redémarrer le service (toujours, surtout si code déployé)
         Write-Host "🔄 Redémarrage du service..." -ForegroundColor Yellow
-        $restartCommand = "ssh pi@${node} `"sudo systemctl restart dispy_worker 2>&1 || echo 'Service non démarré (normal si première installation)'`""
+        $restartCommand = "ssh -o StrictHostKeyChecking=no -o BatchMode=yes pi@${node} `"sudo systemctl restart dispy_worker`""
         $result = Invoke-Expression $restartCommand 2>&1
-        Write-Host "✅ Service redémarré" -ForegroundColor Green
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "✅ Service redémarré" -ForegroundColor Green
+        } else {
+            Write-Host "⚠️  Service non démarré (peut être normal si première installation)" -ForegroundColor Yellow
+        }
         
         # 6. Vérifier le statut
         Write-Host "📊 Vérification du statut..." -ForegroundColor Yellow

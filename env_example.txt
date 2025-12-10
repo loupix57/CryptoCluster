@@ -93,6 +93,12 @@ DEFAULT_SANDBOX=false
 # Rate limiting : requêtes par seconde (0 = pas de limite)
 RATE_LIMIT_PER_SECOND=10
 
+# Génération automatique des paires depuis une liste d'assets (optionnel)
+# Exemple: AUTO_PAIR_ASSETS=EUR,BTC,XRP => EUR/BTC, EUR/XRP, BTC/XRP
+# AUTO_PAIR_INCLUDE_REVERSE est à true par défaut pour générer aussi BTC/EUR, XRP/EUR, XRP/BTC
+AUTO_PAIR_ASSETS=
+AUTO_PAIR_INCLUDE_REVERSE=true
+
 # Exchanges activés par défaut (séparés par des virgules)
 ENABLED_EXCHANGES=binance,coinbasepro,kraken,bybit,kucoin
 
@@ -137,11 +143,61 @@ INFLUX_USER=
 INFLUX_PASSWORD=
 
 # ============================================================================
+# Configuration des paires de trading (génération automatique)
+# ============================================================================
+# Liste d'assets pour générer automatiquement toutes les combinaisons de paires
+# Exemple: AUTO_PAIR_ASSETS=EUR,BTC,XRP génère:
+#   - EUR/BTC, EUR/XRP, BTC/XRP
+#   - BTC/EUR, XRP/EUR, XRP/BTC (inverses inclus par défaut)
+# Si cette variable est définie, elle remplace la liste PRIORITY_SYMBOLS par défaut
+# Format: séparés par des virgules (ex: "EUR,BTC,XRP")
+# Par défaut: vide (utilise la liste PRIORITY_SYMBOLS par défaut)
+AUTO_PAIR_ASSETS=
+
+# Inclure les paires inverses lors de la génération automatique
+# Si true, génère aussi BTC/EUR en plus de EUR/BTC (généralement inutile)
+# Si false (recommandé), génère seulement EUR/BTC (pas d'inverse)
+# Note: Sur la plupart des exchanges, seule une direction est disponible
+# (ex: Binance a BTC/EUR mais pas EUR/BTC), donc false est recommandé
+AUTO_PAIR_INCLUDE_REVERSE=false
+
+# ============================================================================
 # Configuration des bougies (chandelles)
 # ============================================================================
 # Timeframes calculés automatiquement lors de la collecte de tickers
 # Format: séparés par des virgules ou espaces (ex: "1m,5m,15m" ou "1m 5m 15m")
-# Valeurs possibles: 1s, 1m, 5m, 15m, 1h, 4h, 1d
+# 
+# Timeframes supportés par CCXT/Binance (format standard):
+#   - 1m, 3m, 5m, 15m, 30m (minutes)
+#   - 1h, 2h, 4h, 6h, 8h, 12h (heures)
+#   - 1d, 3d (jours)
+#   - 1w (semaine)
+# 
+# Note: Certains timeframes peuvent ne pas être disponibles sur tous les exchanges
 # Par défaut: 1m (seulement la bougie 1 minute)
 CANDLE_TIMEFRAMES=1m,5m,15m
+
+# ============================================================================
+# Cryptomonnaies disponibles (pour génération automatique de paires)
+# ============================================================================
+# Liste des cryptos principales supportées (utilisées dans DEFAULT_PRIORITY_SYMBOLS):
+# 
+# Cryptos principales:
+#   - BTC (Bitcoin), ETH (Ethereum), BNB (Binance Coin), SOL (Solana)
+#   - XRP (Ripple), ADA (Cardano), DOGE (Dogecoin), DOT (Polkadot)
+#   - MATIC (Polygon), LINK (Chainlink), AVAX (Avalanche), UNI (Uniswap)
+#   - LTC (Litecoin), ATOM (Cosmos)
+# 
+# Devises fiat:
+#   - EUR (Euro), USD (US Dollar), USDT (Tether), USDC (USD Coin)
+#   - BUSD (Binance USD), GBP, JPY, CHF, AUD, CAD
+# 
+# Pour générer automatiquement des paires, utilise AUTO_PAIR_ASSETS:
+#   Exemple: AUTO_PAIR_ASSETS=EUR,BTC,ETH,XRP
+#   Génère: BTC/EUR, ETH/EUR, XRP/EUR, BTC/ETH, BTC/XRP, ETH/XRP
+# 
+# Paires par défaut (si AUTO_PAIR_ASSETS n'est pas défini):
+#   - USDT pairs: BTC/USDT, ETH/USDT, BNB/USDT, SOL/USDT, XRP/USDT, etc.
+#   - EUR pairs: BTC/EUR, ETH/EUR, XRP/EUR, etc.
+#   - Cross pairs: BNB/BTC, SOL/BTC, ADA/ETH, etc.
 

@@ -1454,6 +1454,7 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
     import sys
     import os
     import time
+    import threading
     import logging
     from datetime import datetime, timedelta
     from influxdb import InfluxDBClient
@@ -1513,15 +1514,26 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
         fetch_historical_ohlcv_worker._exchange_cache = {}
     
     try:
+        # Normaliser le timeframe en minuscules (Binance et autres exchanges exigent des minuscules)
+        timeframe = timeframe.lower()
+        
         # Convertir timeframe en secondes
         timeframe_seconds = {
             '1s': 1,
             '1m': 60,
+            '3m': 180,
             '5m': 300,
             '15m': 900,
+            '30m': 1800,
             '1h': 3600,
+            '2h': 7200,
             '4h': 14400,
-            '1d': 86400
+            '6h': 21600,
+            '8h': 28800,
+            '12h': 43200,
+            '1d': 86400,
+            '3d': 259200,
+            '1w': 604800
         }.get(timeframe, 60)
         
         # Utiliser le cache d'exchange
@@ -1586,32 +1598,112 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
                 'candles_stored': 0
             }
         
-        # Connexion InfluxDB Historique
-        influx_histo = InfluxDBClient(
-            host=influx_histo_host,
-            port=influx_histo_port,
-            database=influx_histo_database,
-            timeout=30
-        )
+        # Connexion InfluxDB Historique avec timeout plus long et retry
+        # Le timeout est augmenté à 60 secondes pour gérer les connexions lentes
+        influx_histo = None
+        max_retries = 3
+        retry_delay = 5
         
-        # Créer la base si elle n'existe pas
-        try:
-            influx_histo.create_database(influx_histo_database)
-        except Exception:
-            pass  # La base existe déjà
+        for attempt in range(max_retries):
+            try:
+                influx_histo = InfluxDBClient(
+                    host=influx_histo_host,
+                    port=influx_histo_port,
+                    database=influx_histo_database,
+                    timeout=60  # Timeout augmenté à 60 secondes
+                )
+                
+                # Tester la connexion en essayant de créer la base
+                # Si la connexion échoue, cela lèvera une exception
+                try:
+                    influx_histo.create_database(influx_histo_database)
+                except Exception:
+                    pass  # La base existe déjà, c'est normal
+                
+                # Test de connexion : ping InfluxDB avec timeout explicite
+                # Utiliser un thread avec timeout pour éviter que ping() reste bloqué
+                ping_success = False
+                ping_error = None
+                
+                def do_ping():
+                    nonlocal ping_success, ping_error
+                    try:
+                        influx_histo.ping()
+                        ping_success = True
+                    except Exception as e:
+                        ping_error = e
+                
+                ping_thread = threading.Thread(target=do_ping, daemon=True)
+                ping_thread.start()
+                ping_thread.join(timeout=30)  # Timeout de 30 secondes pour le ping
+                
+                if ping_thread.is_alive():
+                    # Le ping n'a pas terminé dans les 30 secondes
+                    raise Exception("Timeout lors du ping InfluxDB (30s)")
+                elif not ping_success:
+                    # Le ping a échoué
+                    raise Exception(f"Ping InfluxDB échoué: {ping_error}")
+                
+                worker_logger.info(f"Connexion InfluxDB Historique réussie: {influx_histo_host}:{influx_histo_port}/{influx_histo_database}")
+                break
+                
+            except Exception as conn_error:
+                if attempt < max_retries - 1:
+                    worker_logger.warning(f"Tentative de connexion InfluxDB échouée (tentative {attempt + 1}/{max_retries}): {conn_error}. Nouvelle tentative dans {retry_delay}s...")
+                    time.sleep(retry_delay)
+                else:
+                    # Dernière tentative échouée
+                    error_msg = f"Impossible de se connecter à InfluxDB Historique {influx_histo_host}:{influx_histo_port} après {max_retries} tentatives: {conn_error}"
+                    worker_logger.error(error_msg)
+                    return {
+                        'success': False,
+                        'exchange_id': exchange_id,
+                        'symbol': symbol,
+                        'timeframe': timeframe,
+                        'error': error_msg,
+                        'candles_fetched': 0,
+                        'candles_stored': 0
+                    }
+        
+        if influx_histo is None:
+            error_msg = f"Impossible de créer la connexion InfluxDB Historique {influx_histo_host}:{influx_histo_port}"
+            worker_logger.error(error_msg)
+            return {
+                'success': False,
+                'exchange_id': exchange_id,
+                'symbol': symbol,
+                'timeframe': timeframe,
+                'error': error_msg,
+                'candles_fetched': 0,
+                'candles_stored': 0
+            }
         
         candles_fetched = 0
         candles_stored = 0
         errors = []
         current_timestamp = start_timestamp_ms
-        increment_ms = timeframe_seconds * 1000 * limit_per_request
         
-        worker_logger.info(f"Récupération historique {exchange_id}/{symbol}/{timeframe} depuis {datetime.fromtimestamp(start_timestamp_ms/1000)} jusqu'à {datetime.fromtimestamp(end_timestamp_ms/1000)}")
+        # Optimisation : augmenter la limite pour les timeframes longs (Binance supporte jusqu'à 5000)
+        optimized_limit = limit_per_request
+        if timeframe_seconds >= 3600:  # 1h ou plus
+            optimized_limit = min(5000, limit_per_request * 2)
+        elif timeframe_seconds >= 300:  # 5m ou plus
+            optimized_limit = min(2000, limit_per_request)
         
+        increment_ms = timeframe_seconds * 1000 * optimized_limit
+        
+        total_duration_seconds = (end_timestamp_ms - start_timestamp_ms) / 1000
+        estimated_candles = int(total_duration_seconds / timeframe_seconds)
+        estimated_requests = max(1, estimated_candles // optimized_limit)
+        
+        worker_logger.info(f"Récupération historique {exchange_id}/{symbol}/{timeframe} depuis {datetime.fromtimestamp(start_timestamp_ms/1000)} jusqu'à {datetime.fromtimestamp(end_timestamp_ms/1000)} (~{estimated_candles} bougies, ~{estimated_requests} requêtes)")
+        
+        request_count = 0
         while current_timestamp < end_timestamp_ms:
             try:
-                # Récupérer un batch de bougies
-                ohlcv = exchange.fetch_ohlcv(symbol, timeframe, since=current_timestamp, limit=limit_per_request)
+                # Récupérer un batch de bougies avec limite optimisée
+                ohlcv = exchange.fetch_ohlcv(symbol, timeframe, since=current_timestamp, limit=optimized_limit)
+                request_count += 1
                 
                 if not ohlcv:
                     worker_logger.info(f"Aucune donnée pour {exchange_id}/{symbol}/{timeframe} à partir de {datetime.fromtimestamp(current_timestamp/1000)}")
@@ -1644,20 +1736,44 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
                     }
                     candle_points.append(candle_point)
                 
-                # Enregistrer dans InfluxDB Historique par batch
+                # Enregistrer dans InfluxDB Historique par batch (batch plus grand pour optimiser)
                 if candle_points:
-                    batch_size = 1000
+                    # Batch plus grand pour InfluxDB (5000 au lieu de 1000)
+                    batch_size = 5000
                     for i in range(0, len(candle_points), batch_size):
                         batch = candle_points[i:i + batch_size]
-                        try:
-                            influx_histo.write_points(batch)
-                            candles_stored += len(batch)
-                        except Exception as e:
-                            error_msg = f"Erreur écriture InfluxDB: {e}"
-                            worker_logger.error(error_msg)
-                            errors.append(error_msg)
+                        # Retry pour les erreurs de connexion/timeout
+                        write_success = False
+                        write_retries = 3
+                        for write_attempt in range(write_retries):
+                            try:
+                                influx_histo.write_points(batch)
+                                candles_stored += len(batch)
+                                write_success = True
+                                break
+                            except Exception as e:
+                                if write_attempt < write_retries - 1:
+                                    # Retry avec délai progressif
+                                    retry_delay = (write_attempt + 1) * 2
+                                    worker_logger.warning(f"Erreur écriture InfluxDB (tentative {write_attempt + 1}/{write_retries}): {e}. Nouvelle tentative dans {retry_delay}s...")
+                                    time.sleep(retry_delay)
+                                else:
+                                    # Dernière tentative échouée
+                                    error_msg = f"Erreur écriture InfluxDB après {write_retries} tentatives: {e}"
+                                    worker_logger.error(error_msg)
+                                    errors.append(error_msg)
+                        
+                        if not write_success:
+                            # Si l'écriture a échoué après tous les retries, on continue quand même
+                            # pour ne pas bloquer la récupération des autres bougies
+                            worker_logger.warning(f"Impossible d'écrire le batch {i//batch_size + 1}, continuation...")
                     
                     candles_fetched += len(candle_points)
+                    
+                    # Log progression tous les 10 requêtes
+                    if request_count % 10 == 0:
+                        progress_pct = ((current_timestamp - start_timestamp_ms) / (end_timestamp_ms - start_timestamp_ms)) * 100
+                        worker_logger.info(f"Progression {exchange_id}/{symbol}/{timeframe}: {progress_pct:.1f}% ({candles_fetched} bougies récupérées, {candles_stored} stockées)")
                     
                     # Mettre à jour le timestamp pour la prochaine requête
                     last_timestamp = candle_points[-1]['time'] / 1000000
@@ -1666,8 +1782,9 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
                     # Aucune bougie dans cette plage, avancer
                     current_timestamp += increment_ms
                 
-                # Délai pour respecter les limites de rate
-                time.sleep(0.1)
+                # Délai réduit pour respecter les limites de rate (0.05s au lieu de 0.1s)
+                # CCXT gère déjà le rate limiting automatiquement
+                time.sleep(0.05)
                 
             except ccxt.RateLimitExceeded:
                 worker_logger.warning(f"Rate limit atteint pour {exchange_id}/{symbol}/{timeframe}, attente...")
