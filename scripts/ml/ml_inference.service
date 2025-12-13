@@ -1,0 +1,24 @@
+[Unit]
+Description=CryptoCluster ML Inference Service
+After=network.target redis.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/cryptocluster
+Environment="PYTHONPATH=/opt/cryptocluster"
+# Utilise Python système directement (pas de venv/conda)
+ExecStart=/usr/bin/python3 /opt/cryptocluster/scripts/ml/realtime_inference.py \
+    --exchange binance \
+    --symbols BTC/EUR ETH/EUR \
+    --timeframes 1m 5m \
+    --models-dir /opt/cryptocluster/models \
+    --interval 60
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+

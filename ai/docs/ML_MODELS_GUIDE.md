@@ -81,7 +81,7 @@ data = DataLoader.load_from_influxdb(
 )
 
 # Ou depuis un fichier CSV
-# data = DataLoader.load_from_csv('data/btc_usdt.csv')
+# data = DataLoader.load_from_influxdb(...)  # Charger depuis InfluxDB
 ```
 
 ### 1.2 Feature Engineering

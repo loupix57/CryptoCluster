@@ -28,3 +28,6 @@ workers:
 # Nœud orchestrateur (scheduler Dispy)
 master: node9.lan
 
+# Nœud dédié ML/IA (inference des modèles)
+ml_node: node15.lan
+

@@ -73,6 +73,20 @@ def get_influx_node():
     return config.get('storage_node', 'node6.lan')
 
 
+def get_ml_node():
+    """
+    Retourne le nœud dédié ML/IA.
+    
+    Si ml_node est défini dans nodes.yaml, l'utilise.
+    Sinon, retourne None.
+    
+    Returns:
+        str: Nom d'hôte ou IP du nœud ML (ex: 'node15.lan') ou None
+    """
+    config = load_nodes_config()
+    return config.get('ml_node', None)
+
+
 def get_influx_histo_node():
     """
     Retourne le nœud InfluxDB pour l'historique des chandelles.

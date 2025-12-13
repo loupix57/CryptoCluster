@@ -47,7 +47,8 @@ print(f"Données chargées: {len(data)} bougies")
 
 ```python
 # Si tu as exporté les données en CSV
-data = DataLoader.load_from_csv('data/btc_usdt_historical.csv')
+# Charger les données depuis InfluxDB (voir scripts/ml/train_models.py)
+# data = load_data_from_influxdb(exchange, symbol, timeframe, start_dt, end_dt, influx_cfg)
 ```
 
 ## Étape 2 : Feature Engineering

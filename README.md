@@ -11,6 +11,7 @@ Consulte en priorité:
 - **Nœud de stockage** : `node6.lan` (RedisTimeSeries)
 - **Nœud InfluxDB Historique** : `node8.lan` (InfluxDB pour données historiques et indicateurs)
 - **Nœud master** : `node9.lan` (scheduler Dispy)
+- **Nœud ML/IA** : Configuré dans `inventory/nodes.yaml` comme `ml_node` (inference des modèles ML en temps réel)
 - **Workers** : `node5.lan` à `node14.lan` (10 workers pour collecte et calculs)
 - **Exchanges** : Binance (configurable via `.env`)
 - **Paires** : Configurées via `AUTO_PAIR_ASSETS` dans `.env` (par défaut: EUR, BTC, ETH, XRP)
@@ -138,6 +139,29 @@ Les indicateurs sont stockés dans InfluxDB (base `crypto_histo` sur `node8.lan`
 - `labels` : Labels pour l'entraînement ML (retours futurs, classes)
 
 Voir `docs/indicators_storage_guide.md` pour plus de détails.
+
+### Entraînement et inference ML
+
+L'entraînement et l'inference se font directement sur le nœud ML (configuré dans `inventory/nodes.yaml`) pour profiter des bibliothèques optimisées :
+
+```powershell
+# 1. Déployer le code d'entraînement (utilise ml_node depuis nodes.yaml)
+.\scripts\ml\deploy_training.ps1
+
+# 2. Entraîner les modèles sur le nœud ML (via SSH)
+# Le nœud ML est configuré dans inventory/nodes.yaml (ml_node)
+ssh pi@<ml_node> "cd /opt/cryptocluster && python3 scripts/ml/train_models.py --exchange binance --symbols BTC/EUR ETH/EUR --timeframes 1m 5m --years 2"
+
+# 3. Déployer le système d'inference (si pas déjà fait)
+.\scripts\ml\deploy_inference.ps1
+
+# 4. Démarrer le service d'inference
+ssh pi@<ml_node> "sudo systemctl start ml_inference.service"
+```
+
+Les modèles sont entraînés et stockés sur le nœud ML, qui fait aussi l'inference en temps réel depuis RedisTimeSeries.
+
+Voir `docs/ml_trading_pipeline.md` et `docs/ml_node_setup.md` pour plus de détails.
 
 ### Tests et vérifications
 
