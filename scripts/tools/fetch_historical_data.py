@@ -1060,10 +1060,10 @@ except Exception as e:
                     chunk_index += 1
         else:
             # Fallback : créer toutes les combinaisons (si validation non disponible)
-            for symbol in symbols:
-                for timeframe in timeframes:
-                    exchange_config = get_exchange_config(args.exchange)
-                    for chunk_start, chunk_end in chunks:
+        for symbol in symbols:
+            for timeframe in timeframes:
+                exchange_config = get_exchange_config(args.exchange)
+                for chunk_start, chunk_end in chunks:
                         if chunk_index not in jobs_by_chunk:
                             jobs_by_chunk[chunk_index] = []
                         jobs_by_chunk[chunk_index].append((args.exchange, symbol, timeframe, exchange_config, chunk_start, chunk_end))
@@ -1106,135 +1106,135 @@ except Exception as e:
                 logger.info(f"Traitement batch {batch_idx + 1}/{len(all_jobs_batches)}: {len(job_batch)} jobs")
             
             # Soumettre les jobs du batch
-            submitted_jobs = []
+        submitted_jobs = []
             for job_data in job_batch:
-                if len(job_data) == 6:
-                    # Format avec chunks
-                    exchange_id, symbol, timeframe, exchange_config, chunk_start, chunk_end = job_data
-                    # Utiliser les dates du chunk
-                    if chunk_start is None:
-                        start_timestamp = int((datetime.now() - timedelta(days=365)).timestamp() * 1000)
-                    else:
-                        start_timestamp = int(chunk_start.timestamp() * 1000)
-                    
-                    if chunk_end is None:
-                        end_timestamp = int(datetime.now().timestamp() * 1000)
-                    else:
-                        end_timestamp = int(chunk_end.timestamp() * 1000)
+            if len(job_data) == 6:
+                # Format avec chunks
+                exchange_id, symbol, timeframe, exchange_config, chunk_start, chunk_end = job_data
+                # Utiliser les dates du chunk
+                if chunk_start is None:
+                    start_timestamp = int((datetime.now() - timedelta(days=365)).timestamp() * 1000)
                 else:
-                    # Format ancien (backward compatibility)
-                    exchange_id, symbol, timeframe, exchange_config = job_data
-                    # Convertir les dates en timestamps
-                    if start_date is None:
-                        start_timestamp = int((datetime.now() - timedelta(days=365)).timestamp() * 1000)
-                    else:
-                        start_timestamp = int(start_date.timestamp() * 1000)
-                    
-                    if end_date is None:
-                        end_timestamp = int(datetime.now().timestamp() * 1000)
-                    else:
-                        end_timestamp = int(end_date.timestamp() * 1000)
+                    start_timestamp = int(chunk_start.timestamp() * 1000)
                 
-                if not args.no_logs:
-                    logger.debug(f"Soumission job: {exchange_id}/{symbol}/{timeframe} ({datetime.fromtimestamp(start_timestamp/1000)} -> {datetime.fromtimestamp(end_timestamp/1000)})")
-                
-                job = client._submit_job(
-                    fetch_historical_ohlcv_worker,
-                    exchange_id,
-                    symbol,
-                    timeframe,
-                    start_timestamp,
-                    end_timestamp,
-                    args.limit,
-                    influx_histo_config['host'],
-                    influx_histo_config['port'],
-                    influx_histo_config['database'],
-                    exchange_config,
-                    timeout=900  # 15 minutes par job (augmenté pour les gros volumes)
-                )
-                
-                if job is None:
-                    if not args.no_logs:
-                        logger.error(f"Échec soumission job: {exchange_id}/{symbol}/{timeframe} (job is None)")
-                    # Créer un résultat d'erreur
-                    submitted_jobs.append((None, exchange_id, symbol, timeframe))
+                if chunk_end is None:
+                    end_timestamp = int(datetime.now().timestamp() * 1000)
                 else:
-                    submitted_jobs.append((job, exchange_id, symbol, timeframe))
+                    end_timestamp = int(chunk_end.timestamp() * 1000)
+            else:
+                # Format ancien (backward compatibility)
+                exchange_id, symbol, timeframe, exchange_config = job_data
+                # Convertir les dates en timestamps
+                if start_date is None:
+                    start_timestamp = int((datetime.now() - timedelta(days=365)).timestamp() * 1000)
+                else:
+                    start_timestamp = int(start_date.timestamp() * 1000)
+                
+                if end_date is None:
+                    end_timestamp = int(datetime.now().timestamp() * 1000)
+                else:
+                    end_timestamp = int(end_date.timestamp() * 1000)
             
             if not args.no_logs:
-                logger.info(f"Batch {batch_idx + 1}: {len(submitted_jobs)} jobs soumis, attente des résultats...")
+                logger.debug(f"Soumission job: {exchange_id}/{symbol}/{timeframe} ({datetime.fromtimestamp(start_timestamp/1000)} -> {datetime.fromtimestamp(end_timestamp/1000)})")
             
+            job = client._submit_job(
+                fetch_historical_ohlcv_worker,
+                exchange_id,
+                symbol,
+                timeframe,
+                start_timestamp,
+                end_timestamp,
+                args.limit,
+                influx_histo_config['host'],
+                influx_histo_config['port'],
+                influx_histo_config['database'],
+                exchange_config,
+                timeout=900  # 15 minutes par job (augmenté pour les gros volumes)
+            )
+            
+            if job is None:
+                if not args.no_logs:
+                    logger.error(f"Échec soumission job: {exchange_id}/{symbol}/{timeframe} (job is None)")
+                # Créer un résultat d'erreur
+                submitted_jobs.append((None, exchange_id, symbol, timeframe))
+            else:
+                submitted_jobs.append((job, exchange_id, symbol, timeframe))
+        
+        if not args.no_logs:
+                logger.info(f"Batch {batch_idx + 1}: {len(submitted_jobs)} jobs soumis, attente des résultats...")
+        
             # Attendre les résultats de ce batch avant de passer au suivant
             batch_results = []
-            completed_count = {'value': 0}
-            completed_lock = threading.Lock()
-            progress_stop = threading.Event()
+        completed_count = {'value': 0}
+        completed_lock = threading.Lock()
+        progress_stop = threading.Event()
             batch_start_time = time.time()
-            
+        
             # Thread pour afficher la barre de progression du batch
-            def show_progress():
-                """Affiche une barre de progression sur une seule ligne avec \r"""
-                bar_length = 50
-                progress_line = "\r"
+        def show_progress():
+            """Affiche une barre de progression sur une seule ligne avec \r"""
+            bar_length = 50
+            progress_line = "\r"
+            
+            while not progress_stop.is_set():
+                time.sleep(0.5)  # Mise à jour toutes les 0.5 secondes
                 
-                while not progress_stop.is_set():
-                    time.sleep(0.5)  # Mise à jour toutes les 0.5 secondes
-                    
-                    with completed_lock:
-                        completed = completed_count['value']
-                    
-                    if completed >= len(submitted_jobs):
-                        break
-                    
-                    # Calculer le pourcentage
-                    percent = (completed / len(submitted_jobs)) * 100
-                    filled = int(bar_length * completed / len(submitted_jobs))
-                    
-                    # Créer la barre de progression
-                    bar = '█' * filled + '░' * (bar_length - filled)
-                    
-                    # Afficher sur stdout avec \r pour réécrire la même ligne
+                with completed_lock:
+                    completed = completed_count['value']
+                
+                if completed >= len(submitted_jobs):
+                    break
+                
+                # Calculer le pourcentage
+                percent = (completed / len(submitted_jobs)) * 100
+                filled = int(bar_length * completed / len(submitted_jobs))
+                
+                # Créer la barre de progression
+                bar = '█' * filled + '░' * (bar_length - filled)
+                
+                # Afficher sur stdout avec \r pour réécrire la même ligne
                     progress_line = f"\r⏳ Batch {batch_idx + 1}/{len(all_jobs_batches)}: [{bar}] {completed}/{len(submitted_jobs)} ({percent:.1f}%)"
-                    sys.stdout.write(progress_line)
-                    sys.stdout.flush()
-                
-                # Effacer la ligne finale
-                clear_line = "\r" + " " * max(len(progress_line), 1) + "\r"
-                sys.stdout.write(clear_line)
+                sys.stdout.write(progress_line)
                 sys.stdout.flush()
             
-            progress_thread = threading.Thread(target=show_progress, daemon=True)
-            progress_thread.start()
-            client_ref['progress_stop'] = progress_stop
+                # Effacer la ligne finale quand le thread se termine
+            clear_line = "\r" + " " * max(len(progress_line), 1) + "\r"
+            sys.stdout.write(clear_line)
+            sys.stdout.flush()
+        
+        progress_thread = threading.Thread(target=show_progress, daemon=True)
+        progress_thread.start()
+        client_ref['progress_stop'] = progress_stop
+        
+        def wait_job(job, exchange_id, symbol, timeframe, result_list, index):
+            """Attendre un job dans un thread séparé avec timeout explicite"""
+            # Si job est None, erreur de soumission
+            if job is None:
+                result_list[index] = {
+                    'success': False,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'timeframe': timeframe,
+                    'error': 'Job submission failed (job is None)',
+                    'candles_fetched': 0,
+                    'candles_stored': 0
+                }
+                with completed_lock:
+                    completed_count['value'] += 1
+                return
             
-            def wait_job(job, exchange_id, symbol, timeframe, result_list, index):
-                """Attendre un job dans un thread séparé avec timeout explicite"""
-                # Si job est None, erreur de soumission
-                if job is None:
-                    result_list[index] = {
-                        'success': False,
-                        'exchange_id': exchange_id,
-                        'symbol': symbol,
-                        'timeframe': timeframe,
-                        'error': 'Job submission failed (job is None)',
-                        'candles_fetched': 0,
-                        'candles_stored': 0
-                    }
-                    with completed_lock:
-                        completed_count['value'] += 1
-                    return
-                
-                job_result = {'done': False, 'result': None, 'error': None}
+            job_result = {'done': False, 'result': None, 'error': None}
                 job_cancelled = {'value': False}  # Flag pour n'annuler qu'une seule fois
                 
                 # Référence au cluster pour pouvoir annuler le job si nécessaire
                 cluster_ref = client.cluster if hasattr(client, 'cluster') else None
-                
-                def execute_job():
-                    """Exécuter le job dans un thread séparé"""
-                    try:
-                        if stop_event.is_set():
-                            raise KeyboardInterrupt()
+            
+            def execute_job():
+                """Exécuter le job dans un thread séparé"""
+                try:
+                    if stop_event.is_set():
+                        raise KeyboardInterrupt()
                         # Appel job() sans timeout - le timeout est géré via threading
                         # Dans Dispy, job() ne prend pas de paramètre timeout
                         # Logs réduits pour optimiser les performances
@@ -1263,29 +1263,29 @@ except Exception as e:
                         stop_checker.start()
                         
                         # Appeler job() sans paramètre - le timeout est géré par thread.join()
-                        res = job()
+                    res = job()
                         
                         # Pas de log "terminé" pour optimiser
-                        job_result['result'] = res
-                        job_result['done'] = True
-                    except KeyboardInterrupt:
-                        job_result['error'] = 'Interrupted'
-                        job_result['done'] = True
-                    except Exception as job_error:
+                    job_result['result'] = res
+                    job_result['done'] = True
+                except KeyboardInterrupt:
+                    job_result['error'] = 'Interrupted'
+                    job_result['done'] = True
+                except Exception as job_error:
                         error_msg = str(job_error)
-                        if not args.no_logs:
+                    if not args.no_logs:
                             logger.error(f"Erreur job {exchange_id}/{symbol}/{timeframe}: {error_msg}")
                         else:
                             # En mode no_logs, afficher quand même les erreurs importantes
                             logger.error(f"Erreur {exchange_id}/{symbol}/{timeframe}: {error_msg}")
                         job_result['error'] = f'Job execution error: {error_msg}'
-                        job_result['done'] = True
-                
-                # Exécuter le job dans un thread avec timeout
-                import threading
-                job_thread = threading.Thread(target=execute_job, daemon=True)
-                job_thread.start()
-                
+                    job_result['done'] = True
+            
+            # Exécuter le job dans un thread avec timeout
+            import threading
+            job_thread = threading.Thread(target=execute_job, daemon=True)
+            job_thread.start()
+            
                 # Vérifier périodiquement le statut du job pour diagnostiquer les blocages
                 start_time = time.time()
                 check_interval = 60  # Vérifier toutes les 60 secondes (réduit pour optimiser)
@@ -1413,9 +1413,9 @@ except Exception as e:
                     
                     # Attendre un peu avant de vérifier à nouveau (join avec timeout court)
                     job_thread.join(timeout=5)
-                
-                if not job_result['done']:
-                    # Timeout - le job n'a pas terminé
+            
+            if not job_result['done']:
+                # Timeout - le job n'a pas terminé
                     # Vérifier le statut du job si possible
                     job_status = "unknown"
                     job_node = "unknown"
@@ -1430,98 +1430,98 @@ except Exception as e:
                     else:
                         logger.error(f"Timeout {exchange_id}/{symbol}/{timeframe}")
                     
-                    result_list[index] = {
-                        'success': False,
-                        'exchange_id': exchange_id,
-                        'symbol': symbol,
-                        'timeframe': timeframe,
+                result_list[index] = {
+                    'success': False,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'timeframe': timeframe,
                         'error': error_msg,
-                        'candles_fetched': 0,
-                        'candles_stored': 0
-                    }
-                elif job_result['error']:
-                    # Erreur lors de l'exécution
-                    result_list[index] = {
-                        'success': False,
-                        'exchange_id': exchange_id,
-                        'symbol': symbol,
-                        'timeframe': timeframe,
-                        'error': job_result['error'],
-                        'candles_fetched': 0,
-                        'candles_stored': 0
-                    }
-                elif job_result['result'] is None:
-                    # Résultat None
-                    result_list[index] = {
-                        'success': False,
-                        'exchange_id': exchange_id,
-                        'symbol': symbol,
-                        'timeframe': timeframe,
-                        'error': 'Job returned None (timeout or worker crash)',
-                        'candles_fetched': 0,
-                        'candles_stored': 0
-                    }
-                else:
-                    # Succès
-                    result_list[index] = job_result['result']
-                
-                # Marquer comme terminé
-                with completed_lock:
-                    completed_count['value'] += 1
+                    'candles_fetched': 0,
+                    'candles_stored': 0
+                }
+            elif job_result['error']:
+                # Erreur lors de l'exécution
+                result_list[index] = {
+                    'success': False,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'timeframe': timeframe,
+                    'error': job_result['error'],
+                    'candles_fetched': 0,
+                    'candles_stored': 0
+                }
+            elif job_result['result'] is None:
+                # Résultat None
+                result_list[index] = {
+                    'success': False,
+                    'exchange_id': exchange_id,
+                    'symbol': symbol,
+                    'timeframe': timeframe,
+                    'error': 'Job returned None (timeout or worker crash)',
+                    'candles_fetched': 0,
+                    'candles_stored': 0
+                }
+            else:
+                # Succès
+                result_list[index] = job_result['result']
             
+            # Marquer comme terminé
+            with completed_lock:
+                completed_count['value'] += 1
+        
             # Créer les threads pour attendre les jobs du batch
-            result_list = [None] * len(submitted_jobs)
-            threads = []
-            for i, (job, exchange_id, symbol, timeframe) in enumerate(submitted_jobs):
-                thread = threading.Thread(
-                    target=wait_job,
-                    args=(job, exchange_id, symbol, timeframe, result_list, i),
-                    daemon=True
-                )
-                thread.start()
-                threads.append(thread)
-            
+        result_list = [None] * len(submitted_jobs)
+        threads = []
+        for i, (job, exchange_id, symbol, timeframe) in enumerate(submitted_jobs):
+            thread = threading.Thread(
+                target=wait_job,
+                args=(job, exchange_id, symbol, timeframe, result_list, i),
+                daemon=True
+            )
+            thread.start()
+            threads.append(thread)
+        
             # Attendre que tous les threads du batch se terminent (avec gestion d'interruption)
-            try:
-                for thread in threads:
-                    thread.join()
-            except KeyboardInterrupt:
-                # Interruption détectée, arrêter proprement
-                stop_event.set()
+        try:
+            for thread in threads:
+                thread.join()
+        except KeyboardInterrupt:
+            # Interruption détectée, arrêter proprement
+            stop_event.set()
                 if not args.no_logs:
-                    logger.warning("\n⚠️  Interruption détectée (Ctrl+C), arrêt en cours...")
-                else:
-                    sys.stdout.write("\n⚠️  Interruption détectée (Ctrl+C), arrêt en cours...\n")
-                    sys.stdout.flush()
-                
-                # Arrêter la barre de progression
-                progress_stop.set()
-                progress_thread.join(timeout=0.5)
-                
-                # Marquer les jobs non terminés comme interrompus
-                for i, result in enumerate(result_list):
-                    if result is None:
-                        # Job non terminé, le marquer comme interrompu
-                        job_info = submitted_jobs[i]
-                        result_list[i] = {
-                            'success': False,
-                            'exchange_id': job_info[1],
-                            'symbol': job_info[2],
-                            'timeframe': job_info[3],
-                            'error': 'Interrupted',
-                            'candles_fetched': 0,
-                            'candles_stored': 0
-                        }
+                logger.warning("\n⚠️  Interruption détectée (Ctrl+C), arrêt en cours...")
+            else:
+                sys.stdout.write("\n⚠️  Interruption détectée (Ctrl+C), arrêt en cours...\n")
+                sys.stdout.flush()
             
-            # Arrêter la barre de progression du batch
+            # Arrêter la barre de progression
             progress_stop.set()
-            progress_thread.join(timeout=1)
+            progress_thread.join(timeout=0.5)
             
+            # Marquer les jobs non terminés comme interrompus
+            for i, result in enumerate(result_list):
+                if result is None:
+                    # Job non terminé, le marquer comme interrompu
+                    job_info = submitted_jobs[i]
+                    result_list[i] = {
+                        'success': False,
+                        'exchange_id': job_info[1],
+                        'symbol': job_info[2],
+                        'timeframe': job_info[3],
+                        'error': 'Interrupted',
+                        'candles_fetched': 0,
+                        'candles_stored': 0
+                    }
+        
+            # Arrêter la barre de progression du batch
+        progress_stop.set()
+        progress_thread.join(timeout=1)
+        
             # Récupérer les résultats du batch
-            for result in result_list:
-                if result:
+        for result in result_list:
+            if result:
                     batch_results.append(result)
-                    total_results.append(result)
+                total_results.append(result)
             
             batch_duration = time.time() - batch_start_time
             if not args.no_logs:

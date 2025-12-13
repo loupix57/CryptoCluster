@@ -1606,18 +1606,18 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
         
         for attempt in range(max_retries):
             try:
-                influx_histo = InfluxDBClient(
-                    host=influx_histo_host,
-                    port=influx_histo_port,
-                    database=influx_histo_database,
+        influx_histo = InfluxDBClient(
+            host=influx_histo_host,
+            port=influx_histo_port,
+            database=influx_histo_database,
                     timeout=60  # Timeout augmenté à 60 secondes
-                )
-                
+        )
+        
                 # Tester la connexion en essayant de créer la base
                 # Si la connexion échoue, cela lèvera une exception
-                try:
-                    influx_histo.create_database(influx_histo_database)
-                except Exception:
+        try:
+            influx_histo.create_database(influx_histo_database)
+        except Exception:
                     pass  # La base existe déjà, c'est normal
                 
                 # Test de connexion : ping InfluxDB avec timeout explicite
@@ -1746,12 +1746,12 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
                         write_success = False
                         write_retries = 3
                         for write_attempt in range(write_retries):
-                            try:
-                                influx_histo.write_points(batch)
-                                candles_stored += len(batch)
+                        try:
+                            influx_histo.write_points(batch)
+                            candles_stored += len(batch)
                                 write_success = True
                                 break
-                            except Exception as e:
+                        except Exception as e:
                                 if write_attempt < write_retries - 1:
                                     # Retry avec délai progressif
                                     retry_delay = (write_attempt + 1) * 2
@@ -1760,8 +1760,8 @@ def fetch_historical_ohlcv_worker(exchange_id, symbol, timeframe,
                                 else:
                                     # Dernière tentative échouée
                                     error_msg = f"Erreur écriture InfluxDB après {write_retries} tentatives: {e}"
-                                    worker_logger.error(error_msg)
-                                    errors.append(error_msg)
+                            worker_logger.error(error_msg)
+                            errors.append(error_msg)
                         
                         if not write_success:
                             # Si l'écriture a échoué après tous les retries, on continue quand même

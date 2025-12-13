@@ -8,8 +8,8 @@ Consulte en priorité:
 
 ## Configuration actuelle
 
-- **Nœud de stockage** : `node6.lan` (RedisTimeSeries + InfluxDB Historique)
-- **Nœud InfluxDB** : `node8.lan` (InfluxDB principal)
+- **Nœud de stockage** : `node6.lan` (RedisTimeSeries)
+- **Nœud InfluxDB Historique** : `node8.lan` (InfluxDB pour données historiques et indicateurs)
 - **Nœud master** : `node9.lan` (scheduler Dispy)
 - **Workers** : `node5.lan` à `node14.lan` (10 workers pour collecte et calculs)
 - **Exchanges** : Binance (configurable via `.env`)
@@ -27,7 +27,7 @@ pip install -r requirements.txt
 ### Configuration
 
 1. **RedisTimeSeries** : doit être installé et démarré sur `node6.lan`
-2. **InfluxDB 1.8** : doit être installé et démarré sur `node8.lan` (principal) et `node6.lan` (historique)
+2. **InfluxDB 1.8** : doit être installé et démarré sur `node8.lan` (historique et indicateurs)
 3. **Variables d'environnement** : copier `env_example.txt` vers `.env` et configurer les clés API
 
 ### Fichiers de configuration
@@ -102,6 +102,42 @@ python scripts/tools/fetch_historical_data.py --help
 ```
 
 Le script utilise le cluster Dispy pour distribuer la récupération sur tous les workers, optimisant ainsi la vitesse de collecte.
+
+### Calcul des indicateurs et features pour l'IA
+
+Pour calculer les indicateurs techniques, patterns de chandeliers et labels depuis les données historiques :
+
+```bash
+conda activate cryptocluster
+
+# Calculer pour 2 mois de données
+python scripts/tools/compute_indicators.py --exchange binance --months 2
+
+# Calculer pour 2 ans
+python scripts/tools/compute_indicators.py --exchange binance --years 2
+
+# Calculer pour des paires spécifiques
+python scripts/tools/compute_indicators.py --exchange binance --symbols BTC/EUR ETH/EUR --months 1
+
+# Supprimer les indicateurs existants avant de recalculer
+python scripts/tools/compute_indicators.py --exchange binance --months 2 --clear-db
+
+# Voir toutes les options
+python scripts/tools/compute_indicators.py --help
+```
+
+Les indicateurs sont stockés dans InfluxDB (base `crypto_histo` sur `node8.lan`), organisés en 9 measurements séparées par famille :
+- `indicators_trend` : Moyennes mobiles, VWAP, pivots
+- `indicators_momentum` : RSI, MACD, ADX, etc.
+- `indicators_volatility` : Bollinger Bands, ATR, Donchian
+- `indicators_volume` : OBV, Volume MA
+- `patterns_candlestick` : Tous les patterns de chandeliers
+- `features_price_action` : Range, body, shadows
+- `features_temporal` : Features temporelles (hour, day, month, encodages cycliques)
+- `features_derived` : Croisements, ratios dérivés
+- `labels` : Labels pour l'entraînement ML (retours futurs, classes)
+
+Voir `docs/indicators_storage_guide.md` pour plus de détails.
 
 ### Tests et vérifications
 
@@ -186,9 +222,24 @@ CryptoCluster/
 - Rétention : 3 jours
 
 ### InfluxDB
-- Measurement `ticks` : ticks individuels
-- Measurement `candles` : bougies OHLCV
-- Rétention : 15 jours pour ticks, 90 jours pour bougies
+
+**Base `crypto_histo` (sur `node8.lan`)** :
+
+- **Measurement `candles`** : bougies OHLCV historiques
+- **Measurements d'indicateurs** (9 measurements séparées) :
+  - `indicators_trend` : Moyennes mobiles, VWAP, pivots
+  - `indicators_momentum` : RSI, MACD, ADX, CCI, Williams %R, Momentum
+  - `indicators_volatility` : Bollinger Bands, ATR, Donchian
+  - `indicators_volume` : OBV, Volume MA
+  - `patterns_candlestick` : Patterns de chandeliers
+  - `features_price_action` : Range, body, shadows
+  - `features_temporal` : Features temporelles (hour, day, month, encodages cycliques)
+  - `features_derived` : Croisements, ratios dérivés
+  - `labels` : Labels pour l'entraînement ML
+
+Toutes les measurements partagent les tags : `exchange`, `symbol`, `timeframe`
+
+Voir `docs/indicators_storage_guide.md` pour plus de détails sur les indicateurs.
 
 Raccourcis utiles:
 
